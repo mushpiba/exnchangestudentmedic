@@ -80,6 +80,15 @@ const INDEX = new Map<MessageKey, number>(DESK_LINES.map((l, i) => [l.k, i]));
 /** 문구의 번호. 묶음은 이 번호를 거쳐서 줄을 찾는다. */
 export const deskIndex = (k: MessageKey) => INDEX.get(k) ?? -1;
 
+/** '예'라고 답하면 직원 화면 맨 위에 먼저 보이는 질문. 앱의 응급 신호(conditions.ts의 FLAGS에서 emergency)
+ *  중 접수 질문지에 있는 것 — 숨, 가슴, 피. 점수나 등급을 매기지 않고, 환자가 '예'라고 한 줄을 위로 올릴
+ *  뿐이다(결정 6·7). 환자 화면을 막지도 않는다. 막으면 직원이 답을 보지 못한다. */
+export const DESK_URGENT: ReadonlySet<MessageKey> = new Set<MessageKey>([
+  "staff.q.breathing",
+  "staff.q.chestPain",
+  "staff.q.blood",
+]);
+
 /** 접는 묶음. 어느 의원에서 쓰는 것인지 적어 두어, 우리 의원에 없는 묶음은 열지 않아도 되게 한다. */
 export const DESK_GROUPS: { title: string; note: string; keys: MessageKey[] }[] = [
   {

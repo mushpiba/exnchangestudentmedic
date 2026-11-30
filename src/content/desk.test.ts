@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { DESK_DEFAULT, DESK_GROUPS, DESK_LINES, OWN_MAX, decodeOwn, decodeSheet, deskIndex, encodeOwn, encodeSheet } from "./desk";
+import {
+  DESK_DEFAULT,
+  DESK_GROUPS,
+  DESK_LINES,
+  DESK_URGENT,
+  OWN_MAX,
+  decodeOwn,
+  decodeSheet,
+  deskIndex,
+  encodeOwn,
+  encodeSheet,
+} from "./desk";
 
 // 번호가 인쇄된 QR 안에 들어 있다. 묶음과 목록이 어긋나면 환자가 다른 질문을 받는다.
 describe("desk sheet", () => {
@@ -15,6 +26,12 @@ describe("desk sheet", () => {
 
   it("finds a line by key", () => {
     for (const g of DESK_GROUPS) for (const k of g.keys) expect(DESK_LINES[deskIndex(k)].k).toBe(k);
+  });
+
+  // 직원 화면 맨 위에 올릴 줄이 목록에서 빠지거나 안내문(tell)이 되면, 환자가 '예'라고 해도 아무것도 올라오지 않는다.
+  it("raises only questions that are on the list", () => {
+    expect(DESK_URGENT.size).toBeGreaterThan(0);
+    for (const k of DESK_URGENT) expect(DESK_LINES[deskIndex(k)]).toEqual({ k, kind: "ask" });
   });
 
   it("starts from a sheet that works", () => {

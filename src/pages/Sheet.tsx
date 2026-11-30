@@ -3,18 +3,19 @@
 // 의원이 직접 적은 줄만 미리 번역된 것이 없어서, 화면이 열릴 때 번역한다(src/lib/translate.ts).
 // 번역이 이상해 보이면 대조할 것이 두 개 있다 — 아래에 늘 있는 한국어 원문과, 켜고 끄는 영어.
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Globe, Languages } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, Globe, Languages } from "lucide-react";
 import { useEnglish, useI18n } from "../i18n";
 import { LOCALES } from "../i18n/locales";
-import { DESK_LINES, decodeOwn, decodeSheet } from "../content/desk";
+import { DESK_LINES, DESK_URGENT, decodeOwn, decodeSheet } from "../content/desk";
 import { translateFromKorean, translateUrl } from "../lib/translate";
 import { NaruMark } from "../components/art";
 
 type Answer = "yes" | "no" | "unknown";
 const ANSWER_KO: Record<Answer, string> = { yes: "예", no: "아니요", unknown: "모름" };
 
-/** 한 줄. mine은 환자가 읽을 글, ko는 직원이 읽을 글. 의원이 직접 적은 줄은 처음에 mine·en이 비어 있다. */
-type Row = { id: string; kind: "ask" | "tell"; mine: string; en: string; ko: string; own: boolean };
+/** 한 줄. mine은 환자가 읽을 글, ko는 직원이 읽을 글. 의원이 직접 적은 줄은 처음에 mine·en이 비어 있다.
+ *  urgent는 '예'일 때 직원 화면 맨 위로 올릴 줄(DESK_URGENT). */
+type Row = { id: string; kind: "ask" | "tell"; mine: string; en: string; ko: string; own: boolean; urgent: boolean };
 
 /** 의원이 적은 줄을 한 언어로 번역해 줄 id별로 모은다. 번역하지 못한 줄은 들어 있지 않다. */
 async function collect(rows: Row[], locale: string) {
@@ -47,6 +48,7 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
       en: te(DESK_LINES[i].k),
       ko: tk(DESK_LINES[i].k),
       own: false,
+      urgent: DESK_URGENT.has(DESK_LINES[i].k),
     }));
     const extra = decodeOwn(own).map((line, j) => ({
       id: "o" + j,
@@ -55,6 +57,7 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
       en: "",
       ko: line.ko,
       own: true,
+      urgent: false,
     }));
     return [...picked, ...extra];
   }, [code, own, t, te, tk]);
@@ -97,6 +100,7 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
     );
 
   const asked = rows.filter((r) => r.kind === "ask");
+  const urgent = rows.filter((r) => r.urgent && answers[r.id] === "yes");
 
   if (showStaff)
     return (
@@ -110,6 +114,22 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
           </button>
         </header>
         <h1>환자의 답</h1>
+        {urgent.length > 0 && (
+          <section className="sheet-urgent" aria-labelledby="sheet-urgent-title">
+            <h2 id="sheet-urgent-title">
+              <AlertTriangle size={20} aria-hidden /> 먼저 확인하세요
+            </h2>
+            <p>응급 신호일 수 있는 질문에 환자가 '예'라고 답했습니다.</p>
+            <ul>
+              {urgent.map((row) => (
+                <li key={row.id}>
+                  <span className="sheet-q">{row.ko}</span>
+                  <strong className="sheet-a">예</strong>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <p className="muted">환자가 자기 언어로 읽고 고른 답입니다. 중요한 내용은 한 번 더 확인하세요.</p>
         <ol className="sheet-answers">
           {rows.map((row) => (

@@ -213,8 +213,9 @@ export function ClinicSheet() {
           <ChevronDown className="fold-chev" size={18} aria-hidden />
         </summary>
         <p className="muted small fold-note">
-          위 목록에 없는 것을 직접 적으세요. 미리 번역해 둘 수가 없어서 환자 화면에는 한국어로 보이고, 환자가 한 번
-          누르면 자기 언어로 바뀝니다. 한 줄 {OWN_LEN}자까지.
+          위 목록에 없는 것을 직접 적으세요. 미리 번역해 둔 문장이 아니라서 환자 화면이 열릴 때 기계 번역하고, 아래에
+          한국어 원문을 함께 보여 줍니다. 번역하지 못하는 휴대폰에서는 한국어와 번역 버튼이 보입니다. 기계 번역이므로
+          복약·검사 안내처럼 틀리면 안 되는 의료 지시는 적지 마세요. 한 줄 {OWN_LEN}자까지.
         </p>
         <div className="clinic-owns">
           {own.map((row, i) => (

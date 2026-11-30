@@ -1032,6 +1032,16 @@ dialog.phrase[open] { animation: fade 0.2s var(--ease); }
 .sheet-a.yes { color: var(--brand-ink); }
 .sheet-a.no { color: var(--ink-2); }
 .sheet-a.none, .sheet-a.unknown { color: var(--ink-3); font-weight: 400; }
+/* Red is for emergencies only, and this is the one place on the desk's screen that is one. */
+.sheet-urgent { margin: 12px 0 16px; padding: 14px 16px; border-radius: 16px; background: var(--sos-soft); border: 1px solid var(--sos-line); }
+.sheet-urgent h2 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 18px; color: var(--sos); }
+.sheet-urgent p { margin: 6px 0 0; color: var(--sos-ink); }
+.sheet-urgent ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.sheet-urgent li {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--sos-line);
+}
+.sheet-urgent .sheet-a { color: var(--sos); }
 
 @media print {
   .topbar, .page-back, .foot, .clinic-fold, .clinic-progress, .clinic h1 + .muted, .row { display: none !important; }

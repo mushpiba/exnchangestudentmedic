@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .env*
+!.env.example
 
 
 # Claude Code personal settings for this project (not shared)
