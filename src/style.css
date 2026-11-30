@@ -174,6 +174,16 @@ legend { font-weight: 500; margin-bottom: 6px; }
 .brand-word { font: 600 18px/1 var(--f-latin); letter-spacing: 0.04em; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .lang-button { padding: 0 12px; }
+/* 테스트 단계 전용 '처음' 버튼. 점선은 출시 전에만 있는 것이라는 표시다. */
+.test-restart {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 10px; flex: none;
+  border: 1px dashed var(--control); border-radius: 12px; color: var(--ink-2);
+  font-size: 15px; font-weight: 500; white-space: nowrap; text-decoration: none;
+}
+.test-restart:hover { background: var(--hover); }
+/* 좁은 휴대폰에서는 이 버튼 자리만큼 로고 글자를, 더 좁으면 버튼 글자를 접는다(언어 이름이 긴 우즈베크어 기준). */
+@media (max-width: 430px) { .topbar:has(.test-restart) .brand-word { display: none; } }
+@media (max-width: 380px) { .test-restart span { display: none; } }
 .lang-button svg { color: var(--ink-3); }
 .sos {
   display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px;
