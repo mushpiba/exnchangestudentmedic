@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { ArrowLeft, BookOpen, Check, ClipboardList, Globe, GraduationCap, House, MapPin, Phone, Pill, RefreshCw, X } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { LOCALES } from "../i18n/locales";
@@ -15,8 +15,41 @@ import { GuideColumn, GuideCompare } from "../pages/Guide";
 import { Community } from "../pages/Community";
 import { Campus } from "../pages/Campus";
 import { Welcome } from "../pages/Welcome";
-import { ClinicHome, ClinicReady, ClinicSheet } from "../pages/Clinic";
+import { ClinicHome } from "../pages/clinic/Home";
+import { ClinicStart } from "../pages/clinic/Start";
+import { ClinicSheet } from "../pages/clinic/SheetBuilder";
+import { ClinicReady } from "../pages/clinic/Ready";
+import { ClinicKit } from "../pages/clinic/Kit";
+import { ClinicGuide } from "../pages/clinic/Guide";
+import { ClinicTraining } from "../pages/clinic/Training";
+import { ClinicConsent } from "../pages/clinic/Consent";
+import { ClinicCert } from "../pages/clinic/Cert";
+import { ClinicHomeCare } from "../pages/clinic/HomeCareBuilder";
+import { ClinicCall } from "../pages/clinic/Call";
+import { ClinicVoice } from "../pages/clinic/Voice";
+import { ClinicMeds } from "../pages/clinic/Meds";
+import { ClinicReport } from "../pages/clinic/Report";
+import { ClinicListing } from "../pages/clinic/Listing";
 import { Sheet } from "../pages/Sheet";
+import { HomeCare } from "../pages/HomeCare";
+
+/** 병·의원 화면들. 주소의 두 번째 칸(#/clinic/<page>)으로 고른다. */
+const CLINIC_PAGES: Record<string, ComponentType> = {
+  start: ClinicStart,
+  sheet: ClinicSheet,
+  ready: ClinicReady,
+  kit: ClinicKit,
+  guide: ClinicGuide,
+  training: ClinicTraining,
+  consent: ClinicConsent,
+  cert: ClinicCert,
+  homecare: ClinicHomeCare,
+  call: ClinicCall,
+  voice: ClinicVoice,
+  meds: ClinicMeds,
+  report: ClinicReport,
+  listing: ClinicListing,
+};
 import { NaruMark } from "../components/art";
 import { useAudience, useSchool } from "../state/prefs";
 import { useCard } from "../state/card";
@@ -136,7 +169,10 @@ function ClinicShell({ route }: { route: string[] }) {
             <ArrowLeft className="flip" size={18} aria-hidden /> 병·의원용 NARU
           </a>
         )}
-        {page === "ready" ? <ClinicReady /> : page === "sheet" ? <ClinicSheet /> : <ClinicHome />}
+        {(() => {
+          const Page = (page && CLINIC_PAGES[page]) || ClinicHome;
+          return <Page key={route.slice(1).join("/")} />;
+        })()}
         <footer className="foot">NARU는 진단하지 않으며 진료 건수에 연동된 대가를 받지 않습니다.</footer>
       </main>
     </>
@@ -195,6 +231,14 @@ export function App() {
     return (
       <main ref={main} tabIndex={-1} className="welcome-main">
         <Sheet code={route[1]} own={route[2]} />
+      </main>
+    );
+
+  // 진료가 끝난 뒤 의원 화면의 QR로 받은 귀가·복약 안내와 약국 카드. 질문지처럼 처음 화면을 거치지 않는다.
+  if (route[0] === "r")
+    return (
+      <main ref={main} tabIndex={-1} className="welcome-main">
+        <HomeCare code={route[1]} next={route[2]} />
       </main>
     );
 

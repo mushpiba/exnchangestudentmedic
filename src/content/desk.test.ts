@@ -3,6 +3,7 @@ import {
   DESK_DEFAULT,
   DESK_GROUPS,
   DESK_LINES,
+  DESK_PRESETS,
   DESK_URGENT,
   OWN_MAX,
   decodeOwn,
@@ -32,6 +33,13 @@ describe("desk sheet", () => {
   it("raises only questions that are on the list", () => {
     expect(DESK_URGENT.size).toBeGreaterThan(0);
     for (const k of DESK_URGENT) expect(DESK_LINES[deskIndex(k)]).toEqual({ k, kind: "ask" });
+  });
+
+  it("builds every preset from lines on the list", () => {
+    for (const p of DESK_PRESETS) {
+      expect(p.keys.length).toBeGreaterThan(0);
+      for (const k of p.keys) expect(deskIndex(k)).toBeGreaterThanOrEqual(0);
+    }
   });
 
   it("starts from a sheet that works", () => {
