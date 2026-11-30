@@ -1,8 +1,10 @@
 // 병·의원 첫 화면. 외국어 환자가 의원을 지나가는 순서(접수 → 진료·검사 → 수납·서류 → 귀가)대로 도구를 놓고,
 // 그 밖에 한 번 해 두면 되는 준비와 다달이 보는 리포트를 아래에 둔다.
+// 모양은 2026-11-30 /design-compare의 tastev2 안: 네 자리를 번호 매긴 한 줄 길로 잇고, '준비와 유지'는 점선 아래에.
 // 14가지 도구의 출처: 사업계획서 작업의 '의원이 외국어 환자를 받을 수 있게 하는 방법 — 세 쪽 합본'(2026-11-25).
 import type { ReactNode } from "react";
 import {
+  ArrowRight,
   BellRing,
   BookOpen,
   ChartColumn,
@@ -16,7 +18,6 @@ import {
   QrCode,
   Settings,
   Signpost,
-  Sparkles,
   Stethoscope,
   Syringe,
   Volume2,
@@ -75,8 +76,27 @@ export function ClinicHome() {
   const clinic = useClinic();
   const ready = readReadyDone().length;
   const set = Boolean(clinic.setupAt);
+  const path = GROUPS.slice(0, -1);
+  const upkeep = GROUPS[GROUPS.length - 1];
+  const tiles = (tools: Tool[]) => (
+    <ul className="clinic-tiles">
+      {tools.map((tool) => (
+        <li key={tool.to.join("/")}>
+          <a className="clinic-tile" href={href(...tool.to)}>
+            <span className="clinic-tile-icon" aria-hidden>
+              {tool.icon}
+            </span>
+            <span>
+              <strong>{tool.title}</strong>
+              <small>{tool.note}</small>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
   return (
-    <div className="clinic">
+    <div className="clinic clinic-home">
       <h1>{clinic.name ? clinic.name : "병·의원용 NARU"}</h1>
       <p className="muted">
         외국인 환자가 와도 접수에서 수납까지 막히지 않도록 돕습니다. 환자는 자기 언어로 읽고 답하고, 직원은 한국어로
@@ -84,57 +104,67 @@ export function ClinicHome() {
       </p>
 
       {set ? (
-        <a className="clinic-status" href={href("clinic", "start")}>
-          <span>
+        <div className="clinic-status">
+          <div>
             <small>직원이 말하는 언어</small>
             <strong>{clinic.speaks.length ? clinic.speaks.map(nativeName).join(", ") : "없음 · 화면과 전화로"}</strong>
-          </span>
-          <span>
+          </div>
+          <div>
             <small>접수 질문지</small>
             <strong>{clinic.sheetAt || "아직"}</strong>
-          </span>
-          <span>
+          </div>
+          <div>
             <small>점검</small>
             <strong>
               {ready} / {READY_COUNT}
             </strong>
-          </span>
-          <span>
+          </div>
+          <div>
             <small>교육한 직원</small>
             <strong>{clinic.trained.length}명</strong>
-          </span>
-          <Settings className="clinic-status-gear" size={18} aria-label="설정 고치기" />
-        </a>
+          </div>
+          <a className="clinic-status-edit" href={href("clinic", "start")}>
+            <Settings size={20} aria-hidden /> 설정 고치기
+          </a>
+        </div>
       ) : (
-        <a className="clinic-hero" href={href("clinic", "start")}>
-          <Sparkles size={22} aria-hidden />
+        <a className="clinic-setup" href={href("clinic", "start")}>
           <span>
             <strong>처음이면 여기부터 · 5분</strong>
             <small>우리 의원 이름과 직원이 말할 수 있는 언어를 정하면, 질문지와 인쇄물이 거기에 맞춰집니다.</small>
           </span>
+          <ArrowRight className="flip" size={20} aria-hidden />
+          {/* 첫 설정이 일곱 장(Start.tsx)이라는 것을 미리 보여 주는 점. 읽는 글은 아니다. */}
+          <span className="clinic-setup-dots" aria-hidden>
+            {Array.from({ length: 7 }, (_, i) => (
+              <i key={i} />
+            ))}
+          </span>
         </a>
       )}
 
-      {GROUPS.map((group) => (
-        <section className="clinic-group" key={group.title}>
-          <h2>{group.title}</h2>
-          <nav className="clinic-cards">
-            {group.tools.map((tool) => (
-              <a className="tile" key={tool.to.join("/")} href={href(...tool.to)}>
-                <span className="tile-icon" aria-hidden>
-                  {tool.icon}
-                </span>
-                <span>
-                  <strong>{tool.title}</strong>
-                  <small>{tool.note}</small>
-                </span>
-              </a>
-            ))}
-          </nav>
-        </section>
-      ))}
+      <div className="clinic-path">
+        {path.map((group, i) => (
+          <section className="clinic-group" key={group.title} aria-labelledby={"clinic-group-" + i}>
+            <h2 id={"clinic-group-" + i}>
+              <span className="clinic-node" aria-hidden>
+                {i + 1}
+              </span>
+              {group.title}
+            </h2>
+            {tiles(group.tools)}
+          </section>
+        ))}
+      </div>
+      <section className="clinic-upkeep" aria-labelledby="clinic-upkeep">
+        <h2 id="clinic-upkeep">
+          <Settings aria-hidden />
+          {upkeep.title}
+        </h2>
+        {tiles(upkeep.tools)}
+      </section>
 
-      <p className="muted small">
+      <p className="muted clinic-note">
         계정도 설치도 없습니다. 의원 설정과 점검 기록은 이 기기에만 남고, 환자의 답·이름·서명은 화면을 닫으면
         사라집니다.
       </p>

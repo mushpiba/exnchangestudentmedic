@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeft, Check, Globe, Languages } from "lucide-react";
 import { useEnglish, useI18n } from "../i18n";
-import { LOCALES } from "../i18n/locales";
+import { LOCALES, koreanName, nativeName } from "../i18n/locales";
 import { DESK_LINES, DESK_URGENT, decodeOwn, decodeSheet } from "../content/desk";
 import { translateFromKorean, translateUrl } from "../lib/translate";
 import { NaruMark } from "../components/art";
@@ -104,16 +104,24 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
 
   if (showStaff)
     return (
-      <div className="sheetpage" lang="ko" dir="ltr">
+      <div className="sheetpage sheet-staff" lang="ko" dir="ltr">
         <header className="sheet-top">
           <span className="brand" aria-label="NARU">
             <NaruMark />
           </span>
-          <button type="button" onClick={() => setShowStaff(false)}>
-            <ArrowLeft size={18} aria-hidden /> 환자 화면으로
+          <button type="button" className="quiet" onClick={() => setShowStaff(false)}>
+            <ArrowLeft size={20} aria-hidden /> 환자 화면으로
           </button>
         </header>
         <h1>환자의 답</h1>
+        {/* 직원이 전화 통역을 부를 때 어느 언어인지 바로 말할 수 있게. */}
+        <p className="sheet-meta">
+          환자 언어 · {koreanName(locale)} (
+          <span lang={locale} dir={rtl ? "rtl" : "ltr"}>
+            {nativeName(locale)}
+          </span>
+          )
+        </p>
         {urgent.length > 0 && (
           <section className="sheet-urgent" aria-labelledby="sheet-urgent-title">
             <h2 id="sheet-urgent-title">
@@ -132,13 +140,16 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
         )}
         <p className="muted">환자가 자기 언어로 읽고 고른 답입니다. 중요한 내용은 한 번 더 확인하세요.</p>
         <ol className="sheet-answers">
-          {rows.map((row) => (
+          {rows.map((row, i) => (
             <li key={row.id}>
+              <span className="sheet-num">{i + 1}</span>
               <span className="sheet-q">{row.ko}</span>
-              {row.kind === "ask" && (
+              {row.kind === "ask" ? (
                 <strong className={"sheet-a " + (answers[row.id] ?? "none")}>
                   {answers[row.id] ? ANSWER_KO[answers[row.id]] : "답하지 않음"}
                 </strong>
+              ) : (
+                <span className="sheet-tag">안내</span>
               )}
             </li>
           ))}
@@ -166,7 +177,7 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
               English
             </button>
           )}
-          <button type="button" className="lang-button" onClick={() => setLangOpen((v) => !v)}>
+          <button type="button" className="lang-button" aria-expanded={langOpen} onClick={() => setLangOpen((v) => !v)}>
             <Globe size={18} aria-hidden />
             <span lang={locale}>{LOCALES.find((l) => l.code === locale)?.native}</span>
           </button>
@@ -231,7 +242,8 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
                       aria-pressed={answers[row.id] === a}
                       onClick={() => setAnswers((prev) => ({ ...prev, [row.id]: a }))}
                     >
-                      {a === "yes" ? t("common.yes") : a === "no" ? t("common.no") : t("common.unknown")}
+                      {answers[row.id] === a && <Check size={16} aria-hidden />}
+                      <span>{a === "yes" ? t("common.yes") : a === "no" ? t("common.no") : t("common.unknown")}</span>
                     </button>
                   ))}
                 </div>
@@ -242,7 +254,7 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
       </ol>
 
       <div className="sheet-foot">
-        <p className="muted small">
+        <p>
           {t("common.selected", { n: Object.keys(answers).length })} / {asked.length}
         </p>
         <button type="button" className="primary" onClick={() => setShowStaff(true)}>

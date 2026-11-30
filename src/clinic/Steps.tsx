@@ -102,6 +102,15 @@ export function Steps({
   );
 }
 
+/** 여러 개 고르는 칩 앞의 네모. 고르면 칩이 올리브로 차고 네모에 체크가 선다(CSS가 칩의 상태를 본다). */
+export function ChipBox() {
+  return (
+    <span className="chip-box" aria-hidden>
+      <Check />
+    </span>
+  );
+}
+
 /** 크게 누르는 선택지 하나. 단계 화면 안에서 고르기·답하기에 쓴다. */
 export function Choice({
   on,

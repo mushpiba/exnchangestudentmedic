@@ -158,7 +158,7 @@ function ClinicShell({ route }: { route: string[] }) {
           <span className="badge">병·의원</span>
         </a>
         <div className="top-actions">
-          <a className="lang-button" href={href("welcome")}>
+          <a className="button quiet" href={href("welcome")}>
             환자용으로 바꾸기
           </a>
         </div>

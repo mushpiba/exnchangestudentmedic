@@ -7,7 +7,7 @@ import { LOCALES, koreanName, nativeName, type Locale } from "../../i18n/locales
 import { KO, format, type MessageKey } from "../../i18n";
 import { saveClinic, useClinic } from "../../clinic/profile";
 import { PATIENT_LOCALES, textIn, useDicts } from "../../clinic/lang";
-import { Steps } from "../../clinic/Steps";
+import { ChipBox, Steps } from "../../clinic/Steps";
 
 const rtl = (l: Locale) => LOCALES.find((x) => x.code === l)?.rtl ?? false;
 
@@ -78,6 +78,7 @@ export function ClinicListing() {
                           className={"chip" + (on ? " on" : "")}
                           onClick={() => setLangs(on ? langs.filter((x) => x !== l) : [...langs, l])}
                         >
+                          <ChipBox />
                           {koreanName(l)}
                         </button>
                       );

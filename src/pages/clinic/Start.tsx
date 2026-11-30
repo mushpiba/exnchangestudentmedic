@@ -2,7 +2,7 @@
 import { MessagesSquare, Monitor, Phone } from "lucide-react";
 import { go } from "../../app/router";
 import { DEPTS, saveClinic, today, useClinic } from "../../clinic/profile";
-import { Choice, Steps } from "../../clinic/Steps";
+import { ChipBox, Choice, Steps } from "../../clinic/Steps";
 import { LangChips } from "../../clinic/LangPick";
 import { nativeName } from "../../i18n/locales";
 
@@ -90,6 +90,7 @@ export function ClinicStart() {
                       className={"chip" + (on ? " on" : "")}
                       onClick={() => saveClinic({ depts: on ? c.depts.filter((x) => x !== d) : [...c.depts, d] })}
                     >
+                      <ChipBox />
                       {d}
                     </button>
                   );

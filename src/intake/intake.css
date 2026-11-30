@@ -1,4 +1,4 @@
-/* Conversational intake (src/pages/Intake.tsx). Builds on style.css tokens: marker yellow = chosen,
+/* Conversational intake (src/pages/Intake.tsx). Builds on style.css tokens: a chosen option fills olive (tastev2),
    red only for emergencies, 48px touch targets, 16px minimum text. */
 
 .ix { display: grid; gap: 12px; }
@@ -6,18 +6,18 @@
 .ix h1:focus { outline: none; }
 .ix h1:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .ix-hint { margin: 0; color: var(--ink-2); }
-.ix-sub { font-size: 16px; font-weight: 600; margin: 4px 0 0; }
+.ix-sub { font-size: 16px; font-weight: 500; margin: 4px 0 0; }
 
 /* ---------- the opening screens: what the card is, then sex, then age ---------- */
 /* One question to a screen, the same shape the symptom questions have, so nothing jumps when they start. */
 .ix-ask { gap: 14px; align-content: start; }
 .ix-steps { display: grid; gap: 10px; margin: 4px 0 8px; padding-inline-start: 26px; color: var(--ink-2); }
-.ix-steps li::marker { color: var(--ink-3); font-weight: 600; }
+.ix-steps li::marker { color: var(--ink-3); font-weight: 500; }
 .ix-age { display: flex; align-items: baseline; gap: 10px; }
 .ix-age input {
   width: 6ch; padding: 10px 14px; border: 1px solid var(--hair-2); border-radius: 12px;
   background: var(--surface); color: var(--ink); font: inherit; font-size: 28px; line-height: 36px;
-  font-weight: 600; text-align: center;
+  font-weight: 500; text-align: center;
 }
 .ix-age span { color: var(--ink-2); }
 .ix-plain { min-height: 48px; border: 0; background: transparent; color: var(--ink-2); }
@@ -29,7 +29,7 @@
 }
 .ix-way svg { flex: none; margin-top: 2px; color: var(--brand-ink); }
 .ix-way span { display: grid; gap: 4px; }
-.ix-way strong { font-size: 17px; font-weight: 600; }
+.ix-way strong { font-size: 17px; font-weight: 500; }
 .ix-way small { color: var(--ink-2); font-size: 15px; line-height: 21px; }
 
 /* ---------- picker ---------- */
@@ -37,7 +37,7 @@
 .ix-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .ix-seg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ix-seg button { min-height: 48px; padding: 8px; }
-.ix-seg button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--mark); }
+.ix-seg button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: #fff; }
 .ix-count { margin: 0; min-height: 24px; color: var(--ink-3); }
 
 /* ---------- options ---------- */
@@ -45,11 +45,12 @@
 .ix-options.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ix-opt {
   display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 56px; padding: 12px 14px;
-  text-align: start; background: var(--surface); border: 1px solid var(--hair-2); border-radius: 12px;
+  text-align: start; background: var(--tonal); border: 1px solid transparent; border-radius: 8px;
   transition: transform 0.12s var(--ease), border-color 0.15s var(--ease), background-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
 }
 .ix-opt:active { transform: scale(0.97); }
-.ix-opt[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ix-opt:hover { background: var(--tonal-2); }
+.ix-opt[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: #fff; }
 .ix-opt img { width: 56px; height: 56px; object-fit: contain; flex: none; border-radius: 8px; background: var(--paper); }
 .ix-opt-label { min-width: 0; overflow-wrap: anywhere; font-size: 17px; line-height: 24px; }
 .ix-add-mark { vertical-align: -2px; margin-inline-end: 4px; color: var(--brand); }
@@ -57,7 +58,7 @@
 .ix-q-img { max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 12px; background: var(--paper); justify-self: start; }
 .ix-escape { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
 .ix-escape button { min-height: 48px; background: transparent; border-style: dashed; color: var(--ink-2); }
-.ix-escape button[aria-pressed="true"] { border-style: solid; border-color: var(--ink); color: var(--ink); background: var(--mark); }
+.ix-escape button[aria-pressed="true"] { border-style: solid; border-color: var(--brand); color: #fff; background: var(--brand); }
 .ix-next { min-height: 52px; margin-top: 4px; }
 .ix-sub-block { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--hair); border-radius: 12px; background: var(--paper); }
 .ix-sub-block h2 { margin: 0; font-size: 16px; }
@@ -70,12 +71,12 @@
 .ix-chips.plain { position: static; border: 0; padding: 0; }
 .ix-chip {
   display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 4px 4px 4px 12px;
-  border: 1px solid var(--hair-2); border-radius: 999px; background: var(--surface); font-size: 16px;
+  border: 1px solid var(--hair-2); border-radius: 8px; background: var(--surface); font-size: 16px;
 }
-.ix-chip.is-main { background: var(--brand-soft); border-color: transparent; color: var(--brand-ink); font-weight: 600; }
+.ix-chip.is-main { background: var(--brand-soft); border-color: transparent; color: var(--brand-ink); font-weight: 500; }
 .ix-chip-tag { font-size: 13px; font-weight: 500; opacity: 0.8; margin-inline-end: 2px; }
-.ix-chip button { min-width: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); }
-.ix-add { min-height: 44px; padding: 6px 14px; border-radius: 999px; border-style: dashed; }
+.ix-chip button { min-width: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); }
+.ix-add { min-height: 44px; padding: 6px 14px; border-radius: 8px; border-style: dashed; }
 
 .ix-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ix-back { min-height: 44px; padding: 6px 12px; background: transparent; border: 0; color: var(--ink-2); }
@@ -97,8 +98,8 @@
 /* Which symptom this question is about. Two symptoms often ask something very similar, and without this
    the second one reads as the app repeating itself, so it is a chip rather than a caption. */
 .ix-about {
-  justify-self: start; margin: 0; padding: 5px 12px; border-radius: 999px;
-  background: var(--brand-soft); color: var(--brand-ink); font-size: 15px; line-height: 20px; font-weight: 600;
+  justify-self: start; margin: 0; padding: 5px 12px; border-radius: 8px;
+  background: var(--brand-soft); color: var(--brand-ink); font-size: 15px; line-height: 20px; font-weight: 500;
 }
 .ix-outs { display: grid; gap: 2px; margin-top: 4px; }
 .ix-editing { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn-ink); font-size: 15px; }
@@ -119,14 +120,14 @@
 .ix-alert-body p { margin: 0; }
 .ix-alert-reason { font-size: 15px; opacity: 0.9; }
 .ix-alert-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.ix-alert a.ix-call { min-height: 48px; background: var(--sos); border-color: var(--sos); color: #fff; font-weight: 600; }
+.ix-alert a.ix-call { min-height: 48px; background: var(--sos); border-color: var(--sos); color: #fff; font-weight: 500; }
 .ix-alert.is-urgent { background: var(--warn-soft); border-color: var(--warn-line); color: var(--warn-ink); }
 .ix-alert.is-urgent > svg { color: var(--warn-ink); }
 .ix-alert.is-small { padding: 10px 12px; }
 .ix-alert.is-small .ix-alert-body strong { font-size: 16px; }
 
 /* ---------- add sheet ---------- */
-.ix-sheet-back { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(22, 27, 26, 0.4); }
+.ix-sheet-back { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(38, 37, 35, 0.4); }
 .ix-sheet {
   display: grid; gap: 12px; width: min(100%, var(--page)); max-height: 88vh; overflow-y: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
   background: var(--bg); border-radius: 18px 18px 0 0; animation: ix-rise 0.2s var(--ease) both;
@@ -141,7 +142,7 @@
 .ix-summary h1:focus { outline: none; }
 .ix-summary h2 { margin: 14px 0 0; font-size: 18px; }
 .ix-notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--raised); color: var(--ink-2); }
-.ix-main { margin: 0; font-size: 20px; font-weight: 600; }
+.ix-main { margin: 0; font-size: 20px; font-weight: 500; }
 .ix-rows { display: grid; gap: 6px; }
 .ix-row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; min-height: 56px;
@@ -158,8 +159,8 @@
 
 /* Staff card: answers NARU marks for attention. */
 .line.is-note dt .note-tag {
-  display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 4px; background: var(--mark); color: var(--ink);
-  font-size: 13px; font-weight: 600; vertical-align: 1px;
+  display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 4px; background: var(--brand); color: #fff;
+  font-size: 13px; font-weight: 500; vertical-align: 1px;
 }
 
 @media (min-width: 560px) {

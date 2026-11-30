@@ -1,7 +1,7 @@
 // 언어 고르기. 의원 화면은 한국어라 언어 이름을 한국어로 먼저, 그 언어로 쓴 이름을 옆에 둔다.
-import { Check } from "lucide-react";
 import { LOCALES, type Locale } from "../i18n/locales";
 import { PATIENT_LOCALES } from "./lang";
+import { ChipBox } from "./Steps";
 
 const ko = (code: Locale) => LOCALES.find((l) => l.code === code)!;
 
@@ -21,11 +21,13 @@ export function LangChips({ value, onChange }: { value: Locale[]; onChange: (nex
             className={"lang-chip" + (on ? " on" : "")}
             onClick={() => onChange(on ? value.filter((c) => c !== code) : [...value, code])}
           >
-            {on && <Check size={14} aria-hidden />}
-            {l.ko}
-            <small lang={code} dir={l.rtl ? "rtl" : "ltr"}>
-              {l.native}
-            </small>
+            <ChipBox />
+            <span>
+              <b>{l.ko}</b>
+              <small lang={code} dir={l.rtl ? "rtl" : "ltr"}>
+                {l.native}
+              </small>
+            </span>
           </button>
         );
       })}

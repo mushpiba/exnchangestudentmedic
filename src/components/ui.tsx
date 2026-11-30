@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Camera, ExternalLink, ImageUp, Phone } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 
-/** Printed tick box. Fills with marker yellow when its button is pressed (or `on`). */
+/** Printed tick box. Turns white with an olive tick when its button is chosen (the button fills olive); `on` alone is an olive box. */
 export function Tick({ on, className = "" }: { on?: boolean; className?: string }) {
   return (
     <svg className={"tick" + (on ? " on" : "") + (className ? " " + className : "")} viewBox="0 0 24 24" aria-hidden focusable="false">
@@ -12,7 +12,7 @@ export function Tick({ on, className = "" }: { on?: boolean; className?: string 
   );
 }
 
-/** A choice: tick box, and a highlighter swipe behind the label once chosen. */
+/** A choice: tick box; once chosen the whole chip fills olive (the .hl span no longer draws). */
 export function Chip({
   on,
   onClick,
