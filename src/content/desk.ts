@@ -109,10 +109,13 @@ export const DESK_URGENT: ReadonlySet<MessageKey> = new Set<MessageKey>([
   "staff.q.blood",
 ]);
 
-/** 접는 묶음. 어느 의원에서 쓰는 것인지 적어 두어, 우리 의원에 없는 묶음은 열지 않아도 되게 한다. */
-export const DESK_GROUPS: { title: string; note: string; keys: MessageKey[] }[] = [
+/** 접는 묶음. 어느 의원에서 쓰는 것인지 적어 두어, 우리 의원에 없는 묶음은 열지 않아도 되게 한다.
+ *  basic: QR로 등록한 환자에게 맨 먼저 가는 기본 질문지에 넣을 수 있는 묶음(2026-12-01). 나머지(진료 안내·검사·수납·
+ *  복약·검진·예진)는 의원이 환자 목록에서 그 환자에게 그때그때 보낸다. */
+export const DESK_GROUPS: { title: string; note: string; keys: MessageKey[]; basic?: true }[] = [
   {
     title: "접수",
+    basic: true,
     note: "어느 의원이든 쓰는 것. 여기만 골라도 질문지는 돌아갑니다.",
     keys: [
       "staff.q.firstVisit",
@@ -132,6 +135,7 @@ export const DESK_GROUPS: { title: string; note: string; keys: MessageKey[] }[] 
   },
   {
     title: "증상 묻기",
+    basic: true,
     note: "접수에서 어느 진료과로 보낼지, 먼저 봐야 하는 환자인지 가릴 때.",
     keys: [
       "staff.q.point",
@@ -147,6 +151,7 @@ export const DESK_GROUPS: { title: string; note: string; keys: MessageKey[] }[] 
   },
   {
     title: "약·알레르기·지병",
+    basic: true,
     note: "처방이 나가는 의원. 문진표에 있는 항목을 환자 언어로 먼저 받아 둡니다.",
     keys: [
       "staff.q.tookMeds",
@@ -379,3 +384,6 @@ export function decodeOwn(code: string | undefined): OwnLine[] {
     return [];
   }
 }
+
+/** 기본 질문지에 넣을 수 있는 줄의 번호(basic 묶음). 예전에 고른 다른 줄은 기본 질문지에서 빠진다. */
+export const BASIC_LINES = new Set(DESK_GROUPS.filter((g) => g.basic).flatMap((g) => g.keys.map(deskIndex)));

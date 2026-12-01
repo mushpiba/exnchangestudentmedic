@@ -1,13 +1,16 @@
 // 구글·네이버 다국어 등록(세 쪽 합본 11번). 의원이 자기 채널에 자기 정보를 올리는 일이라 추천·유도가 아니면서
 // ‘환자가 찾아온다’에 닿는다. 직접 하거나 NARU 운영자에게 맡길 수 있고, 맡길 때도 계정은 의원 것이다.
 // 소개문에는 할인·최고·이벤트 같은 유인 문구를 넣지 않는다(내지 않기로 한 것). 메뉴 이름은 서비스가 바꿀 수 있다.
+// 맡길 때는 입력한 정보를 NARU로 보낸다(2026-12-01, supabase/clinic_v2.sql의 listing_requests). 운영자가 대시보드에서
+// 보고 의원에 연락해 관리자 초대를 받은 뒤 올린다. 예전에는 대행 신청서를 인쇄해 건네는 방식이었다.
 import { useState } from "react";
-import { Check, Copy, Printer } from "lucide-react";
+import { Check, Copy, Printer, Send } from "lucide-react";
 import { LOCALES, koreanName, nativeName, type Locale } from "../../i18n/locales";
 import { KO, format, type MessageKey } from "../../i18n";
 import { saveClinic, useClinic } from "../../clinic/profile";
 import { PATIENT_LOCALES, textIn, useDicts } from "../../clinic/lang";
 import { ChipBox, Steps } from "../../clinic/Steps";
+import { refreshAccount, useAccount } from "../../clinic/account";
 
 const rtl = (l: Locale) => LOCALES.find((x) => x.code === l)?.rtl ?? false;
 
@@ -17,6 +20,10 @@ export function ClinicListing() {
     ...new Set<Locale>(["en-US", ...c.speaks, "ru-RU", "zh-CN", "vi-VN"]),
   ]);
   const [copied, setCopied] = useState("");
+  const [where, setWhere] = useState({ google: true, naver: true });
+  const [sent, setSent] = useState("");
+  const [sendError, setSendError] = useState("");
+  const { server, clinic: row } = useAccount();
   const dicts = useDicts(PATIENT_LOCALES);
   const spoken = c.speaks.map(nativeName).join(", ");
   const keys: MessageKey[] = [
@@ -33,6 +40,30 @@ export function ClinicListing() {
       () => setCopied(id),
       () => undefined,
     );
+  const sendToNaru = async () => {
+    if (!server) return;
+    setSendError("");
+    try {
+      const at = await server.sendListing({
+        name: c.name,
+        nameEn: c.nameEn,
+        address: c.address,
+        addressEn: c.addressEn,
+        phone: c.phone,
+        hours: c.hours,
+        speaks: c.speaks,
+        langs,
+        google: where.google,
+        naver: where.naver,
+        intro: ko,
+      });
+      setSent(at);
+      void refreshAccount();
+    } catch (e) {
+      setSendError(/too many/.test(String((e as Error).message)) ? "오늘은 더 보낼 수 없습니다. 내일 다시 보내거나 NARU에 연락하세요." : "보내지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.");
+    }
+  };
+  const last = sent || row?.listingAt || "";
   const field = (label: string, key: "name" | "nameEn" | "address" | "addressEn" | "phone" | "hours") => (
     <label className="field">
       <span>{label}</span>
@@ -44,8 +75,8 @@ export function ClinicListing() {
     <div className="clinic">
       <div className="no-print">
         <Steps
-          doneLabel="대행 신청서 인쇄"
-          onDone={() => window.print()}
+          doneLabel="다 봤어요"
+          onDone={() => (location.hash = "#/clinic/settings")}
           steps={[
             {
               title: "지도에 올릴 우리 의원 정보",
@@ -144,9 +175,65 @@ export function ClinicListing() {
               ),
             },
             {
-              title: "직접 하기 어렵다면 맡기세요",
-              lead: "NARU 운영자가 대신 올려 드립니다. 비밀번호는 받지 않고, 의원 계정에 관리자로 추가되는 방식이라 언제든 권한을 거둘 수 있습니다. 올리기 전에 의원이 내용을 확인합니다.",
-              body: <p className="muted">‘대행 신청서 인쇄’를 누르면 아래 신청서가 인쇄됩니다.</p>,
+              title: "직접 하기 어렵다면 NARU에 맡기세요",
+              lead: "앞에서 적은 의원 정보와 소개문을 NARU로 보냅니다. NARU 운영자가 확인하고 의원 전화로 연락드린 뒤, 의원 계정에 관리자로 초대받아 올립니다. 비밀번호는 받지 않고, 의원은 언제든 권한을 거둘 수 있습니다. 올리기 전에 의원이 내용을 확인합니다.",
+              body: (
+                <>
+                  <div className="chips" role="group" aria-label="올릴 곳">
+                    {(
+                      [
+                        ["google", "구글 비즈니스 프로필"],
+                        ["naver", "네이버 스마트플레이스"],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={where[id]}
+                        className={"chip" + (where[id] ? " on" : "")}
+                        onClick={() => setWhere((w) => ({ ...w, [id]: !w[id] }))}
+                      >
+                        <ChipBox />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <ul className="steps-points">
+                    <li>
+                      <Check size={18} aria-hidden />
+                      <span>계정은 의원의 것입니다. 운영자는 관리자로 추가될 뿐입니다.</span>
+                    </li>
+                    <li>
+                      <Check size={18} aria-hidden />
+                      <span>할인·이벤트·‘최고’ 같은 유인 문구는 넣지 않습니다.</span>
+                    </li>
+                    <li>
+                      <Check size={18} aria-hidden />
+                      <span>대행 비용은 환자 수나 방문 건수와 연동되지 않습니다.</span>
+                    </li>
+                  </ul>
+                  <div className="row">
+                    <button type="button" className="primary" disabled={!c.name.trim() || !c.phone.trim() || (!where.google && !where.naver)} onClick={sendToNaru}>
+                      <Send size={18} aria-hidden /> NARU에 맡기기
+                    </button>
+                    <button type="button" onClick={() => window.print()}>
+                      <Printer size={18} aria-hidden /> 신청서 인쇄
+                    </button>
+                  </div>
+                  {(!c.name.trim() || !c.phone.trim()) && <p className="muted small">첫 화면에 의원 이름과 전화를 적어야 보낼 수 있습니다.</p>}
+                  {last && (
+                    <p className="account-note" role="status">
+                      {new Date(last).toLocaleString("ko-KR")}에 NARU에 보냈습니다. 운영자가 확인하고 연락드립니다.
+                    </p>
+                  )}
+                  {sendError && (
+                    <p className="send-error" role="alert">
+                      {sendError}
+                    </p>
+                  )}
+                </>
+              ),
             },
           ]}
         />
@@ -180,7 +267,9 @@ export function ClinicListing() {
             </tr>
             <tr>
               <th>대상</th>
-              <td>☐ 구글 비즈니스 프로필 &nbsp; ☐ 네이버 스마트플레이스</td>
+              <td>
+                {where.google ? "☑" : "☐"} 구글 비즈니스 프로필 &nbsp; {where.naver ? "☑" : "☐"} 네이버 스마트플레이스
+              </td>
             </tr>
           </tbody>
         </table>

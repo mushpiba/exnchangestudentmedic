@@ -1,10 +1,10 @@
 // 받을 수 있는 상태 점검. 처음에는 한 장씩 넘기고(했어요 / 아직이에요), 다 본 뒤에는 목록으로 다시 본다.
-// 체크는 이 기기에만 남는다. 어디로도 보내지 않으므로 의원 정보가 밖으로 나가지 않는다.
+// 체크는 의원 설정(ready)에 남고, 의원 계정에도 올라가 다른 기기에서도 보인다.
 import { useState } from "react";
 import { Check, ChevronDown, LayoutList, SquareStack } from "lucide-react";
 import { href } from "../../app/router";
 import { READY_COUNT, READY_GROUPS } from "../../content/ready";
-import { READY_KEY, readReadyDone } from "../../clinic/profile";
+import { readReadyDone, saveClinic } from "../../clinic/profile";
 
 const DISCLAIMER = "NARU가 정리한 공개 자료이며 법률 자문이 아닙니다. 실제 판단은 변호사와 관할 보건소에 확인하세요.";
 
@@ -15,11 +15,7 @@ function useDone() {
   const set = (id: string, on: boolean) =>
     setDone((prev) => {
       const next = on ? [...new Set([...prev, id])] : prev.filter((x) => x !== id);
-      try {
-        localStorage.setItem(READY_KEY, JSON.stringify(next));
-      } catch {
-        /* 사생활 보호 모드: 이 탭에서만 기억한다 */
-      }
+      saveClinic({ ready: next });
       return next;
     });
   return [done, set] as const;

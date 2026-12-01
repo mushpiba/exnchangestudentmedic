@@ -1234,52 +1234,17 @@ button.icon { min-width: 40px; min-height: 40px; padding: 0; }
 .clinic-hero strong { font-size: 18px; }
 .clinic-hero small { opacity: 0.9; line-height: 24px; font-size: 16px; }
 
-/* Clinic home (tastev2): the setup banner, then the four places a patient passes through as one numbered
-   path, then the upkeep tools under a dashed rule. Olive is only the banner; icons and nodes stay grey. */
+/* Clinic home: today's patient list (Home.tsx). The status grid and tiles are on '설정과 준비'. */
 .clinic-home h1 { margin: 8px 0 8px; font-size: 26px; line-height: 34px; }
-.clinic-home h1 + .muted { margin-bottom: 20px; }
-.clinic-setup {
-  display: grid; grid-template-columns: minmax(0, 1fr) 20px; gap: 4px 12px; align-items: start;
-  margin: 0 0 8px; padding: 20px 16px 16px; border-radius: 8px; background: var(--brand); color: #fff; text-decoration: none;
-  transition: background-color 0.15s var(--ease);
-}
-.clinic-setup:hover { background: var(--brand-press); }
-.clinic-setup strong { display: block; font-size: 20px; line-height: 28px; font-weight: 500; }
-.clinic-setup small { display: block; margin-top: 4px; font-size: 16px; line-height: 24px; color: rgba(255, 255, 255, 0.9); }
-.clinic-setup > svg { align-self: center; }
-.clinic-setup-dots { grid-column: 1; display: flex; gap: 4px; margin-top: 12px; }
-.clinic-setup-dots i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.32); }
-.clinic-setup-dots i:first-child { background: #fff; }
 .clinic-status {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 8px;
   border: 1px solid var(--hair); border-radius: 16px; background: var(--surface); overflow: hidden;
 }
 .clinic-status > div { display: grid; gap: 2px; min-width: 0; padding: 12px 16px; border-bottom: 1px solid var(--hair); }
 .clinic-status > div:nth-child(odd) { border-inline-end: 1px solid var(--hair); }
+.clinic-status > div:nth-last-child(-n + 2) { border-bottom: 0; }
 .clinic-status small { color: var(--ink-3); font-size: 16px; line-height: 24px; }
 .clinic-status strong { font-size: 18px; line-height: 26px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.clinic-status-edit {
-  grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px;
-  color: var(--brand-ink); font-weight: 500; text-decoration: none;
-}
-.clinic-status-edit:hover { background: var(--hover); }
-.clinic-path { margin-top: 28px; }
-.clinic-group { position: relative; padding-inline-start: 36px; padding-bottom: 24px; }
-.clinic-group::before {
-  content: ""; position: absolute; inset-inline-start: 13px; top: 32px; bottom: 4px; width: 2px; border-radius: 1px; background: var(--hair-3);
-}
-.clinic-group:last-child::before { bottom: 20px; }
-.clinic-group h2, .clinic-upkeep h2 {
-  display: flex; align-items: center; gap: 12px; min-height: 28px; margin: 0 0 12px;
-  font-size: 18px; line-height: 26px; font-weight: 500; color: var(--ink);
-}
-.clinic-group h2 { margin-inline-start: -36px; }
-.clinic-node {
-  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
-  border: 2px solid var(--ink-3); background: var(--bg); color: var(--ink-2); font: 500 16px/1 var(--f-num);
-}
-.clinic-upkeep { padding-top: 20px; border-top: 1px dashed var(--hair-3); }
-.clinic-upkeep h2 svg { width: 20px; height: 20px; color: var(--ink-2); }
 .clinic-tiles { display: grid; gap: 8px; }
 .clinic-tile {
   display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 48px; padding: 16px;
@@ -1291,7 +1256,6 @@ button.icon { min-width: 40px; min-height: 40px; padding: 0; }
 .clinic-tile-icon svg { width: 20px; height: 20px; }
 .clinic-tile strong { display: block; font-size: 17px; line-height: 24px; font-weight: 500; }
 .clinic-tile small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 16px; line-height: 24px; }
-.clinic-note { margin-top: 24px; }
 @media (min-width: 640px) { .clinic-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .clinic-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
 .clinic-head-row h1 { margin: 0; }
@@ -1644,3 +1608,44 @@ input.fee-name { width: auto; }
   body.printing-one .print-one { position: absolute; inset: 0 auto auto 0; width: 100%; }
   body.printing-one .no-print { display: none !important; }
 }
+
+/* 병·의원 첫 화면 = 오늘 온 환자 (2026-12-01). 머리줄에 QR·설정 두 버튼, 맨 아래 '목록에 없는 환자'. */
+.home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 8px 0 16px; }
+.clinic-home .home-head h1 { margin: 0; }
+.home-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.clinic-home > .account-note { margin-bottom: 16px; }
+.clinic-home .patients-head h2 { margin: 0; font-size: 20px; line-height: 28px; }
+.unlisted { margin-top: 32px; padding-top: 16px; border-top: 1px dashed var(--hair-3); }
+.unlisted h2 { margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 500; }
+.unlisted-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.settings-group { margin-top: 24px; }
+.settings-group h2 { margin: 0 0 12px; font-size: 18px; line-height: 26px; font-weight: 500; }
+.send-also { margin: 12px 0 0; }
+
+/* 환자: 등록 화면, 등록한 뒤 첫 질문지, 약 상자 */
+.register h1 { margin: 4px 0 8px; font-size: 24px; line-height: 32px; }
+.register > p { color: var(--ink-2); }
+.register .send-panel { margin-bottom: 20px; }
+.register-skip { display: grid; gap: 4px; justify-items: start; margin: 0 0 32px; }
+.register-skip p { margin: 0; }
+.sheet-lead { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--raised); color: var(--ink-2); }
+.visit-first { margin: 0 0 24px; padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--ink); }
+.visit-first .visit-h { margin-top: 0; }
+.med-box { display: grid; gap: 10px; margin: 16px 0; padding: 16px; border-radius: 12px; background: var(--brand-soft); }
+.med-box h3 { margin: 0; font-size: 17px; line-height: 24px; }
+.med-box p { margin: 0; }
+.med-box > button { justify-self: start; }
+.med-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.med-thumbs img { display: block; width: 88px; height: 88px; object-fit: cover; border-radius: 8px; border: 1px solid var(--hair); background: #fff; }
+.med-sent { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.med-find span { display: inline-flex; align-items: center; gap: 6px; }
+.med-results, .med-found { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.med-results li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--surface); }
+.med-results li > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.med-results small { color: var(--ink-3); }
+.med-found li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.med-found li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.patient-meds .med-thumb { padding: 0; min-height: 0; border: 0; background: none; }
+.patient-meds .med-card h3 { margin: 0; }
+.med-big { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; align-content: center; gap: 12px; padding: 16px; background: rgba(20, 20, 18, 0.86); }
+.med-big img { max-width: 100%; max-height: calc(100vh - 120px); border-radius: 8px; background: #fff; }

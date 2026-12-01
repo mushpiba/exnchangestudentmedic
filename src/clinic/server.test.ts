@@ -50,4 +50,27 @@ describe("preview server", () => {
     await s.forget(v.id, v.token);
     expect(await s.visits(seoulDay())).toEqual([]);
   });
+
+  it("registers first, takes the basic answers afterwards, and keeps only the last three medicine photos", async () => {
+    const s = createPreview();
+    // 질문지를 아직 만들지 않은 의원도 등록받는다.
+    const code = await s.saveClinic({ name: "의원", nameEn: "", profile: {}, sheet: null, agree: true });
+    expect((await s.clinicSheet(code))?.sheet).toEqual({ picked: [], own: [] });
+    await s.saveClinic({ name: "의원", nameEn: "", profile: {}, sheet: { picked: [0, 1], own: [] }, agree: false });
+    const v = await s.submit({ code, locale: "kk", name: "C", answers: {}, consent });
+    expect((await s.visits(seoulDay()))[0].answeredAt).toBeNull();
+    await s.answerSheet(v.id, v.token, { n0: "no" });
+    expect((await s.visit(v.id)).answeredAt).toBeTruthy();
+    expect((await s.inbox(v.id, v.token)).answers).toEqual({ n0: "no" });
+
+    const jpeg = (n: number) => "data:image/jpeg;base64," + String(n);
+    await expect(s.saveMeds(v.id, v.token, { photos: ["data:image/png;base64,AA"] })).rejects.toThrow();
+    for (const n of [1, 2, 3, 4]) await s.saveMeds(v.id, v.token, { photos: [jpeg(n)] });
+    await s.saveMeds(v.id, v.token, { found: [{ key: "citramon-ru", name: "Цитрамон" }] });
+    expect((await s.meds(v.id)).photos).toEqual([jpeg(2), jpeg(3), jpeg(4)]);
+    const d = await s.visit(v.id);
+    expect([d.medPhotos, d.medFound.length, !!d.medsAt]).toEqual([3, 1, true]);
+    await s.saveMeds(v.id, v.token, { clear: true });
+    expect((await s.inbox(v.id, v.token)).medPhotos).toBe(0);
+  });
 });

@@ -27,20 +27,22 @@ import { ClinicCert } from "../pages/clinic/Cert";
 import { ClinicHomeCare } from "../pages/clinic/HomeCareBuilder";
 import { ClinicCall } from "../pages/clinic/Call";
 import { ClinicVoice } from "../pages/clinic/Voice";
-import { ClinicMeds } from "../pages/clinic/Meds";
 import { ClinicReport } from "../pages/clinic/Report";
 import { ClinicListing } from "../pages/clinic/Listing";
 import { ClinicQr, Sheet } from "../pages/Sheet";
 import { HomeCare } from "../pages/HomeCare";
 import { Visit } from "../pages/Visit";
 import { Privacy } from "../pages/Privacy";
-import { ClinicAccount } from "../pages/clinic/Account";
+import { AgreePage, ClinicSettings, SignInPage } from "../pages/clinic/Account";
+import { useAccount, useProfileSync } from "../clinic/account";
+import { useClinic } from "../clinic/profile";
 import { ClinicPatients } from "../pages/clinic/Patients";
 import { decodeOwn, decodeSheet } from "../content/desk";
 
 /** 병·의원 화면들. 주소의 두 번째 칸(#/clinic/<page>)으로 고른다. */
 const CLINIC_PAGES: Record<string, ComponentType> = {
-  account: ClinicAccount,
+  settings: ClinicSettings,
+  account: ClinicSettings,
   patients: ClinicPatients,
   start: ClinicStart,
   sheet: ClinicSheet,
@@ -53,7 +55,6 @@ const CLINIC_PAGES: Record<string, ComponentType> = {
   homecare: ClinicHomeCare,
   call: ClinicCall,
   voice: ClinicVoice,
-  meds: ClinicMeds,
   report: ClinicReport,
   listing: ClinicListing,
 };
@@ -147,6 +148,22 @@ function Page({ route }: { route: string[] }) {
 }
 
 /** The desk's own shell: Korean, no tab bar, and a way back to the patient app on the same phone. */
+/** 병·의원 화면은 로그인해야 쓴다(2026-12-01). 순서: 로그인 → 환자 정보 처리 조건 동의 → 의원 첫 설정 → 첫 화면(오늘 온 환자).
+ *  첫 설정(이름·응대 언어)을 마치기 전에는 첫 설정 화면만 보인다. 그 뒤 기본 질문지로 넘어간다(Start.tsx). */
+function ClinicGate({ page }: { page?: string }) {
+  const account = useAccount();
+  const device = useClinic();
+  useProfileSync();
+  if (!account.ready) return <p className="muted">불러오는 중…</p>;
+  if (account.live && !account.session) return <SignInPage />;
+  if (!account.clinic?.agreedAt) return <AgreePage />;
+  // 기기 설정이 아직 이 계정 것으로 맞춰지기 전(새 기기에서 막 로그인)에는 잠깐 기다린다.
+  if (device.owner !== account.clinic.code) return <p className="muted">불러오는 중…</p>;
+  const first = !device.setupAt;
+  const Page = first ? ClinicStart : (page && CLINIC_PAGES[page]) || ClinicHome;
+  return <Page key={first ? "start" : page ?? ""} />;
+}
+
 function ClinicShell({ route }: { route: string[] }) {
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -154,6 +171,9 @@ function ClinicShell({ route }: { route: string[] }) {
     main.current?.focus({ preventScroll: true });
   }, [route.join("/")]);
   const page = route[1];
+  const account = useAccount();
+  const device = useClinic();
+  const inside = account.ready && (!account.live || !!account.session) && !!account.clinic?.agreedAt && !!device.setupAt;
   return (
     <>
       <header className="topbar" lang="ko" dir="ltr">
@@ -171,15 +191,13 @@ function ClinicShell({ route }: { route: string[] }) {
         </div>
       </header>
       <main ref={main} tabIndex={-1} lang="ko" dir="ltr">
-        {page && (
+        {/* 환자 목록·한 명 화면은 날짜·목록으로 돌아가는 단추가 따로 있다. */}
+        {page && page !== "patients" && inside && (
           <a className="page-back" href={href("clinic")}>
-            <ArrowLeft className="flip" size={18} aria-hidden /> 병·의원용 NARU
+            <ArrowLeft className="flip" size={18} aria-hidden /> 오늘 온 환자
           </a>
         )}
-        {(() => {
-          const Page = (page && CLINIC_PAGES[page]) || ClinicHome;
-          return <Page key={route.slice(1).join("/")} />;
-        })()}
+        <ClinicGate key={route.slice(1).join("/")} page={page} />
         <footer className="foot">NARU는 진단하지 않으며 진료 건수에 연동된 대가를 받지 않습니다.</footer>
       </main>
     </>

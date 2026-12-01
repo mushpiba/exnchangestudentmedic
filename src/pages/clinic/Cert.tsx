@@ -1,10 +1,13 @@
 // 영문 제증명 작성 보조(세 쪽 합본 1번). 의사가 상병코드·날짜·표준 문장을 고르면 영문 서식이 나온다.
 // 지불 근거가 가장 선명한 도구다 — 제증명 수수료는 의원의 비급여 수입이고, 영문 작성에 20분씩 쓰던 일을 줄인다.
 // 환자 정보는 이 화면(메모리)에만 있고 저장하지 않는다. 발급은 의사가 내용을 확인하고 서명·날인한 뒤에 한다.
-import { useMemo, useState, type ReactNode } from "react";
+// 환자 한 명 화면에서 열면(#/clinic/cert/v/<방문>) 그 환자의 이름과 온 날을 미리 채운다.
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Plus, Printer, X } from "lucide-react";
 import { findKcd, type Kcd } from "../../content/kcd";
 import { saveClinic, today, useClinic } from "../../clinic/profile";
+import { useAccount } from "../../clinic/account";
+import { useRoute } from "../../app/router";
 import { Choice, Steps } from "../../clinic/Steps";
 
 type Kind = "cert" | "visit" | "opinion";
@@ -31,6 +34,24 @@ export function ClinicCert() {
   const [purpose, setPurpose] = useState(PURPOSES[0]);
   const [remark, setRemark] = useState("");
   const [doc, setDoc] = useState({ name: "", license: "" });
+  const route = useRoute();
+  const { server } = useAccount();
+  const visit = route[2] === "v" ? route[3] : undefined;
+  useEffect(() => {
+    if (!visit || !server) return;
+    let alive = true;
+    server
+      .visit(visit)
+      .then((v) => {
+        if (!alive) return;
+        setP((prev) => (prev.name ? prev : { ...prev, name: v.name }));
+        setD((prev) => ({ ...prev, seen: v.day, from: v.day, visits: v.day }));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [visit, server]);
   const found = useMemo(() => findKcd(q).slice(0, 8), [q]);
 
   const sentences = [

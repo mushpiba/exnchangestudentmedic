@@ -1,8 +1,10 @@
-// #/v/<방문 번호>: 의원에 답을 보낸 환자의 휴대폰 화면. 의원이 보낸 것(호출, 질문, 안내, 양식, 진료비 확인서,
-// 귀가 안내)이 여기로 온다. 방문 토큰은 이 휴대폰(localStorage)에만 있고, 없으면 아무것도 열 수 없다.
+// #/v/<방문 번호>: 의원에 등록한 환자의 휴대폰 화면. 맨 먼저 의원의 기본 질문지가 오고(답하면 접힌다), 그 뒤로
+// 의원이 보낸 것(호출, 질문, 안내, 양식, 진료비 확인서, 귀가 안내)이 여기로 온다.
+// '약을 먹었나요?'에 '예'라고 하면 약 상자를 찍어 보내는 상자가 열린다(MedBox).
+// 방문 토큰은 이 휴대폰(localStorage)에만 있고, 없으면 아무것도 열 수 없다.
 // 화면이 보이는 동안 3초마다 다시 가져온다(src/clinic/poll.ts). 호출이 오면 화면 전체로 띄우고 진동·음성으로 알린다.
 // 환자는 언제든 '내 기록 지우기'로 의원 목록에서도 지울 수 있다(동의 철회).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { BellRing, Check, ClipboardList, FileSignature, HelpCircle, House, Info, Languages, Trash2, Volume2 } from "lucide-react";
 import { KO, useI18n, type MessageKey } from "../i18n";
 import type { Locale } from "../i18n/locales";
@@ -23,9 +25,15 @@ import {
   type HomecareBody,
   type Inbox,
   type LineBody,
+  type MedFound,
   type Msg,
 } from "../clinic/server";
-import { SheetLines, SheetTop, StaffView, useOwnTranslations, useRows } from "./Sheet";
+import { SheetLines, SheetTop, StaffView, useOwnTranslations, useRows, type Row } from "./Sheet";
+import { MED_LINES, MedBox } from "./MedBox";
+
+/** 약을 먹는다고 답했는지. 그러면 약 상자를 찍어 보내는 상자를 연다. */
+const takesMeds = (rows: Row[], answers: Record<string, Answer>) =>
+  rows.some((r) => r.id.startsWith("n") && MED_LINES.has(DESK_LINES[Number(r.id.slice(1))]?.k) && answers[r.id] === "yes");
 
 const ACK = "naru-call-ack";
 const readAck = (): string[] => {
@@ -148,7 +156,9 @@ function TellCard({ msg, reply }: { msg: Msg; reply: Reply }) {
   );
 }
 
-function FormCard({ msg, reply }: { msg: Msg; reply: Reply }) {
+type MedSlot = (open: boolean) => ReactNode;
+
+function FormCard({ msg, reply, med }: { msg: Msg; reply: Reply; med: MedSlot }) {
   const { t } = useI18n();
   const body = msg.body as FormBody;
   const [answers, setAnswers] = useState<Record<string, Answer>>(() => (msg.answer?.answers as Record<string, Answer>) ?? {});
@@ -157,12 +167,49 @@ function FormCard({ msg, reply }: { msg: Msg; reply: Reply }) {
   return (
     <>
       <SheetLines rows={rows} answers={answers} onAnswer={(id, a) => setAnswers((p) => ({ ...p, [id]: a }))} showEnglish={false} {...texts} />
+      {med(takesMeds(rows, answers))}
       <div className="visit-row">
         <button type="button" className="primary" onClick={() => reply(msg, { answers })}>
           {msg.answeredAt ? <Check size={18} aria-hidden /> : null} {msg.answeredAt ? t("visit.answered") : t("visit.submitForm")}
         </button>
       </div>
     </>
+  );
+}
+
+/** 등록한 뒤 맨 먼저 오는 것: 의원의 기본 질문지. 보내면 접히고('내가 보낸 답'), 고쳐 답할 수 있다. */
+function FirstSheet({ rows, initial, send, med }: { rows: Row[]; initial: Record<string, Answer>; send: (a: Record<string, Answer>) => Promise<void>; med: MedSlot }) {
+  const { t } = useI18n();
+  const [answers, setAnswers] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const texts = useOwnTranslations(rows, false);
+  return (
+    <section className="visit-first">
+      <h2 className="visit-h">{t("visit.firstTitle")}</h2>
+      <SheetLines rows={rows} answers={answers} onAnswer={(id, a) => setAnswers((p) => ({ ...p, [id]: a }))} showEnglish={false} {...texts} />
+      {med(takesMeds(rows, answers))}
+      {failed && (
+        <p className="send-error" role="alert">
+          {t("visit.medFailed")}
+        </p>
+      )}
+      <div className="visit-row">
+        <button
+          type="button"
+          className="primary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setFailed(false);
+            await send(answers).catch(() => setFailed(true));
+            setBusy(false);
+          }}
+        >
+          {busy ? t("visit.sending") : t("visit.submitForm")}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -283,6 +330,7 @@ export function Visit({ id }: { id: string }) {
   const [ack, setAck] = useState<string[]>(readAck);
   const [asking, setAsking] = useState(false);
   const [forgotten, setForgotten] = useState(false);
+  const [editing, setEditing] = useState(false);
   const dir = rtl ? "rtl" : "ltr";
 
   const refresh = async () => {
@@ -324,6 +372,25 @@ export function Visit({ id }: { id: string }) {
 
   const rows = useRows(inbox?.sheet.picked ?? [], inbox?.sheet.own ?? []);
 
+  const sendSheet = async (answers: Record<string, Answer>) => {
+    if (!mine) return;
+    const server = await getServer();
+    await server.answerSheet(mine.id, mine.token, answers);
+    setEditing(false);
+    await refresh();
+  };
+  const saveMeds = async (m: { photos?: string[]; found?: MedFound[]; clear?: boolean }) => {
+    if (!mine) return;
+    const server = await getServer();
+    await server.saveMeds(mine.id, mine.token, m);
+    await refresh();
+  };
+  // 약 상자는 질문지·양식에서 '예'라고 했을 때, 또는 이미 보낸 것이 있을 때 보인다. 어느 쪽에서 보내도 같은 곳에 모인다.
+  const med: MedSlot = (open) =>
+    open || (inbox && (inbox.medPhotos > 0 || inbox.medFound.length > 0)) ? (
+      <MedBox photos={inbox?.medPhotos ?? 0} found={inbox?.medFound ?? []} save={saveMeds} />
+    ) : null;
+
   if (forgotten || gone)
     return (
       <div className="sheetpage visitpage" lang={locale} dir={dir}>
@@ -342,6 +409,7 @@ export function Visit({ id }: { id: string }) {
   const clinic = inbox.clinic.name;
   const msgs = [...inbox.messages].reverse();
   const keep = new Date(inbox.keepUntil).toLocaleDateString(locale);
+  const first = rows.length > 0 && (!inbox.answeredAt || editing);
 
   return (
     <div className="sheetpage visitpage" lang={locale} dir={dir}>
@@ -372,6 +440,12 @@ export function Visit({ id }: { id: string }) {
         </button>
       </section>
 
+      {first ? (
+        <FirstSheet rows={rows} initial={inbox.answers} send={sendSheet} med={med} />
+      ) : (
+        med(takesMeds(rows, inbox.answers))
+      )}
+
       <h2 className="visit-h">{t("visit.inbox")}</h2>
       {msgs.length === 0 && <p className="muted">{t("visit.empty")}</p>}
       <ol className="visit-msgs">
@@ -399,7 +473,7 @@ export function Visit({ id }: { id: string }) {
               )}
               {m.kind === "ask" && <AskCard msg={m} reply={reply} />}
               {m.kind === "tell" && <TellCard msg={m} reply={reply} />}
-              {m.kind === "form" && <FormCard msg={m} reply={reply} />}
+              {m.kind === "form" && <FormCard msg={m} reply={reply} med={med} />}
               {m.kind === "consent" && <ConsentCard msg={m} reply={reply} />}
               {m.kind === "homecare" && <HomecareCard msg={m} />}
             </li>
@@ -407,6 +481,7 @@ export function Visit({ id }: { id: string }) {
         })}
       </ol>
 
+      {inbox.answeredAt && !editing && rows.length > 0 && (
       <details className="visit-mine">
         <summary>{t("visit.mine")}</summary>
         <ul className="visit-mine-answers">
@@ -427,7 +502,11 @@ export function Visit({ id }: { id: string }) {
               </li>
             ))}
         </ul>
+        <button type="button" onClick={() => setEditing(true)}>
+          {t("visit.reanswer")}
+        </button>
       </details>
+      )}
 
       <footer className="visit-foot">
         <p>{t("visit.keepUntil", { date: keep })}</p>

@@ -1,4 +1,4 @@
-// #/privacy: 개인정보 처리방침(초안). 환자가 '이 의원에 보내기' 동의 화면에서 연다.
+// #/privacy: 개인정보 처리방침(초안). 환자가 의원 QR의 등록 동의 화면에서 연다.
 // 한국어가 기준 문구이고, 다른 언어로 보는 사람에게는 영어 번역을 함께 보인다.
 // 변호사 검토 전 초안이다 — 운영자 연락처, 위탁 계약, 수탁사(Supabase)의 국외 접근 여부는 체크리스트에 남겨 두었다.
 import { useI18n } from "../i18n";
@@ -6,24 +6,24 @@ import { KEEP_DAYS } from "../clinic/server";
 import { SheetTop } from "./Sheet";
 
 const KO: [string, string[]][] = [
-  ["이 방침이 다루는 것", ["NARU 접수 질문지에서 환자가 '이 의원에 보내기'에 동의하고 보낸 정보와, 그 뒤 의원과 환자가 NARU로 주고받는 것을 다룹니다. 동의하지 않고 화면만 직원에게 보여 주는 경우에는 아무것도 저장하지 않습니다."]],
+  ["이 방침이 다루는 것", ["환자가 의원의 NARU 접수 QR을 찍고 동의해 그 의원에 등록한 정보와, 그 뒤 의원과 환자가 NARU로 주고받는 것을 다룹니다. '등록하지 않고 쓰기'로 화면만 직원에게 보여 주는 경우에는 아무것도 저장하지 않습니다."]],
   ["누가 처리하나", ["환자 정보의 처리자는 환자가 정보를 보낸 의원입니다. NARU는 그 의원의 위탁을 받아 정보를 보관하고 전달합니다.", "NARU는 서버로 Supabase(데이터 저장 위치: 대한민국 서울 리전)를 씁니다."]],
-  ["무엇을 모으나", ["개인정보: 이름, 쓰는 언어", "민감정보: 접수 질문지의 답(건강 상태 포함), 의원이 보낸 질문에 대한 답", "그 밖에: 의원이 보낸 진료비 확인서에 한 서명, 보낸 시각과 읽은 시각"]],
+  ["무엇을 모으나", ["개인정보: 이름, 쓰는 언어", "민감정보: 의원의 기본 질문지와 의원이 보낸 질문·양식에 대한 답(건강 상태 포함), 환자가 보낸 약 사진과 약 이름", "그 밖에: 의원이 보낸 진료비 확인서에 한 서명, 보낸 시각과 읽은 시각"]],
   ["왜 쓰나", ["접수와 진료 안내, 의원이 환자 휴대폰으로 호출·질문·서류를 보내기 위해서만 씁니다.", "광고, 다른 의원 소개, 통계 판매에 쓰지 않습니다. NARU는 의원별 환자 수를 리포트·영업·홍보에 쓰지 않습니다."]],
   ["얼마나 두나", [`보낸 날부터 ${KEEP_DAYS}일이 지나면 자동으로 지웁니다.`, "환자는 그 전에도 자기 휴대폰의 '내 기록 지우기'로 언제든 지울 수 있고, 의원 목록에서도 바로 사라집니다.", "의원이 진료기록으로 남겨야 하는 서류는 의원이 자기 차트에 옮겨 보관합니다."]],
   ["누가 볼 수 있나", ["환자가 보낸 그 의원의 계정만 봅니다. 다른 의원과 NARU 이용자는 볼 수 없습니다.", "환자 휴대폰에는 방문 번호와 비밀 토큰만 남고, 서버에는 토큰의 해시만 남습니다. 의원 쪽에서 기록을 열고 보내고 지운 기록(접속기록)은 2년 동안 둡니다."]],
-  ["동의하지 않을 권리", ["동의하지 않아도 진료를 받을 수 있습니다. 그때는 '보여주기'로 화면을 직원에게 보여 주면 됩니다.", "14세 미만은 보호자가 읽고 동의해야 합니다."]],
+  ["동의하지 않을 권리", ["동의하지 않아도 진료를 받을 수 있습니다. 그때는 '등록하지 않고 쓰기'를 누르고, 답한 화면을 '보여주기'로 직원에게 보여 주면 됩니다.", "14세 미만은 보호자가 읽고 동의해야 합니다."]],
   ["문의", ["의원에 직접 물어보거나, NARU 운영자에게 연락하세요. (운영자 연락처는 공개 전에 넣습니다.)"]],
 ];
 
 const EN: [string, string[]][] = [
-  ["What this covers", ["Information a patient sends to a clinic from the NARU check-in sheet after agreeing to 'send to this clinic', and what the clinic and patient exchange through NARU afterwards. If you only show the screen to staff without agreeing, nothing is stored."]],
+  ["What this covers", ["Information a patient gives when they scan a clinic's NARU check-in QR code and agree to register with that clinic, and what the clinic and patient exchange through NARU afterwards. If you choose 'Use without registering' and only show the screen to staff, nothing is stored."]],
   ["Who handles it", ["The clinic you sent it to is responsible for your information. NARU stores and delivers it on that clinic's behalf.", "NARU uses Supabase as its server (data stored in the Seoul, Republic of Korea region)."]],
-  ["What is collected", ["Personal information: your name and language", "Sensitive information: your answers to the check-in sheet (including your health), and your answers to questions the clinic sends", "Also: your signature on a fee notice the clinic sends, and when messages were sent and read"]],
+  ["What is collected", ["Personal information: your name and language", "Sensitive information: your answers to the clinic's basic questions and to the questions and forms it sends (including your health), and medicine photos and names you send", "Also: your signature on a fee notice the clinic sends, and when messages were sent and read"]],
   ["Why", ["Only for check-in and care instructions, and so the clinic can call you and send questions and documents to your phone.", "Not for advertising, referring you to other clinics, or selling statistics. NARU does not use a clinic's patient numbers in reports, sales or promotion."]],
   ["How long", [`Deleted automatically ${KEEP_DAYS} days after you send it.`, "You can delete it any time before that with 'delete my record' on your phone; it disappears from the clinic's list at once.", "Documents the clinic must keep as medical records are copied into the clinic's own chart."]],
   ["Who can see it", ["Only the account of the clinic you sent it to. Other clinics and NARU users cannot.", "Your phone keeps only a visit number and a secret token; the server keeps only a hash of the token. A log of when the clinic opened, sent or deleted records is kept for 2 years."]],
-  ["Your right to refuse", ["You can be treated without agreeing. Just show the screen to staff instead.", "Children under 14 need a parent or guardian to read and agree."]],
+  ["Your right to refuse", ["You can be treated without agreeing. Tap 'Use without registering' and show your answers to staff with 'Show'.", "Children under 14 need a parent or guardian to read and agree."]],
   ["Contact", ["Ask the clinic, or contact the NARU operator. (The operator's contact details will be added before public launch.)"]],
 ];
 

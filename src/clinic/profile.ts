@@ -1,5 +1,5 @@
-// 의원 설정. 이 기기의 localStorage에만 있고 어디로도 보내지 않는다. 의원에 관한 정보이지 환자 정보가 아니다.
-// 환자의 이름·답·서명은 여기에 넣지 않는다 — 그런 것은 화면(탭 메모리)에만 있다가 사라진다.
+// 의원 설정의 이 기기 사본. 원본은 의원 계정이고, 로그인해 있는 동안 account.ts가 서로 맞춘다(교육한 직원 이름만 기기에).
+// 의원에 관한 정보이지 환자 정보가 아니다. 환자의 이름·답·서명은 여기에 넣지 않는다.
 import { useSyncExternalStore } from "react";
 import type { Locale } from "../i18n/locales";
 import type { OwnLine } from "../content/desk";
@@ -21,8 +21,12 @@ export type ClinicProfile = {
   setupAt: string;
   sheetAt: string;
   kitAt: string;
-  /** 10분 교육을 마친 직원. 이름은 직원이 적고 싶은 만큼만(이니셜이어도 된다). */
+  /** 10분 교육을 마친 직원. 이름은 직원이 적고 싶은 만큼만(이니셜이어도 된다). 계정에 올리지 않는다. */
   trained: { name: string; at: string }[];
+  /** 받을 수 있는 상태 점검에서 '했어요'를 누른 항목. */
+  ready: string[];
+  /** 이 사본이 어느 의원 계정 것인지(QR 코드). 다른 의원이 쓰던 기기에서 로그인하면 계정 것으로 바꾼다. */
+  owner: string;
 };
 
 export const DEPTS = [
@@ -57,6 +61,8 @@ export const EMPTY_CLINIC: ClinicProfile = {
   sheetAt: "",
   kitAt: "",
   trained: [],
+  ready: [],
+  owner: "",
 };
 
 let cache: ClinicProfile | null = null;
@@ -98,12 +104,14 @@ export const today = () => new Date().toLocaleDateString("sv-SE");
 /** QR과 링크에 넣는 주소의 앞부분. 지금 열려 있는 주소다 — README '배포와 접근 제한' 참고. */
 export const appBase = () => location.origin + location.pathname;
 
-/** 점검표 체크. 예전부터 쓰던 키를 그대로 둔다. */
-export const READY_KEY = "naru-clinic-ready";
+/** 예전 판이 점검표 체크를 따로 두던 키. 의원 설정(ready)으로 옮기기 전의 것을 한 번 읽는다. */
+const OLD_READY_KEY = "naru-clinic-ready";
 
 export function readReadyDone(): string[] {
+  const now = read().ready;
+  if (now.length) return now;
   try {
-    const saved = JSON.parse(localStorage.getItem(READY_KEY) ?? "[]");
+    const saved = JSON.parse(localStorage.getItem(OLD_READY_KEY) ?? "[]");
     return Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : [];
   } catch {
     return [];

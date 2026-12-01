@@ -1,11 +1,13 @@
-// 오늘 온 환자. 환자가 접수대 QR(#/c/<코드>)로 답하고 '이 의원에 보내기'에 동의하면 여기에 쌓인다.
-//   #/clinic/patients              오늘 목록(기본). 온 순서대로 쌓이고, 날짜가 바뀌면 새 목록이 된다.
+// 오늘 온 환자. 환자가 접수대 QR(#/c/<코드>)을 찍고 이름·동의로 등록하면 여기에 쌓인다(기본 질문지는 그 뒤에 답한다).
+//   #/clinic                       오늘 목록이 병·의원 첫 화면이다(Home.tsx). 온 순서대로 쌓이고, 날짜가 바뀌면 새 목록이 된다.
+//   #/clinic/patients              같은 오늘 목록
 //   #/clinic/patients/<날짜>        그날 목록
 //   #/clinic/patients/cal/<연-월>   달력. 환자가 있었던 날만 누를 수 있다.
-//   #/clinic/patients/v/<방문>      환자 한 명: 한국어 답, 그리고 환자 휴대폰으로 보내기(호출·질문·안내·양식·진료비 확인서·귀가 안내)
+//   #/clinic/patients/v/<방문>      환자 한 명: 한국어 답과 약 사진, 그리고 환자 휴대폰으로 보내기(호출·질문·검사·처치 안내·
+//                                  검진·예진 같은 양식·진료비 확인서·귀가 안내)와 영문 서류
 // 목록과 달력은 이 의원이 찾아보는 용도다. 환자 수를 NARU의 리포트·영업에 쓰지 않는다(결정 35).
 // 화면이 보이는 동안 몇 초마다 새로 가져온다(src/clinic/poll.ts).
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   BellRing,
@@ -15,6 +17,7 @@ import {
   ChevronRight,
   ClipboardList,
   FileSignature,
+  FileText,
   HelpCircle,
   House,
   Printer,
@@ -25,12 +28,12 @@ import {
 import { KO, type MessageKey } from "../../i18n";
 import { koreanName, nativeName, LOCALES, type Locale } from "../../i18n/locales";
 import { href, useRoute } from "../../app/router";
-import { DESK_GROUPS, DESK_LINES, DESK_PRESETS, deskIndex } from "../../content/desk";
+import { DESK_GROUPS, DESK_LINES, deskIndex } from "../../content/desk";
 import { useAccount } from "../../clinic/account";
-import { useClinic } from "../../clinic/profile";
 import { usePoll } from "../../clinic/poll";
 import { KoreanAnswers, ANSWER_KO, koRows, urgentRows } from "../../clinic/answers";
 import { seoulDay, type Answer, type CallBody, type ConsentBody, type FormBody, type HomecareBody, type LineBody, type Msg, type MsgKind, type Server, type VisitDetail, type VisitSummary } from "../../clinic/server";
+import { MedFoundList } from "./Meds";
 import { ROOMS } from "./Voice";
 import { PRESETS } from "./Consent";
 import { LINES as HOME_LINES } from "./HomeCareBuilder";
@@ -59,23 +62,13 @@ function Lang({ locale }: { locale: string }) {
   );
 }
 
-function NeedAccount() {
-  return (
-    <div className="clinic">
-      <h1>오늘 온 환자</h1>
-      <section className="account-card">
-        <p>환자 목록은 의원 계정이 있어야 쓸 수 있습니다. 계정을 만들면 환자가 접수대 QR로 보낸 답이 여기에 쌓입니다.</p>
-        <a className="button primary" href={href("clinic", "account")}>
-          의원 계정 만들기·로그인
-        </a>
-      </section>
-    </div>
-  );
-}
-
 // ─── 하루 목록 ────────────────────────────────────────────────────────────────────────────
 
-function DayList({ server, day }: { server: Server; day: string }) {
+/** 오늘 목록의 주소는 병·의원 첫 화면이다. */
+const dayHref = (day: string) => (day === seoulDay() ? href("clinic") : href("clinic", "patients", day));
+
+export function DayList({ server, day, heading = "h1" }: { server: Server; day: string; heading?: "h1" | "h2" }) {
+  const H = heading;
   const [list, setList] = useState<VisitSummary[] | null>(null);
   const [sent, setSent] = useState<Record<string, boolean>>({});
   const today = seoulDay();
@@ -88,20 +81,20 @@ function DayList({ server, day }: { server: Server; day: string }) {
   };
 
   return (
-    <div className="clinic patients">
+    <div className="patients">
       <div className="patients-head">
-        <h1>{day === today ? "오늘 온 환자" : dayTitle(day) + " 환자"}</h1>
+        <H>{day === today ? "오늘 온 환자" : dayTitle(day) + " 환자"}</H>
         <a className="button" href={href("clinic", "patients", "cal", day.slice(0, 7))}>
           <CalendarDays size={18} aria-hidden /> 달력
         </a>
       </div>
       <div className="patients-daynav">
-        <a className="button quiet" href={href("clinic", "patients", shift(day, -1))} aria-label="전날">
+        <a className="button quiet" href={dayHref(shift(day, -1))} aria-label="전날">
           <ChevronLeft size={18} aria-hidden /> 전날
         </a>
         <span>{dayTitle(day)}</span>
         {day < today ? (
-          <a className="button quiet" href={shift(day, 1) === today ? href("clinic", "patients") : href("clinic", "patients", shift(day, 1))} aria-label="다음날">
+          <a className="button quiet" href={dayHref(shift(day, 1))} aria-label="다음날">
             다음날 <ChevronRight size={18} aria-hidden />
           </a>
         ) : (
@@ -112,13 +105,13 @@ function DayList({ server, day }: { server: Server; day: string }) {
       {list?.length === 0 && (
         <p className="muted">
           {day === today
-            ? "아직 없습니다. 환자가 접수대 QR로 답하고 '이 의원에 보내기'를 누르면 여기에 바로 쌓입니다."
+            ? "아직 없습니다. 환자가 접수대 QR을 찍고 등록하면 여기에 바로 쌓입니다."
             : "이날은 NARU로 온 환자가 없습니다."}
         </p>
       )}
       {list && list.length > 0 && (
         <>
-          <p className="muted small">{list.length}명 · 온 순서 · 이름을 누르면 답을 보고 휴대폰으로 보낼 수 있습니다.</p>
+          <p className="muted small">{list.length}명 · 온 순서 · 이름을 누르면 답을 보고 그 환자 휴대폰으로 질문·검사 안내·서류를 보냅니다.</p>
           <ol className="patient-list">
             {list.map((v, i) => {
               const urgent = urgentRows(koRows(v.sheet), v.answers).length > 0;
@@ -134,6 +127,8 @@ function DayList({ server, day }: { server: Server; day: string }) {
                       <Lang locale={v.locale} />
                       <span className="patient-tags">
                         {urgent && <em className="tag sos">응급 신호 답</em>}
+                        {!v.answeredAt && v.sheet.picked.length + (v.sheet.own?.length ?? 0) > 0 && <em className="tag">질문지 답 전</em>}
+                        {v.medsAt && <em className="tag">약 사진·이름</em>}
                         {v.open > 0 && <em className="tag">답 기다림 {v.open}</em>}
                         {v.calledAt && <em className="tag">호출 {hhmm(v.calledAt)}</em>}
                         {v.doneAt && <em className="tag">끝남</em>}
@@ -186,7 +181,7 @@ function Calendar({ server, month }: { server: Server; month: string }) {
         <h1>
           {y}년 {m}월
         </h1>
-        <a className="button" href={href("clinic", "patients")}>
+        <a className="button" href={href("clinic")}>
           오늘 목록
         </a>
       </div>
@@ -215,7 +210,7 @@ function Calendar({ server, month }: { server: Server; month: string }) {
           const n = days?.[day] ?? 0;
           const cls = "cal-d" + (day === today ? " today" : "") + (n ? " on" : "");
           return n ? (
-            <a key={day} className={cls} href={day === today ? href("clinic", "patients") : href("clinic", "patients", day)} aria-label={`${m}월 ${d}일, ${n}명`}>
+            <a key={day} className={cls} href={dayHref(day)} aria-label={`${m}월 ${d}일, ${n}명`}>
               <span>{d}</span>
               <small>{n}명</small>
             </a>
@@ -306,20 +301,50 @@ function VoiceSend({ send }: { send: SendFn }) {
   );
 }
 
+/** 기본 질문지 밖의 묶음(진료 안내·검사·수납·복약·국가건강검진·예방접종 예진)을 양식으로 보낸다.
+ *  묶음을 누르면 줄이 모두 켜진 채 펼쳐지고, 우리 의원이 묻지 않는 줄은 끄고 보낸다. */
 function FormSend({ send }: { send: SendFn }) {
-  const clinic = useClinic();
-  const options = [
-    ...(clinic.sheet ? [{ id: "mine", title: "우리 접수 질문지", picked: clinic.sheet.picked, own: clinic.sheet.own }] : []),
-    ...DESK_PRESETS.map((p) => ({ id: p.id, title: p.title, picked: p.keys.map(deskIndex).sort((a, b) => a - b), own: [] })),
-  ];
+  const groups = DESK_GROUPS.filter((g) => !g.basic);
+  const [open, setOpen] = useState<string | null>(null);
+  const [off, setOff] = useState<number[]>([]);
+  const group = groups.find((g) => g.title === open);
+  const picked = group ? group.keys.map(deskIndex).filter((i) => !off.includes(i)) : [];
   return (
     <div className="send-box">
-      {options.map((o) => (
-        <button key={o.id} type="button" className="send-line" onClick={() => send("form", { title: o.title, picked: o.picked, own: o.own } satisfies FormBody)}>
-          <ClipboardList size={16} aria-hidden /> {o.title} · {o.picked.length + o.own.length}줄
-        </button>
-      ))}
-      <p className="muted small">환자가 자기 언어로 채워 보내면 아래 기록에 한국어 답으로 나옵니다. 문항을 고르려면 '접수 질문지'에서 고친 뒤 보내세요.</p>
+      <div className="chips" role="tablist">
+        {groups.map((g) => (
+          <button
+            key={g.title}
+            type="button"
+            role="tab"
+            className={"chip" + (g.title === open ? " on" : "")}
+            aria-selected={g.title === open}
+            onClick={() => (setOpen(g.title === open ? null : g.title), setOff([]))}
+          >
+            {g.title}
+          </button>
+        ))}
+      </div>
+      {group && (
+        <>
+          <p className="muted small">{group.note}</p>
+          <div className="clinic-picks">
+            {group.keys.map((k) => {
+              const i = deskIndex(k);
+              return (
+                <label key={k} className={"clinic-pick" + (off.includes(i) ? "" : " on")}>
+                  <input type="checkbox" checked={!off.includes(i)} onChange={(e) => setOff((prev) => (e.target.checked ? prev.filter((x) => x !== i) : [...prev, i]))} />
+                  <span>{KO[k]}</span>
+                </label>
+              );
+            })}
+          </div>
+          <button type="button" className="primary" disabled={!picked.length} onClick={() => send("form", { title: group.title, picked, own: [] } satisfies FormBody).then(() => setOpen(null))}>
+            <ClipboardList size={18} aria-hidden /> {group.title} 보내기 · {picked.length}줄
+          </button>
+        </>
+      )}
+      <p className="muted small">환자가 자기 언어로 채워 보내면 아래 기록에 한국어 답으로 나옵니다. 한 문장만 물을 때는 '질문'을 쓰세요.</p>
     </div>
   );
 }
@@ -507,6 +532,51 @@ function History({ v, clinicName }: { v: VisitDetail; clinicName: string }) {
   );
 }
 
+/** 환자가 보낸 약 사진과 이름으로 찾은 약. 사진은 크므로 바뀌었을 때만 따로 가져온다. */
+function MedSection({ server, v }: { server: Server; v: VisitDetail }) {
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [big, setBig] = useState<string | null>(null);
+  useEffect(() => {
+    if (!v.medsAt || !v.medPhotos) {
+      setPhotos([]);
+      return;
+    }
+    let alive = true;
+    server
+      .meds(v.id)
+      .then((m) => alive && setPhotos(m.photos ?? []))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [v.id, v.medsAt, v.medPhotos]);
+  if (!v.medsAt || (!v.medPhotos && !v.medFound.length)) return null;
+  return (
+    <section className="patient-meds">
+      <h2>먹고 있는 약</h2>
+      {photos.length > 0 && (
+        <div className="med-thumbs">
+          {photos.map((src, i) => (
+            <button key={i} type="button" className="med-thumb" onClick={() => setBig(src)} aria-label={`약 사진 ${i + 1} 크게 보기`}>
+              <img src={src} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
+      {big && (
+        <div className="med-big" role="dialog" aria-label="약 사진" onClick={() => setBig(null)}>
+          <img src={big} alt="환자가 보낸 약 사진" />
+          <button type="button" className="primary">
+            닫기
+          </button>
+        </div>
+      )}
+      <MedFoundList found={v.medFound} />
+      <p className="muted small">환자가 직접 찍거나 고른 것입니다. 성분 대조·대체 처방 판단은 하지 않습니다.</p>
+    </section>
+  );
+}
+
 function Detail({ server, id, clinicName }: { server: Server; id: string; clinicName: string }) {
   const [v, setV] = useState<VisitDetail | null>(null);
   const [gone, setGone] = useState(false);
@@ -526,6 +596,7 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
     [id],
   );
   const rows = useMemo(() => (v ? koRows(v.sheet) : []), [v?.id]);
+  // 답이 오면 한국어 답을 다시 그린다(질문지는 등록한 그때의 것이라 바뀌지 않는다).
 
   const send: SendFn = async (kind, body) => {
     try {
@@ -542,13 +613,13 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
     return (
       <div className="clinic">
         <p>이 환자의 기록이 없습니다. 환자가 지웠거나 보관 기간({90}일)이 지났습니다.</p>
-        <a className="button" href={href("clinic", "patients")}>
+        <a className="button" href={href("clinic")}>
           목록으로
         </a>
       </div>
     );
   if (!v) return <p className="muted">불러오는 중…</p>;
-  const backDay = v.day === seoulDay() ? href("clinic", "patients") : href("clinic", "patients", v.day);
+  const backDay = dayHref(v.day);
 
   return (
     <div className="clinic patients patient-detail">
@@ -557,7 +628,7 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
       </a>
       <h1>{v.name}</h1>
       <p className="sheet-meta">
-        <Lang locale={v.locale} /> · {hhmm(v.createdAt)}에 보냄 · 동의 {hhmm(v.consentAt)}
+        <Lang locale={v.locale} /> · {hhmm(v.createdAt)}에 등록 · 동의 {hhmm(v.consentAt)}
       </p>
 
       <section className="send-bar" aria-label="환자 휴대폰으로 보내기">
@@ -580,12 +651,28 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
         {open === "form" && <FormSend send={send} />}
         {open === "consent" && <ConsentSend send={send} />}
         {open === "homecare" && <HomecareSend send={send} />}
+        <p className="send-also">
+          <a className="button quiet" href={href("clinic", "cert", "v", v.id)}>
+            <FileText size={18} aria-hidden /> 영문 진단서·확인서 만들기
+          </a>
+        </p>
       </section>
 
       <section>
-        <h2>접수 질문지의 답</h2>
-        <KoreanAnswers rows={rows} answers={v.answers} />
+        <h2>기본 질문지의 답</h2>
+        {!rows.length ? (
+          <p className="muted">기본 질문지가 없을 때 등록한 환자입니다. 필요한 것은 위에서 '질문'이나 '양식'으로 보내세요.</p>
+        ) : v.answeredAt ? (
+          <>
+            <p className="muted small">{hhmm(v.answeredAt)}에 답했습니다.</p>
+            <KoreanAnswers rows={rows} answers={v.answers} />
+          </>
+        ) : (
+          <p className="muted">아직 답하지 않았습니다. 환자 휴대폰에 기본 질문지가 떠 있습니다.</p>
+        )}
       </section>
+
+      <MedSection server={server} v={v} />
 
       <section>
         <h2>보낸 것과 받은 답</h2>
@@ -626,13 +713,15 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
 export function ClinicPatients() {
   const route = useRoute();
   const account = useAccount();
-  const device = useClinic();
-  if (!account.ready || !account.server) return <p className="muted">불러오는 중…</p>;
-  if (!account.active) return <NeedAccount />;
+  if (!account.server) return <p className="muted">불러오는 중…</p>;
   const server = account.server;
-  const name = account.clinic?.name || device.name;
+  const name = account.clinic?.name ?? "";
   if (route[2] === "v" && route[3]) return <Detail server={server} id={route[3]} clinicName={name} />;
   if (route[2] === "cal") return <Calendar server={server} month={/^\d{4}-\d{2}$/.test(route[3] ?? "") ? route[3] : seoulDay().slice(0, 7)} />;
   const day = /^\d{4}-\d{2}-\d{2}$/.test(route[2] ?? "") ? route[2] : seoulDay();
-  return <DayList server={server} day={day} />;
+  return (
+    <div className="clinic">
+      <DayList server={server} day={day} />
+    </div>
+  );
 }

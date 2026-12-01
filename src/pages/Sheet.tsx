@@ -1,11 +1,14 @@
 // 접수대 QR을 찍은 환자가 보는 화면. 두 가지 QR이 있다.
 //   #/q/<번호>/<직접 적은 줄>  고른 질문이 주소 안에 들어 있다. 계정도 서버도 없다. 답은 화면에만 있다.
-//   #/c/<의원 코드>           의원 계정의 질문지를 서버에서 가져온다. 환자가 동의하면 답을 그 의원에 보낼 수 있다.
+//                             지금은 의원의 '환자에게 보이는 모습' 미리 보기와 예전에 인쇄한 QR에 쓴다.
+//   #/c/<의원 코드>           의원 계정의 QR. 먼저 이름과 동의로 그 의원에 등록하고(목록에 올라간다), 기본 질문지는
+//                             등록한 뒤 환자 화면(#/v)으로 온다(2026-12-01). 동의하지 않으면 '등록하지 않고 쓰기'로
+//                             질문지만 화면에서 답하고 보여 준다.
 // 환자는 자기 언어로 읽고 답하고, '직원에게 보여 주기'를 누르면 직원이 읽도록 한국어로 바뀐다.
 // 의원이 직접 적은 줄만 미리 번역된 것이 없어서, 화면이 열릴 때 번역한다(src/lib/translate.ts).
 // 번역이 이상해 보이면 대조할 것이 두 개 있다 — 아래에 늘 있는 한국어 원문과, 켜고 끄는 영어.
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Globe, Languages, Send } from "lucide-react";
+import { ArrowLeft, Check, Globe, Languages, UserPlus } from "lucide-react";
 import { KO, useEnglish, useI18n, type MessageKey } from "../i18n";
 import { LOCALES, koreanName, nativeName } from "../i18n/locales";
 import { DESK_LINES, DESK_URGENT, type OwnLine } from "../content/desk";
@@ -13,7 +16,7 @@ import { translateFromKorean, translateUrl } from "../lib/translate";
 import { href } from "../app/router";
 import { NaruMark } from "../components/art";
 import { KoreanAnswers } from "../clinic/answers";
-import { CONSENT_VERSION, KEEP_DAYS, getServer, rememberVisit, type Answer } from "../clinic/server";
+import { CONSENT_VERSION, KEEP_DAYS, getServer, myVisits, rememberVisit, seoulDay, type Answer } from "../clinic/server";
 
 /** 한 줄. mine은 환자가 읽을 글, ko는 직원이 읽을 글. 의원이 직접 적은 줄은 처음에 mine·en이 비어 있다.
  *  urgent는 '예'일 때 직원 화면 맨 위로 올릴 줄(DESK_URGENT). id는 답의 키("n번호", "o순서"). */
@@ -241,9 +244,9 @@ const CONSENT_POINTS: MessageKey[] = [
   "visit.consentChild",
 ];
 
-/** 보내기 전 동의. 개인정보(이름·언어)와 민감정보(건강 상태 답)를 따로 받는다(개인정보 보호법 제15조·제23조).
+/** 등록 전 동의. 개인정보(이름·언어)와 민감정보(건강 상태 답·약 사진)를 따로 받는다(개인정보 보호법 제15조·제23조).
  *  한국어 원문을 줄마다 아래에 둔다 — 번역은 검수 전 초안이고, 한국어가 기준 문구다. */
-function SendPanel({ code, clinic, answers, onCancel }: { code: string; clinic: string; answers: Record<string, Answer>; onCancel: () => void }) {
+function RegisterPanel({ code, clinic }: { code: string; clinic: string }) {
   const { t, locale } = useI18n();
   const [name, setName] = useState("");
   const [personal, setPersonal] = useState(false);
@@ -262,10 +265,10 @@ function SendPanel({ code, clinic, answers, onCancel }: { code: string; clinic: 
         code,
         locale,
         name: name.trim(),
-        answers,
+        answers: {},
         consent: { version: CONSENT_VERSION, personal: true, sensitive: true },
       });
-      rememberVisit({ id: r.id, token: r.token, clinic, at: new Date().toISOString() });
+      rememberVisit({ id: r.id, token: r.token, clinic, code, at: new Date().toISOString() });
       location.hash = href("v", r.id);
     } catch {
       setFailed(true);
@@ -317,23 +320,19 @@ function SendPanel({ code, clinic, answers, onCancel }: { code: string; clinic: 
         </p>
       )}
       <div className="send-actions">
-        <button type="button" onClick={onCancel}>
-          {t("common.back")}
-        </button>
         <button type="button" className="primary" disabled={busy || !name.trim() || !personal || !sensitive} onClick={submit}>
-          <Send size={18} aria-hidden /> {busy ? t("visit.sending") : t("visit.send")}
+          <UserPlus size={18} aria-hidden /> {busy ? t("visit.sending") : t("visit.register")}
         </button>
       </div>
     </section>
   );
 }
 
-export function Sheet({ picked, own, send, clinic }: { picked: number[]; own: OwnLine[]; send?: string; clinic?: string }) {
+export function Sheet({ picked, own, clinic, lead }: { picked: number[]; own: OwnLine[]; clinic?: string; lead?: string }) {
   const { t, locale, rtl } = useI18n();
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [showEnglish, setShowEnglish] = useState(false);
   const [showStaff, setShowStaff] = useState(false);
-  const [sending, setSending] = useState(false);
   const mine = { lang: locale, dir: rtl ? "rtl" : "ltr" } as const;
   const rows = useRows(picked, own);
   const texts = useOwnTranslations(rows, showEnglish);
@@ -357,34 +356,32 @@ export function Sheet({ picked, own, send, clinic }: { picked: number[]; own: Ow
           {clinic}
         </p>
       )}
+      {lead && <p className="sheet-lead">{lead}</p>}
       <SheetLines rows={rows} answers={answers} onAnswer={(id, a) => setAnswers((prev) => ({ ...prev, [id]: a }))} showEnglish={showEnglish} {...texts} />
-      {sending && send && clinic ? (
-        <SendPanel code={send} clinic={clinic} answers={answers} onCancel={() => setSending(false)} />
-      ) : (
-        <div className="sheet-foot">
-          <p>
-            {t("common.selected", { n: Object.keys(answers).length })} / {asked.length}
-          </p>
-          <span className="sheet-foot-actions">
-            <button type="button" className={send ? "" : "primary"} onClick={() => setShowStaff(true)}>
-              {t("common.show")}
-            </button>
-            {send && (
-              <button type="button" className="primary" onClick={() => setSending(true)}>
-                <Send size={18} aria-hidden /> {t("visit.sendTitle")}
-              </button>
-            )}
-          </span>
-        </div>
-      )}
+      <div className="sheet-foot">
+        <p>
+          {t("common.selected", { n: Object.keys(answers).length })} / {asked.length}
+        </p>
+        <span className="sheet-foot-actions">
+          <button type="button" className="primary" onClick={() => setShowStaff(true)}>
+            {t("common.show")}
+          </button>
+        </span>
+      </div>
     </div>
   );
 }
 
-/** #/c/<의원 코드>: 의원 계정의 질문지를 서버에서 가져와 보여 준다. */
+/** #/c/<의원 코드>: 의원 계정의 QR. 먼저 그 의원에 등록한다. 오늘 이 QR로 이미 등록했으면 그 환자 화면을 연다. */
 export function ClinicQr({ code }: { code: string }) {
   const { t, locale, rtl } = useI18n();
   const [got, setGot] = useState<Awaited<ReturnType<Awaited<ReturnType<typeof getServer>>["clinicSheet"]>> | "loading">("loading");
+  const [skip, setSkip] = useState(false);
+  const mine = { lang: locale, dir: rtl ? "rtl" : "ltr" } as const;
+  const again = myVisits().find((v) => v.code === code && seoulDay(new Date(v.at)) === seoulDay());
+  useEffect(() => {
+    if (again) location.replace(href("v", again.id));
+  }, [again?.id]);
   useEffect(() => {
     let alive = true;
     getServer()
@@ -395,7 +392,7 @@ export function ClinicQr({ code }: { code: string }) {
       alive = false;
     };
   }, [code]);
-  if (got === "loading")
+  if (got === "loading" || again)
     return (
       <div className="sheetpage">
         <p className="muted">{t("common.loading")}</p>
@@ -403,10 +400,28 @@ export function ClinicQr({ code }: { code: string }) {
     );
   if (!got)
     return (
-      <div className="sheetpage" lang={locale} dir={rtl ? "rtl" : "ltr"}>
+      <div className="sheetpage" {...mine}>
         <SheetTop />
         <p>{t("visit.noClinic")}</p>
       </div>
     );
-  return <Sheet picked={got.sheet.picked} own={got.sheet.own ?? []} send={got.accepts ? code : undefined} clinic={got.name} />;
+  if (skip || !got.accepts)
+    return <Sheet picked={got.sheet.picked} own={got.sheet.own ?? []} clinic={got.name} lead={t("visit.skipLead")} />;
+  return (
+    <div className="sheetpage register" {...mine}>
+      <SheetTop />
+      <p className="sheet-clinic" lang="ko" dir="ltr">
+        {got.name}
+      </p>
+      <h1>{t("visit.registerTitle", { clinic: got.name })}</h1>
+      <p>{t("visit.registerLead")}</p>
+      <RegisterPanel code={code} clinic={got.name} />
+      <section className="register-skip">
+        <button type="button" className="quiet" onClick={() => setSkip(true)}>
+          {t("visit.skip")}
+        </button>
+        <p className="muted small">{t("visit.skipLead")}</p>
+      </section>
+    </div>
+  );
 }

@@ -10,7 +10,7 @@ export const LIVE = !!(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE
 /** 보관 기간. supabase/clinic.sql의 clinic_retention()과 같아야 한다. */
 export const KEEP_DAYS = 90;
 /** 환자가 동의한 문구의 판. 동의 문구(visit.consent*)를 고치면 날짜를 바꾼다. */
-export const CONSENT_VERSION = "2026-12-01";
+export const CONSENT_VERSION = "2026-12-01b";
 
 export type Answer = "yes" | "no" | "unknown";
 export type ServerSheet = { picked: number[]; own: OwnLine[] };
@@ -24,6 +24,11 @@ export type FormBody = { title: string; picked: number[]; own: OwnLine[] };
 export type FeeItem = { k?: string; ko: string; won: number };
 export type ConsentBody = { items: FeeItem[] };
 export type HomecareBody = { lines: number[]; next?: string };
+
+/** 환자가 이름으로 찾아 고른 고향 약. key는 src/content/foreign-meds.json의 제품 키. */
+export type MedFound = { key: string; name: string };
+/** 환자가 보낸 약. 사진은 jpeg data URL. */
+export type Meds = { photos?: string[]; found?: MedFound[] };
 
 export type Msg = {
   id: string;
@@ -42,12 +47,16 @@ export type VisitSummary = {
   locale: string;
   sheet: ServerSheet;
   answers: Record<string, Answer>;
+  /** 기본 질문지에 답한 시각. 없으면 등록만 하고 아직 답하지 않았다. */
+  answeredAt: string | null;
+  /** 약 사진·약 이름을 마지막으로 보낸 시각. */
+  medsAt: string | null;
   calledAt: string | null;
   doneAt: string | null;
   open: number;
   unseen: number;
 };
-export type VisitDetail = VisitSummary & { day: string; consentAt: string; messages: Msg[] };
+export type VisitDetail = VisitSummary & { day: string; consentAt: string; medPhotos: number; medFound: MedFound[]; messages: Msg[] };
 
 export type ClinicRow = {
   code: string;
@@ -56,6 +65,9 @@ export type ClinicRow = {
   profile: Record<string, unknown>;
   sheet: ServerSheet | null;
   agreedAt: string | null;
+  /** 마지막으로 NARU에 보낸 지도 등록 대행 신청. */
+  listingAt?: string | null;
+  listingStatus?: string | null;
 };
 
 export type Inbox = {
@@ -66,6 +78,9 @@ export type Inbox = {
   name: string;
   sheet: ServerSheet;
   answers: Record<string, Answer>;
+  answeredAt: string | null;
+  medPhotos: number;
+  medFound: MedFound[];
   messages: Msg[];
 };
 
@@ -87,10 +102,18 @@ export interface Server {
   send(visit: string, kind: MsgKind, body: object): Promise<string>;
   finish(visit: string, done: boolean): Promise<void>;
   remove(visit: string): Promise<void>;
+  /** 환자가 보낸 약 사진과 약 이름. 사진이 크므로 목록·환자 화면과 따로 부른다. */
+  meds(visit: string): Promise<Meds>;
+  /** 구글·네이버 다국어 등록 대행을 NARU에 맡긴다. 보낸 시각을 돌려준다. */
+  sendListing(body: Record<string, unknown>): Promise<string>;
   // 환자 쪽(계정 없음)
   clinicSheet(code: string): Promise<{ name: string; nameEn: string; sheet: ServerSheet; accepts: boolean } | null>;
   submit(p: { code: string; locale: string; name: string; answers: Record<string, Answer>; consent: { version: string; personal: true; sensitive: true } }): Promise<{ id: string; token: string }>;
   inbox(id: string, token: string): Promise<Inbox>;
+  /** 등록한 뒤 기본 질문지에 답한다(고쳐 답할 수 있다). */
+  answerSheet(id: string, token: string, answers: Record<string, Answer>): Promise<void>;
+  /** 약: photos는 더하고(마지막 3장), found는 통째로 바꾸고, clear는 사진을 지운다. */
+  saveMeds(id: string, token: string, meds: { photos?: string[]; found?: MedFound[]; clear?: boolean }): Promise<void>;
   answer(id: string, token: string, msg: string, answer: object): Promise<void>;
   forget(id: string, token: string): Promise<void>;
 }
@@ -146,6 +169,8 @@ async function createLive(): Promise<Server> {
     send: (visit, kind, body) => call<string>("send_to_visit", { p_visit: visit, p_kind: kind, p_body: body }),
     finish: (visit, done) => call("finish_visit", { p_visit: visit, p_done: done }),
     remove: (visit) => call("delete_visit", { p_visit: visit }),
+    meds: (visit) => call<Meds>("clinic_meds", { p_visit: visit }),
+    sendListing: (body) => call<string>("send_listing", { p_body: body }),
     clinicSheet: (code) => call("clinic_sheet", { p_code: code }),
     async submit(p) {
       const rows = await call<{ visit_id: string; visit_token: string }[]>("submit_visit", {
@@ -158,6 +183,8 @@ async function createLive(): Promise<Server> {
       return { id: rows[0].visit_id, token: rows[0].visit_token };
     },
     inbox: (id, token) => call<Inbox>("visit_inbox", { p_visit: id, p_token: token }),
+    answerSheet: (id, token, answers) => call("answer_visit", { p_visit: id, p_token: token, p_answers: answers }),
+    saveMeds: (id, token, meds) => call("save_meds", { p_visit: id, p_token: token, p_meds: meds }),
     answer: (id, token, msg, answer) => call("answer_message", { p_visit: id, p_token: token, p_message: msg, p_answer: answer }),
     forget: (id, token) => call("forget_visit", { p_visit: id, p_token: token }),
   };
@@ -169,8 +196,9 @@ async function createLive(): Promise<Server> {
 
 type Store = {
   clinic: (ClinicRow & { updatedAt: string }) | null;
-  visits: (Omit<VisitDetail, "open" | "unseen" | "messages"> & { token: string })[];
+  visits: (Omit<VisitDetail, "open" | "unseen" | "messages" | "medPhotos" | "medFound"> & { token: string; meds?: Meds })[];
   messages: (Msg & { visit: string })[];
+  listings?: { at: string; body: Record<string, unknown> }[];
 };
 const STORE = "naru-preview-server";
 
@@ -204,6 +232,8 @@ export function createPreview(): Server {
       locale: v.locale,
       sheet: v.sheet,
       answers: v.answers,
+      answeredAt: v.answeredAt ?? null,
+      medsAt: v.medsAt ?? null,
       calledAt: v.calledAt,
       doneAt: v.doneAt,
       open: mine.filter((m) => !m.answeredAt && ["ask", "form", "consent"].includes(m.kind)).length,
@@ -250,8 +280,14 @@ export function createPreview(): Server {
       const s = load();
       const v = s.visits.find((x) => x.id === id);
       if (!v) return fail("not found");
-      const { token: _t, ...rest } = v;
-      return { ...rest, ...summary(s, v), messages: s.messages.filter((m) => m.visit === id).map(strip) };
+      const { token: _t, meds, ...rest } = v;
+      return {
+        ...rest,
+        ...summary(s, v),
+        medPhotos: meds?.photos?.length ?? 0,
+        medFound: meds?.found ?? [],
+        messages: s.messages.filter((m) => m.visit === id).map(strip),
+      };
     },
     async send(visit, kind, body) {
       const s = load();
@@ -275,14 +311,27 @@ export function createPreview(): Server {
       s.visits = s.visits.filter((v) => v.id !== visit);
       keep(s);
     },
+    async meds(visit) {
+      const v = load().visits.find((x) => x.id === visit);
+      if (!v) return fail("not found");
+      return v.meds ?? {};
+    },
+    async sendListing(body) {
+      const s = load();
+      const at = now();
+      s.listings = [...(s.listings ?? []), { at, body }];
+      if (s.clinic) Object.assign(s.clinic, { listingAt: at, listingStatus: "new" });
+      keep(s);
+      return at;
+    },
     async clinicSheet(code) {
       const c = load().clinic;
-      return c && c.code === code && c.sheet ? { name: c.name, nameEn: c.nameEn, sheet: c.sheet, accepts: !!c.agreedAt } : null;
+      return c && c.code === code ? { name: c.name, nameEn: c.nameEn, sheet: c.sheet ?? { picked: [], own: [] }, accepts: !!c.agreedAt } : null;
     },
     async submit(p) {
       const s = load();
       if (!p.consent.personal || !p.consent.sensitive || !p.consent.version) return fail("consent required");
-      if (!s.clinic || s.clinic.code !== p.code || !s.clinic.sheet || !s.clinic.agreedAt) return fail("no such clinic");
+      if (!s.clinic || s.clinic.code !== p.code || !s.clinic.agreedAt) return fail("no such clinic");
       if (!p.name.trim()) return fail("name");
       const v = {
         id: uid(),
@@ -291,8 +340,10 @@ export function createPreview(): Server {
         createdAt: now(),
         name: p.name.trim().slice(0, 60),
         locale: p.locale,
-        sheet: s.clinic.sheet,
+        sheet: s.clinic.sheet ?? { picked: [], own: [] },
         answers: p.answers,
+        answeredAt: Object.keys(p.answers).length ? now() : null,
+        medsAt: null,
         consentAt: now(),
         calledAt: null,
         doneAt: null,
@@ -317,8 +368,31 @@ export function createPreview(): Server {
         name: v.name,
         sheet: v.sheet,
         answers: v.answers,
+        answeredAt: v.answeredAt ?? null,
+        medPhotos: v.meds?.photos?.length ?? 0,
+        medFound: v.meds?.found ?? [],
         messages: s.messages.filter((m) => m.visit === id).map(strip),
       };
+    },
+    async answerSheet(id, token, answers) {
+      const s = load();
+      const v = byToken(s, id, token);
+      if (!v) return fail("not found");
+      v.answers = answers;
+      v.answeredAt = now();
+      keep(s);
+    },
+    async saveMeds(id, token, meds) {
+      const s = load();
+      const v = byToken(s, id, token);
+      if (!v) return fail("not found");
+      if (meds.photos?.some((p) => !p.startsWith("data:image/jpeg;base64,") || p.length > 150000)) return fail("bad photo");
+      const m: Meds = { photos: meds.clear ? [] : [...(v.meds?.photos ?? [])], found: v.meds?.found ?? [] };
+      if (meds.photos) m.photos = [...(m.photos ?? []), ...meds.photos].slice(-3);
+      if (meds.found) m.found = meds.found.slice(0, 10);
+      v.meds = m;
+      v.medsAt = now();
+      keep(s);
     },
     async answer(id, token, msg, answer) {
       const s = load();
@@ -341,7 +415,8 @@ export function createPreview(): Server {
 // ------------------------------------------------------------------------------------------------
 // 환자 휴대폰에 남기는 것: 보낸 방문의 번호와 토큰. 이것이 있어야 의원에서 온 것을 받는다.
 
-export type MyVisit = { id: string; token: string; clinic: string; at: string };
+/** code: 의원 QR 코드. 같은 날 같은 QR을 다시 찍으면 새로 등록하지 않고 이 방문을 연다. */
+export type MyVisit = { id: string; token: string; clinic: string; code?: string; at: string };
 const MINE = "naru-my-visits";
 
 export function myVisits(): MyVisit[] {
