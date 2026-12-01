@@ -1358,5 +1358,9 @@
   "listing.speaks": "スタッフが{langs}で対応できます。",
   "listing.qr": "16言語の受付問診票（QRコード）を使えます。",
   "listing.phone": "必要な場合は、電話通訳におつなぎします。",
-  "listing.bring": "外国人登録証かパスポートを持ってきてください。"
+  "listing.bring": "外国人登録証かパスポートを持ってきてください。",
+  "places.checked": "NARU確認済み",
+  "places.checkedNote": "NARUが実際に訪問し、この施設のスタッフがNARUを使って外国語の患者に対応できることを確認しました。",
+  "places.checkedAt": "{date}に確認",
+  "places.checkedSample": "NARU確認済みの印も、画面を作るために入れた例です。まだ実際に訪問した施設はありません。"
 }

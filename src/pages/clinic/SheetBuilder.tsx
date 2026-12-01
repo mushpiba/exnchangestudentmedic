@@ -1,8 +1,10 @@
 // 접수 질문지 만들기. 출발점(일반 접수·검진·예방접종)을 고르고, 묶음을 한 화면에 하나씩 넘기며 켜고 끈다.
+// '이렇게 보입니다' 요약에서는 묶음마다 연필로 그 묶음만 다시 고친다. 검진·예진은 의원마다 쓰는 문항이 달라서다.
+// 문구를 고친 줄은 미리 검수한 번역이 없으므로 직접 적은 줄(기계 번역)로 옮겨 간다.
 // 고른 번호와 의원이 적은 줄은 QR 주소 안에 들어간다(결정 16). 마지막으로 만든 질문지는 이 기기에 저장해
 // 표식 키트·월간 리포트가 같은 QR을 쓰게 한다.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check, Copy, FileQuestion, Link as LinkIcon, Printer, Stethoscope, Syringe, ClipboardList, ListPlus } from "lucide-react";
+import { Check, Copy, FileQuestion, Link as LinkIcon, Pencil, Printer, Stethoscope, Syringe, ClipboardList, ListPlus } from "lucide-react";
 import QRCode from "qrcode";
 import { KO, type MessageKey } from "../../i18n";
 import { href, useRoute } from "../../app/router";
@@ -41,6 +43,11 @@ export function ClinicSheet() {
   const [own, setOwn] = useState<OwnLine[]>(() => pad(clinic.sheet?.own ?? []));
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
+  /** 요약의 연필로 들어온 묶음은 다음 버튼이 요약으로 돌아간다. */
+  const [returnTo, setReturnTo] = useState<number | null>(null);
+  /** 문구를 고치고 있는 줄의 번호와 고친 글. */
+  const [editing, setEditing] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
 
   const code = useMemo(() => encodeSheet(picked), [picked]);
   const ownCode = useMemo(() => encodeOwn(own), [own]);
@@ -77,6 +84,21 @@ export function ClinicSheet() {
     setPreset(id);
     setPicked(keys.map(deskIndex).sort((a, b) => a - b));
   };
+  const ownFull = ownCount >= OWN_MAX;
+  /** 고친 문구를 빈 '직접 적는 줄'에 넣고, 원래 줄은 뺀다. */
+  const rewrite = (i: number) => {
+    const ko = draft.trim().slice(0, OWN_LEN);
+    if (!ko || ownFull) return;
+    setOwn((prev) => {
+      const slot = prev.findIndex((row) => !row.ko.trim());
+      return prev.map((row, j) => (j === slot ? { kind: DESK_LINES[i].kind, ko } : row));
+    });
+    setPicked((prev) => prev.filter((n) => n !== i));
+    setEditing(null);
+  };
+  // 화면 번호: 0 출발점, 1..묶음 수 묶음, 그다음 직접 적는 줄, 요약, QR.
+  const ownAt = DESK_GROUPS.length + 1;
+  const overviewAt = DESK_GROUPS.length + 2;
 
   const groupStep = (group: (typeof DESK_GROUPS)[number]): Step => {
     const n = group.keys.filter((k) => picked.includes(deskIndex(k))).length;
@@ -84,25 +106,68 @@ export function ClinicSheet() {
       title: group.title,
       lead: (
         <>
-          {group.note} <strong className="steps-tally">{n} / {group.keys.length} 고름</strong>
+          {group.note} 쓰지 않는 문항은 체크를 끄고, 문구를 바꾸려면 연필을 누르세요.{" "}
+          <strong className="steps-tally">{n} / {group.keys.length} 고름</strong>
+          {ownFull && <span className="steps-note"> 고친 줄·직접 적은 줄이 {OWN_MAX}줄로 다 차서 더 고칠 수 없습니다.</span>}
         </>
       ),
-      next: n ? "다음 묶음" : "우리와 상관없어요 · 다음",
+      next: returnTo !== null ? "다 고쳤어요 · 요약으로" : n ? "다음 묶음" : "우리와 상관없어요 · 다음",
+      nextTo: returnTo ?? undefined,
       body: (
         <div className="clinic-picks">
           {group.keys.map((k) => {
             const i = deskIndex(k);
             const on = picked.includes(i);
+            if (editing === i)
+              return (
+                <div key={k} className="clinic-rewrite">
+                  <input
+                    type="text"
+                    value={draft}
+                    maxLength={OWN_LEN}
+                    autoFocus
+                    onChange={(e) => setDraft(e.target.value)}
+                    aria-label={"고쳐 쓸 문구 · 원래 문구: " + KO[k]}
+                  />
+                  <div className="row">
+                    <button type="button" className="primary" disabled={!draft.trim()} onClick={() => rewrite(i)}>
+                      고친 문구로 쓰기
+                    </button>
+                    <button type="button" onClick={() => setEditing(null)}>
+                      취소
+                    </button>
+                  </div>
+                  <p className="muted small">
+                    고친 문구는 미리 검수한 번역 대신 환자 화면이 열릴 때 기계 번역되고, 질문지 맨 끝에 붙습니다. 직접 적는
+                    줄과 합쳐 {OWN_MAX}줄까지, 한 줄 {OWN_LEN}자까지.
+                  </p>
+                </div>
+              );
             return (
-              <label key={k} className={"clinic-pick" + (on ? " on" : "")}>
-                <input type="checkbox" checked={on} onChange={() => toggle(i)} />
-                <span className="clinic-pick-text">
-                  <span className="pick-label">
-                    {KO[k]}
-                    {DESK_LINES[i].kind === "tell" && <em className="badge">안내</em>}
+              <div key={k} className="clinic-pick-row">
+                <label className={"clinic-pick" + (on ? " on" : "")}>
+                  <input type="checkbox" checked={on} onChange={() => toggle(i)} />
+                  <span className="clinic-pick-text">
+                    <span className="pick-label">
+                      {KO[k]}
+                      {DESK_LINES[i].kind === "tell" && <em className="badge">안내</em>}
+                    </span>
                   </span>
-                </span>
-              </label>
+                </label>
+                <button
+                  type="button"
+                  className="clinic-pick-edit"
+                  disabled={ownFull}
+                  aria-label={"문구 고치기: " + KO[k]}
+                  title="문구 고치기"
+                  onClick={() => {
+                    setEditing(i);
+                    setDraft(KO[k]);
+                  }}
+                >
+                  <Pencil size={18} aria-hidden />
+                </button>
+              </div>
             );
           })}
         </div>
@@ -124,8 +189,9 @@ export function ClinicSheet() {
   const steps: Step[] = [
     {
       title: "어떤 질문지를 만들까요?",
-      lead: "출발점을 고르면 자주 쓰는 질문이 미리 켜집니다. 다음 화면부터 하나씩 더하거나 뺄 수 있습니다.",
+      lead: "출발점을 고르면 자주 쓰는 질문이 미리 켜집니다. 다음 화면부터 하나씩 더하거나 뺄 수 있습니다. 지난번 질문지를 고르면 요약으로 바로 가서, 고칠 묶음만 연필로 엽니다.",
       canNext: Boolean(preset),
+      nextTo: preset === "saved" ? overviewAt : undefined,
       body: (
         <div className="options" role="radiogroup">
           {clinic.sheet && (
@@ -204,26 +270,75 @@ export function ClinicSheet() {
     },
     {
       title: "이렇게 보입니다",
-      lead: `환자는 이 ${lines}줄을 자기 언어로 읽고, 직원은 같은 줄을 한국어로 봅니다. 숨·가슴·피 질문에 ‘예’가 있으면 직원 화면 맨 위에 먼저 보입니다.`,
+      lead: `환자는 이 ${lines}줄을 자기 언어로 읽고, 직원은 같은 줄을 한국어로 봅니다. 묶음 옆 연필을 누르면 그 묶음만 고치고 이 화면으로 돌아옵니다. 숨·가슴·피 질문에 ‘예’가 있으면 직원 화면 맨 위에 먼저 보입니다.`,
       canNext: lines > 0,
       next: "QR 만들기",
-      body: (
+      body: (go) => (
         <>
-          <ol className="preview-lines">
-            {picked.map((i) => (
-              <li key={i} className={DESK_LINES[i].kind}>
-                {KO[DESK_LINES[i].k]}
-                {DESK_LINES[i].kind === "tell" && <em className="badge">안내</em>}
-              </li>
-            ))}
-            {own
-              .filter((o) => o.ko.trim())
-              .map((o, j) => (
-                <li key={"o" + j} className={o.kind}>
-                  {o.ko} <em className="badge">직접 적음</em>
-                </li>
-              ))}
-          </ol>
+          <div className="sheet-overview">
+            {groups.map((g, gi) => {
+              const mine = picked.filter((i) => g.keys.includes(DESK_LINES[i].k));
+              return (
+                <section key={g.title} className={"overview-group" + (mine.length ? "" : " empty")}>
+                  <h2>
+                    <span className="overview-title">{g.title}</span>
+                    <small>{mine.length ? `${mine.length}줄` : "고른 것 없음"}</small>
+                    <button
+                      type="button"
+                      className="overview-edit"
+                      aria-label={g.title + " 고치기"}
+                      onClick={() => {
+                        setReturnTo(overviewAt);
+                        setEditing(null);
+                        go(gi + 1);
+                      }}
+                    >
+                      <Pencil size={18} aria-hidden /> 고치기
+                    </button>
+                  </h2>
+                  {mine.length > 0 && (
+                    <ul className="preview-lines">
+                      {mine.map((i) => (
+                        <li key={i} className={DESK_LINES[i].kind}>
+                          {KO[DESK_LINES[i].k]}
+                          {DESK_LINES[i].kind === "tell" && <em className="badge">안내</em>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+            <section className={"overview-group" + (ownCount ? "" : " empty")}>
+              <h2>
+                <span className="overview-title">직접 적은 줄·고친 줄</span>
+                <small>{ownCount ? `${ownCount}줄 · 기계 번역` : "없음"}</small>
+                <button
+                  type="button"
+                  className="overview-edit"
+                  aria-label="직접 적은 줄 고치기"
+                  onClick={() => {
+                    setReturnTo(overviewAt);
+                    go(ownAt);
+                  }}
+                >
+                  <Pencil size={18} aria-hidden /> 고치기
+                </button>
+              </h2>
+              {ownCount > 0 && (
+                <ul className="preview-lines">
+                  {own
+                    .filter((o) => o.ko.trim())
+                    .map((o, j) => (
+                      <li key={"o" + j} className={o.kind}>
+                        {o.ko}
+                        {o.kind === "tell" && <em className="badge">안내</em>}
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </section>
+          </div>
           <a className="button" href={path} target="_blank" rel="noreferrer">
             <FileQuestion size={18} aria-hidden /> 환자 화면으로 열어 보기
           </a>

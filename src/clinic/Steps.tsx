@@ -7,9 +7,12 @@ export type Step = {
   /** 화면 제목. 질문이나 할 일 하나. */
   title: string;
   lead?: ReactNode;
-  body?: ReactNode;
+  /** 화면 내용. 함수로 주면 다른 화면으로 건너뛰는 go를 받는다(예: 요약의 연필 → 그 묶음). */
+  body?: ReactNode | ((go: (to: number) => void) => ReactNode);
   /** 다음 버튼 글. 없으면 '다음'. */
   next?: string;
+  /** 다음 버튼이 바로 다음 화면이 아니라 이 번호의 화면으로 간다(예: 한 묶음만 고치고 요약으로). */
+  nextTo?: number;
   /** false면 다음으로 못 넘어간다(필수 선택이 비었을 때). */
   canNext?: boolean;
   /** 이 화면 안의 버튼이 스스로 넘기면(예: 퀴즈 답) 아래 다음 버튼을 숨긴다. */
@@ -69,7 +72,7 @@ export function Steps({
           {step.title}
         </h1>
         {step.lead && <div className="steps-lead">{step.lead}</div>}
-        {step.body}
+        {typeof step.body === "function" ? step.body(go) : step.body}
       </section>
       <div className="steps-actions">
         {i > 0 ? (
@@ -84,7 +87,7 @@ export function Steps({
             type="button"
             className="primary"
             disabled={step.canNext === false}
-            onClick={() => (last ? onDone() : go(i + 1))}
+            onClick={() => (last ? onDone() : go(step.nextTo ?? i + 1))}
           >
             {last ? (
               <>

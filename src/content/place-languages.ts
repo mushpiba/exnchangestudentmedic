@@ -33,3 +33,17 @@ export const PLACE_LANGUAGES: Record<string, Locale[]> = {
 export const PLACE_LANGUAGE_CODES: Locale[] = ["en-US", "zh-CN", "ru-RU", "uz", "vi-VN", "mn-MN"];
 
 export const languagesAt = (id: string): Locale[] => PLACE_LANGUAGES[id] ?? [];
+
+// NARU 검수(왕관 표시). NARU가 직접 가서 그 기관 직원이 NARU로 외국어 환자를 응대할 줄 아는지 확인한 곳이다.
+// 유료 여부와 상관없이 확인한 곳이면 붙이고, 표시가 있다고 목록 순서가 바뀌지 않는다(결정 34). 아래도 예시 데이터다 —
+// 아직 확인하러 간 곳은 없다. 실제로 확인하면 이 표를 그 결과(기관 id → 확인한 날)로 바꾸고 CHECKED_IS_SAMPLE을 false로.
+export const CHECKED_IS_SAMPLE = true;
+
+/** OSM place id → NARU가 가서 확인한 날(YYYY-MM-DD). */
+export const NARU_CHECKED: Record<string, string> = {
+  n368757748: "2026-11-30",
+  n368759148: "2026-11-30",
+  n368758059: "2026-11-30",
+};
+
+export const checkedAt = (id: string): string => NARU_CHECKED[id] ?? "";

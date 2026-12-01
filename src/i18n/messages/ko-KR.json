@@ -1358,5 +1358,9 @@
   "listing.speaks": "직원이 {langs}로 응대할 수 있습니다.",
   "listing.qr": "16개 언어로 된 접수 질문지(QR)를 쓸 수 있습니다.",
   "listing.phone": "필요하면 전화 통역을 연결해 드립니다.",
-  "listing.bring": "외국인등록증이나 여권을 가져오세요."
+  "listing.bring": "외국인등록증이나 여권을 가져오세요.",
+  "places.checked": "NARU 검수",
+  "places.checkedNote": "NARU가 직접 가서, 이곳 직원이 NARU로 외국어 환자를 응대할 줄 아는지 확인한 곳이에요.",
+  "places.checkedAt": "{date}에 확인",
+  "places.checkedSample": "NARU 검수 표시도 화면을 만들려고 넣은 예시예요. 아직 직접 가서 확인한 곳은 없어요."
 }

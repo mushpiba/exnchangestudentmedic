@@ -1358,5 +1358,9 @@
   "listing.speaks": "工作人員可以用{langs}為您服務。",
   "listing.qr": "提供16種語言的掛號問卷（QR Code）。",
   "listing.phone": "如有需要，我們會為您轉接電話口譯。",
-  "listing.bring": "請攜帶外國人登錄證或護照。"
+  "listing.bring": "請攜帶外國人登錄證或護照。",
+  "places.checked": "NARU 已查核",
+  "places.checkedNote": "NARU 實地走訪過這裡，確認工作人員會用 NARU 接待說其他語言的病人。",
+  "places.checkedAt": "{date} 查核",
+  "places.checkedSample": "「NARU 已查核」標記也是為製作畫面而放的範例，目前還沒有實地走訪過任何地方。"
 }

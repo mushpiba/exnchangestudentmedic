@@ -1325,5 +1325,9 @@
   "listing.speaks": "Our staff can help you in {langs}.",
   "listing.qr": "A check-in questionnaire (QR code) is available in 16 languages.",
   "listing.phone": "If needed, we connect you to a phone interpreter.",
-  "listing.bring": "Please bring your residence card or passport."
+  "listing.bring": "Please bring your residence card or passport.",
+  "places.checked": "NARU checked",
+  "places.checkedNote": "NARU visited this place and checked that the staff can use NARU with patients who speak other languages.",
+  "places.checkedAt": "Checked {date}",
+  "places.checkedSample": "The NARU checked marks are examples too, put in to build the screen. No place has been visited yet."
 }

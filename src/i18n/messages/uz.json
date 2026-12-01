@@ -1478,5 +1478,9 @@
   "listing.speaks": "Xodimlarimiz sizga quyidagi tillarda yordam bera oladi: {langs}.",
   "listing.qr": "16 tildagi ro‘yxatdan o‘tish so‘rovnomasidan (QR-kod) foydalanish mumkin.",
   "listing.phone": "Kerak bo‘lsa, sizni telefon orqali tarjimonga ulab beramiz.",
-  "listing.bring": "Chet ellik ID-kartangizni yoki pasportingizni olib keling."
+  "listing.bring": "Chet ellik ID-kartangizni yoki pasportingizni olib keling.",
+  "places.checked": "NARU tekshirgan",
+  "places.checkedNote": "NARU bu yerga borib, xodimlar boshqa tilda gapiradigan bemorlar bilan NARU orqali ishlay olishini tekshirgan.",
+  "places.checkedAt": "{date} da tekshirilgan",
+  "places.checkedSample": "NARU tekshiruv belgilari ham ekranni yaratish uchun qo‘yilgan namunalar. Hozircha hech bir joyga borilmagan."
 }

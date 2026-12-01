@@ -47,6 +47,10 @@
   --sos-soft: #fdeceb;
   --sos-line: rgba(180, 35, 24, 0.22);
 
+  /* NARU 검수 왕관. 올리브·돌 색과 어울리는 낡은 금색 하나로 통일. 글자에는 더 짙은 --crown-ink. */
+  --crown: #a8822a;
+  --crown-ink: #6f5413;
+
   --tab-h: 84px;
   --gutter: 20px;
   --page: 760px;
@@ -759,6 +763,15 @@ dialog.phrase[open] { animation: fade 0.2s var(--ease); }
 .map-here .button { display: inline-flex; align-items: center; gap: 8px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--hair-2); flex: none; }
 .dot.big { width: 14px; height: 14px; }
+/* NARU 검수: 점 둘레를 따라 반시계로 15도 옮겨 얹고, 같은 각도로 기울인다. 오른쪽→왼쪽 화면에서는 거울처럼. */
+.dot-wrap { position: relative; display: inline-flex; flex: none; }
+.dot-crown { position: absolute; left: 50%; top: 50%; width: 12px; height: 9px; overflow: visible; transform: translate(-50%, -50%) rotate(-15deg) translateY(-11px); }
+[dir="rtl"] .dot-crown { transform: translate(-50%, -50%) rotate(15deg) translateY(-11px); }
+.crown-mark { width: 14px; height: 11px; flex: none; overflow: visible; }
+.dot-crown path, .crown-mark path { fill: var(--crown); stroke: var(--surface); stroke-width: 1.4px; stroke-linejoin: round; paint-order: stroke; }
+.place-checked { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--crown-ink); }
+.map-legend { display: flex; gap: 8px; align-items: baseline; }
+.map-legend .crown-mark { align-self: center; }
 .place-map { height: 320px; border-radius: 16px; overflow: hidden; border: 1px solid var(--hair-2); background: var(--raised); z-index: 0; }
 .place-map .leaflet-control-attribution { font-size: 11px; }
 .place-card { display: grid; gap: 12px; margin-top: 12px; padding: 16px; border: 1px solid var(--hair-2); border-radius: 16px; background: var(--surface); }
@@ -1001,6 +1014,27 @@ dialog.phrase[open] { animation: fade 0.2s var(--ease); }
 .clinic-pick-text .pick-label { flex: 0 1 auto; }
 .clinic-pick-text small { flex: 1 0 100%; color: var(--ink-3); line-height: 20px; }
 .clinic-pick-text .badge { margin-inline-start: 6px; font-size: 12px; font-style: normal; vertical-align: 2px; }
+
+/* 문항 한 줄 = 체크(넣기·빼기) + 연필(문구 고치기). 연필을 누르면 그 자리에 글 칸이 열린다. */
+.clinic-pick-row { display: flex; align-items: stretch; gap: 6px; }
+.clinic-pick-row .clinic-pick { flex: 1; min-width: 0; }
+.clinic-pick-edit { flex: none; width: 48px; padding: 0; border-radius: 12px; background: transparent; border-color: var(--hair); color: var(--ink-2); }
+.clinic-pick-edit:hover { color: var(--ink); }
+.clinic-rewrite { display: grid; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--ink); background: var(--surface); }
+.clinic-rewrite .row { margin: 0; }
+.clinic-rewrite p { margin: 0; }
+.steps-note { color: var(--warn-ink); }
+
+/* 질문지 요약: 대분류마다 제목줄 끝에 연필. 고른 것이 없는 묶음은 제목줄만 얇게. */
+.sheet-overview { display: grid; gap: 10px; margin-bottom: 16px; }
+.overview-group { padding: 4px 0 2px; border-top: 1px solid var(--hair); }
+.overview-group h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; line-height: 1.35; }
+.overview-title { flex: 0 1 auto; }
+.overview-group h2 small { flex: 1; font-size: 14px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.overview-edit { flex: none; gap: 6px; padding: 8px 12px; background: transparent; border-color: var(--hair); color: var(--ink-2); font-size: 15px; }
+.overview-edit:hover { color: var(--ink); }
+.overview-group .preview-lines { margin: 6px 0 4px; padding-inline-start: 20px; }
+.overview-group.empty h2 { color: var(--ink-2); font-weight: 500; }
 
 /* 의원이 직접 적는 줄: 글 한 칸과, 질문인지 안내인지 고르는 단추. */
 .clinic-owns { display: grid; gap: 10px; }

@@ -1326,5 +1326,9 @@
   "listing.speaks": "Nhân viên có thể hỗ trợ bạn bằng {langs}.",
   "listing.qr": "Có bảng câu hỏi đăng ký khám bằng 16 ngôn ngữ (mã QR).",
   "listing.phone": "Nếu cần, chúng tôi sẽ kết nối phiên dịch qua điện thoại cho bạn.",
-  "listing.bring": "Vui lòng mang theo thẻ đăng ký người nước ngoài (ARC) hoặc hộ chiếu."
+  "listing.bring": "Vui lòng mang theo thẻ đăng ký người nước ngoài (ARC) hoặc hộ chiếu.",
+  "places.checked": "NARU đã kiểm tra",
+  "places.checkedNote": "NARU đã đến tận nơi và kiểm tra rằng nhân viên ở đây biết dùng NARU để tiếp bệnh nhân nói ngôn ngữ khác.",
+  "places.checkedAt": "Kiểm tra ngày {date}",
+  "places.checkedSample": "Dấu “NARU đã kiểm tra” cũng chỉ là ví dụ để dựng màn hình. Chưa có nơi nào được đến kiểm tra."
 }

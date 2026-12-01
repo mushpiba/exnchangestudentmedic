@@ -1358,5 +1358,9 @@
   "listing.speaks": "工作人员可以用{langs}为您提供服务。",
   "listing.qr": "提供16种语言的挂号问卷（二维码）。",
   "listing.phone": "如有需要，我们会为您接通电话翻译。",
-  "listing.bring": "请携带外国人登录证或护照。"
+  "listing.bring": "请携带外国人登录证或护照。",
+  "places.checked": "NARU 已核验",
+  "places.checkedNote": "NARU 实地走访过这里，确认工作人员会用 NARU 接待说其他语言的患者。",
+  "places.checkedAt": "{date} 核验",
+  "places.checkedSample": "“NARU 已核验”标记也是为制作界面而放的示例，目前还没有实地走访过任何地方。"
 }

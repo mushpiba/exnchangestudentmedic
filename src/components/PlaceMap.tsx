@@ -8,7 +8,7 @@ import { Languages, LocateFixed, Navigation, Phone } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { nativeName, type Locale } from "../i18n/locales";
 import data from "../content/osm-places.json";
-import { PLACE_LANGUAGE_CODES, SURVEYED, languagesAt } from "../content/place-languages";
+import { CHECKED_IS_SAMPLE, PLACE_LANGUAGE_CODES, SURVEYED, checkedAt, languagesAt } from "../content/place-languages";
 import { SCHOOL } from "../content/school";
 import { askHere, askHereIfAllowed, useHere } from "../state/here";
 import { useSchoolInfo } from "../state/prefs";
@@ -47,6 +47,15 @@ function Langs({ id, all = false }: { id: string; all?: boolean }) {
       ))}
       {langs.length > shown.length && <span className="lang-badge more">+{langs.length - shown.length}</span>}
     </span>
+  );
+}
+
+/** NARU 검수 왕관. 목록에서는 점 둘레를 따라 반시계로 15도 기울여 얹는다(.dot-crown). 색은 한 가지(--crown). */
+function CrownMark({ className = "crown-mark" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 12 9" aria-hidden focusable="false">
+      <path d="M1 8.2 0.4 2.4 3.4 4.8 6 0.8 8.6 4.8 11.6 2.4 11 8.2Z" />
+    </svg>
   );
 }
 
@@ -218,7 +227,19 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
               {t(filterKey(selected.kind))} · {far(km(here, selected))}
             </span>
             <Langs id={selected.id} all />
+            {checkedAt(selected.id) && (
+              <span className="place-checked">
+                <CrownMark /> {t("places.checked")}
+                {!CHECKED_IS_SAMPLE && " · " + t("places.checkedAt", { date: checkedAt(selected.id) })}
+              </span>
+            )}
           </div>
+          {checkedAt(selected.id) && (
+            <p className="muted">
+              {t("places.checkedNote")}
+              {CHECKED_IS_SAMPLE && " " + t("places.checkedSample")}
+            </p>
+          )}
           <div className="row">
             <button type="button" className="primary" onClick={() => openInNaverMap(selected)}>
               <Navigation size={18} aria-hidden /> {t("places.openNaver")}
@@ -237,11 +258,15 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
         {shown.slice(0, 15).map((p) => (
           <li key={p.id}>
             <button type="button" className="item" onClick={() => select(p)} aria-pressed={selected?.id === p.id}>
-              <span className="dot big" style={{ background: p.emergency ? COLOR.er : COLOR[p.kind] }} aria-hidden />
+              <span className="dot-wrap" aria-hidden>
+                <span className="dot big" style={{ background: p.emergency ? COLOR.er : COLOR[p.kind] }} />
+                {checkedAt(p.id) && <CrownMark className="dot-crown" />}
+              </span>
               <span className="item-text">
                 <span className="item-title" lang="ko">
                   {p.name}
                 </span>
+                {checkedAt(p.id) && <span className="sr-only">{t("places.checked")}</span>}
                 <span className="item-sub">
                   {p.emergency ? t("places.kind.er") + " · " : ""}
                   {t(filterKey(p.kind))} · {far(p.distance)}
@@ -253,6 +278,12 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
         ))}
       </ul>}
       {!preview && shown.length === 0 && <p className="muted">{t("places.langEmpty")}</p>}
+      {!preview && shown.slice(0, 15).some((p) => checkedAt(p.id)) && (
+        <p className="map-note map-legend">
+          <CrownMark /> {t("places.checkedNote")}
+          {CHECKED_IS_SAMPLE && " " + t("places.checkedSample")}
+        </p>
+      )}
       {!preview && !SURVEYED && <p className="map-note">{t("places.langSample")}</p>}
       {!preview && <p className="map-note">{t("places.mapNote", { date: data.fetchedAt })}</p>}
     </div>

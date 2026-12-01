@@ -1326,5 +1326,9 @@
   "listing.speaks": "Nuestro personal puede atenderle en {langs}.",
   "listing.qr": "Hay un cuestionario de registro (código QR) disponible en 16 idiomas.",
   "listing.phone": "Si lo necesita, le ponemos en contacto con un intérprete por teléfono.",
-  "listing.bring": "Traiga su tarjeta de residencia (ARC) o su pasaporte."
+  "listing.bring": "Traiga su tarjeta de residencia (ARC) o su pasaporte.",
+  "places.checked": "Verificado por NARU",
+  "places.checkedNote": "NARU visitó este centro y comprobó que su personal sabe usar NARU con pacientes que hablan otros idiomas.",
+  "places.checkedAt": "Verificado el {date}",
+  "places.checkedSample": "Las marcas de verificación de NARU también son ejemplos para construir la pantalla. Todavía no se ha visitado ningún centro."
 }
