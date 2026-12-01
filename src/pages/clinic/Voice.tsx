@@ -10,7 +10,7 @@ import { useClinic } from "../../clinic/profile";
 import { speak, textIn, useDicts, useVoices, voiceFor } from "../../clinic/lang";
 import { LangGrid } from "../../clinic/LangPick";
 
-const ROOMS: { id: string; title: string; keys: MessageKey[] }[] = [
+export const ROOMS: { id: string; title: string; keys: MessageKey[] }[] = [
   {
     id: "exam",
     title: "진찰",

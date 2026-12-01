@@ -30,11 +30,18 @@ import { ClinicVoice } from "../pages/clinic/Voice";
 import { ClinicMeds } from "../pages/clinic/Meds";
 import { ClinicReport } from "../pages/clinic/Report";
 import { ClinicListing } from "../pages/clinic/Listing";
-import { Sheet } from "../pages/Sheet";
+import { ClinicQr, Sheet } from "../pages/Sheet";
 import { HomeCare } from "../pages/HomeCare";
+import { Visit } from "../pages/Visit";
+import { Privacy } from "../pages/Privacy";
+import { ClinicAccount } from "../pages/clinic/Account";
+import { ClinicPatients } from "../pages/clinic/Patients";
+import { decodeOwn, decodeSheet } from "../content/desk";
 
 /** 병·의원 화면들. 주소의 두 번째 칸(#/clinic/<page>)으로 고른다. */
 const CLINIC_PAGES: Record<string, ComponentType> = {
+  account: ClinicAccount,
+  patients: ClinicPatients,
   start: ClinicStart,
   sheet: ClinicSheet,
   ready: ClinicReady,
@@ -230,7 +237,30 @@ export function App() {
   if (route[0] === "q")
     return (
       <main ref={main} tabIndex={-1} className="welcome-main">
-        <Sheet code={route[1]} own={route[2]} />
+        <Sheet picked={decodeSheet(route[1])} own={decodeOwn(route[2])} />
+      </main>
+    );
+
+  // 의원 계정의 접수 QR. 질문지는 서버에서 오고, 환자가 동의하면 답을 그 의원에 보낼 수 있다.
+  if (route[0] === "c" && route[1])
+    return (
+      <main ref={main} tabIndex={-1} className="welcome-main">
+        <ClinicQr code={route[1]} />
+      </main>
+    );
+
+  // 의원에 답을 보낸 환자의 휴대폰 화면. 의원이 보낸 호출·질문·서류가 여기로 온다.
+  if (route[0] === "v" && route[1])
+    return (
+      <main ref={main} tabIndex={-1} className="welcome-main">
+        <Visit id={route[1]} />
+      </main>
+    );
+
+  if (route[0] === "privacy")
+    return (
+      <main ref={main} tabIndex={-1} className="welcome-main">
+        <Privacy />
       </main>
     );
 

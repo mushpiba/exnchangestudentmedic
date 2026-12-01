@@ -14,6 +14,8 @@ import {
   House,
   MapPin,
   PenLine,
+  UserRound,
+  Users,
   Pill,
   QrCode,
   Settings,
@@ -33,10 +35,11 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
   {
     title: "접수대",
     tools: [
+      { to: ["clinic", "patients"], icon: <Users />, title: "오늘 온 환자", note: "QR로 답을 보낸 환자가 온 순서대로 쌓입니다. 누르면 한국어 답을 보고, 휴대폰으로 호출·질문·서류를 보냅니다." },
       { to: ["clinic", "sheet"], icon: <QrCode />, title: "접수 질문지", note: "우리 의원이 묻는 것을 골라 QR로. 환자는 자기 언어로 답하고 직원은 한국어로 봅니다." },
       { to: ["clinic", "sheet", "checkup"], icon: <Stethoscope />, title: "국가건강검진 문진", note: "병력·가족력·생활습관을 환자 언어로 먼저 받아 공단 문진표에 옮겨 적습니다." },
       { to: ["clinic", "sheet", "vaccine"], icon: <Syringe />, title: "예방접종 예진", note: "예진표의 공통 질문과 접종 뒤 대기 안내." },
-      { to: ["clinic", "call"], icon: <BellRing />, title: "다국어 대기 호출", note: "이름 대신 번호를, 환자 언어로 화면에 띄우고 읽어 줍니다." },
+      { to: ["clinic", "call"], icon: <BellRing />, title: "다국어 대기 호출", note: "목록에 없는 환자는 번호를 환자 언어로 화면에 띄우고 읽어 줍니다. 목록의 환자는 '오늘 온 환자'에서 바로 호출하세요." },
     ],
   },
   {
@@ -62,6 +65,7 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
   {
     title: "준비와 유지",
     tools: [
+      { to: ["clinic", "account"], icon: <UserRound />, title: "의원 계정", note: "계정이 있어야 환자 답이 목록에 쌓입니다. 로그인, 환자 정보 처리 조건, 계정 QR 주소." },
       { to: ["clinic", "kit"], icon: <Signpost />, title: "원내 표식 키트", note: "접수대 QR 안내문, 응대 수준 세 단계 표식, 방향 표지, 전화 통역 카드를 인쇄합니다." },
       { to: ["clinic", "ready"], icon: <ClipboardCheck />, title: "받을 수 있는 상태 점검", note: `한 장씩 넘기며 ${READY_COUNT}가지를 확인합니다.` },
       { to: ["clinic", "guide"], icon: <BookOpen />, title: "외국인 환자 행정 안내", note: "여권만 가져온 환자, 자격 조회, 이름 표기, 유치등록이 필요한지 1분 자가진단." },
@@ -165,8 +169,8 @@ export function ClinicHome() {
       </section>
 
       <p className="muted clinic-note">
-        계정도 설치도 없습니다. 의원 설정과 점검 기록은 이 기기에만 남고, 환자의 답·이름·서명은 화면을 닫으면
-        사라집니다.
+        설치는 없습니다. 계정 없이 쓰면 의원 설정은 이 기기에만 남고 환자의 답은 화면을 닫으면 사라집니다. 계정이 있으면
+        환자가 동의하고 보낸 답이 목록에 {90}일 동안 남았다가 지워집니다.
       </p>
     </div>
   );

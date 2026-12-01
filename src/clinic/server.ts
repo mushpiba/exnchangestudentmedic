@@ -1,0 +1,369 @@
+// 의원 계정과 환자 목록의 서버 쪽. supabase/clinic.sql의 함수를 부른다.
+// VITE_SUPABASE_URL·VITE_SUPABASE_KEY가 없으면 '검토 모드'로 돈다: 서버 없이 이 브라우저(localStorage) 안에서만,
+// 한 기기의 두 탭(환자 탭, 접수대 탭)으로 흐름 전체를 시험하고 보여 줄 수 있다.
+// 게시판·버디(src/campus)는 VITE_CAMPUS_*로 따로 켠다 — 그쪽은 6자리 코드 메일이 있어야 해서다.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { OwnLine } from "../content/desk";
+
+export const LIVE = !!(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_KEY);
+
+/** 보관 기간. supabase/clinic.sql의 clinic_retention()과 같아야 한다. */
+export const KEEP_DAYS = 90;
+/** 환자가 동의한 문구의 판. 동의 문구(visit.consent*)를 고치면 날짜를 바꾼다. */
+export const CONSENT_VERSION = "2026-12-01";
+
+export type Answer = "yes" | "no" | "unknown";
+export type ServerSheet = { picked: number[]; own: OwnLine[] };
+export type MsgKind = "call" | "ask" | "tell" | "form" | "consent" | "homecare";
+
+export type CallBody = { to: "desk" | "room"; room?: string };
+/** line: 접수 질문지 문장 번호(DESK_LINES), k: 미리 번역해 둔 다른 문장의 키(검사·처치실 음성 보드),
+ *  ko: 직원이 적은 한국어(환자 화면에서 기계 번역). */
+export type LineBody = { line?: number; k?: string; ko?: string };
+export type FormBody = { title: string; picked: number[]; own: OwnLine[] };
+export type FeeItem = { k?: string; ko: string; won: number };
+export type ConsentBody = { items: FeeItem[] };
+export type HomecareBody = { lines: number[]; next?: string };
+
+export type Msg = {
+  id: string;
+  kind: MsgKind;
+  body: Record<string, unknown>;
+  answer: Record<string, unknown> | null;
+  createdAt: string;
+  seenAt?: string | null;
+  answeredAt?: string | null;
+};
+
+export type VisitSummary = {
+  id: string;
+  createdAt: string;
+  name: string;
+  locale: string;
+  sheet: ServerSheet;
+  answers: Record<string, Answer>;
+  calledAt: string | null;
+  doneAt: string | null;
+  open: number;
+  unseen: number;
+};
+export type VisitDetail = VisitSummary & { day: string; consentAt: string; messages: Msg[] };
+
+export type ClinicRow = {
+  code: string;
+  name: string;
+  nameEn: string;
+  profile: Record<string, unknown>;
+  sheet: ServerSheet | null;
+  agreedAt: string | null;
+};
+
+export type Inbox = {
+  clinic: { name: string; nameEn: string };
+  createdAt: string;
+  keepUntil: string;
+  locale: string;
+  name: string;
+  sheet: ServerSheet;
+  answers: Record<string, Answer>;
+  messages: Msg[];
+};
+
+export type Session = { email: string } | null;
+
+export interface Server {
+  mode: "live" | "preview";
+  session(): Promise<Session>;
+  onSession(cb: (s: Session) => void): () => void;
+  /** 이메일로 6자리 코드를 보낸다. 처음 쓰는 이메일이면 그대로 가입된다(결정 32). */
+  sendCode(email: string): Promise<void>;
+  verify(email: string, code: string): Promise<void>;
+  signOut(): Promise<void>;
+  myClinic(): Promise<ClinicRow | null>;
+  saveClinic(p: { name: string; nameEn: string; profile: Record<string, unknown>; sheet: ServerSheet | null; agree: boolean }): Promise<string>;
+  days(from: string, to: string): Promise<{ d: string; n: number }[]>;
+  visits(day: string): Promise<VisitSummary[]>;
+  visit(id: string): Promise<VisitDetail>;
+  send(visit: string, kind: MsgKind, body: object): Promise<string>;
+  finish(visit: string, done: boolean): Promise<void>;
+  remove(visit: string): Promise<void>;
+  // 환자 쪽(계정 없음)
+  clinicSheet(code: string): Promise<{ name: string; nameEn: string; sheet: ServerSheet; accepts: boolean } | null>;
+  submit(p: { code: string; locale: string; name: string; answers: Record<string, Answer>; consent: { version: string; personal: true; sensitive: true } }): Promise<{ id: string; token: string }>;
+  inbox(id: string, token: string): Promise<Inbox>;
+  answer(id: string, token: string, msg: string, answer: object): Promise<void>;
+  forget(id: string, token: string): Promise<void>;
+}
+
+/** 한국 날짜 "2026-12-01". 달력과 목록은 이 날짜로 묶는다. */
+export const seoulDay = (d = new Date()) => d.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+
+let server: Promise<Server> | null = null;
+export const getServer = () => (server ??= LIVE ? createLive() : Promise.resolve(createPreview()));
+
+// ------------------------------------------------------------------------------------------------
+// 실서버
+
+async function createLive(): Promise<Server> {
+  const { createClient } = await import("@supabase/supabase-js");
+  const db: SupabaseClient = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY, {
+    // 접수대 PC는 한 번 로그인해 두고 쓴다. 학교 게시판(sessionStorage)과 저장 이름을 나눈다.
+    auth: { storage: localStorage, storageKey: "naru-clinic-auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  });
+  async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+    const { data, error } = await db.rpc(fn, args);
+    if (error) throw new Error(error.message);
+    return data as T;
+  }
+  const toSession = (email?: string | null): Session => (email ? { email } : null);
+  return {
+    mode: "live",
+    async session() {
+      const { data } = await db.auth.getSession();
+      return toSession(data.session?.user.email);
+    },
+    onSession(cb) {
+      const { data } = db.auth.onAuthStateChange((_e, s) => setTimeout(() => cb(toSession(s?.user.email)), 0));
+      return () => data.subscription.unsubscribe();
+    },
+    async sendCode(email) {
+      const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+      if (error) throw new Error(error.message);
+    },
+    async verify(email, code) {
+      const { error } = await db.auth.verifyOtp({ email, token: code.trim(), type: "email" });
+      if (error) throw new Error(error.message);
+    },
+    async signOut() {
+      await db.auth.signOut();
+    },
+    myClinic: () => call<ClinicRow | null>("my_clinic"),
+    saveClinic: (p) =>
+      call<string>("save_clinic", { p_name: p.name, p_name_en: p.nameEn, p_profile: p.profile, p_sheet: p.sheet, p_agree: p.agree }),
+    days: (from, to) => call<{ d: string; n: number }[]>("clinic_days", { p_from: from, p_to: to }),
+    visits: (day) => call<VisitSummary[]>("clinic_visits", { p_day: day }),
+    visit: (id) => call<VisitDetail>("clinic_visit", { p_visit: id }),
+    send: (visit, kind, body) => call<string>("send_to_visit", { p_visit: visit, p_kind: kind, p_body: body }),
+    finish: (visit, done) => call("finish_visit", { p_visit: visit, p_done: done }),
+    remove: (visit) => call("delete_visit", { p_visit: visit }),
+    clinicSheet: (code) => call("clinic_sheet", { p_code: code }),
+    async submit(p) {
+      const rows = await call<{ visit_id: string; visit_token: string }[]>("submit_visit", {
+        p_code: p.code,
+        p_locale: p.locale,
+        p_name: p.name,
+        p_answers: p.answers,
+        p_consent: p.consent,
+      });
+      return { id: rows[0].visit_id, token: rows[0].visit_token };
+    },
+    inbox: (id, token) => call<Inbox>("visit_inbox", { p_visit: id, p_token: token }),
+    answer: (id, token, msg, answer) => call("answer_message", { p_visit: id, p_token: token, p_message: msg, p_answer: answer }),
+    forget: (id, token) => call("forget_visit", { p_visit: id, p_token: token }),
+  };
+}
+
+// ------------------------------------------------------------------------------------------------
+// 검토 모드: 서버 없이 이 브라우저 안에서. 같은 기기의 다른 탭에서도 보이도록 localStorage에 둔다.
+// 실서버와 같은 규칙(동의 필수, 토큰 확인, 동의서 서명은 한 번, 보관 기간)을 흉내 낸다.
+
+type Store = {
+  clinic: (ClinicRow & { updatedAt: string }) | null;
+  visits: (Omit<VisitDetail, "open" | "unseen" | "messages"> & { token: string })[];
+  messages: (Msg & { visit: string })[];
+};
+const STORE = "naru-preview-server";
+
+function load(): Store {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) ?? "null");
+    if (s && typeof s === "object") return s as Store;
+  } catch {
+    /* fall through */
+  }
+  return { clinic: null, visits: [], messages: [] };
+}
+function keep(s: Store) {
+  const cutoff = Date.now() - KEEP_DAYS * 86400000;
+  const alive = new Set(s.visits.filter((v) => Date.parse(v.createdAt) >= cutoff).map((v) => v.id));
+  s.visits = s.visits.filter((v) => alive.has(v.id));
+  s.messages = s.messages.filter((m) => alive.has(m.visit));
+  localStorage.setItem(STORE, JSON.stringify(s));
+}
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+const now = () => new Date().toISOString();
+const fail = (m: string) => Promise.reject(new Error(m));
+
+export function createPreview(): Server {
+  const summary = (s: Store, v: Store["visits"][number]): VisitSummary => {
+    const mine = s.messages.filter((m) => m.visit === v.id);
+    return {
+      id: v.id,
+      createdAt: v.createdAt,
+      name: v.name,
+      locale: v.locale,
+      sheet: v.sheet,
+      answers: v.answers,
+      calledAt: v.calledAt,
+      doneAt: v.doneAt,
+      open: mine.filter((m) => !m.answeredAt && ["ask", "form", "consent"].includes(m.kind)).length,
+      unseen: mine.filter((m) => !m.seenAt).length,
+    };
+  };
+  const byToken = (s: Store, id: string, token: string) => s.visits.find((v) => v.id === id && v.token === token);
+  const strip = ({ visit: _v, ...m }: Store["messages"][number]): Msg => m;
+  return {
+    mode: "preview",
+    session: async () => ({ email: "검토 모드 · 이 기기" }),
+    onSession: () => () => undefined,
+    sendCode: async () => undefined,
+    verify: async () => undefined,
+    signOut: async () => undefined,
+    myClinic: async () => load().clinic,
+    async saveClinic(p) {
+      const s = load();
+      if (!s.clinic && !p.agree) return fail("agreement required");
+      s.clinic = {
+        code: s.clinic?.code ?? "preview0",
+        name: p.name,
+        nameEn: p.nameEn,
+        profile: p.profile,
+        sheet: p.sheet ?? s.clinic?.sheet ?? null,
+        agreedAt: s.clinic?.agreedAt ?? (p.agree ? now() : null),
+        updatedAt: now(),
+      };
+      keep(s);
+      return s.clinic.code;
+    },
+    async days(from, to) {
+      const s = load();
+      keep(s);
+      const n = new Map<string, number>();
+      s.visits.filter((v) => v.day >= from && v.day <= to).forEach((v) => n.set(v.day, (n.get(v.day) ?? 0) + 1));
+      return [...n].sort().map(([d, c]) => ({ d, n: c }));
+    },
+    async visits(day) {
+      const s = load();
+      return s.visits.filter((v) => v.day === day).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((v) => summary(s, v));
+    },
+    async visit(id) {
+      const s = load();
+      const v = s.visits.find((x) => x.id === id);
+      if (!v) return fail("not found");
+      const { token: _t, ...rest } = v;
+      return { ...rest, ...summary(s, v), messages: s.messages.filter((m) => m.visit === id).map(strip) };
+    },
+    async send(visit, kind, body) {
+      const s = load();
+      const v = s.visits.find((x) => x.id === visit);
+      if (!v) return fail("not found");
+      const m = { id: uid(), visit, kind, body: body as Record<string, unknown>, answer: null, createdAt: now(), seenAt: null, answeredAt: null };
+      s.messages.push(m);
+      if (kind === "call") v.calledAt = now();
+      keep(s);
+      return m.id;
+    },
+    async finish(visit, done) {
+      const s = load();
+      const v = s.visits.find((x) => x.id === visit);
+      if (!v) return fail("not found");
+      v.doneAt = done ? now() : null;
+      keep(s);
+    },
+    async remove(visit) {
+      const s = load();
+      s.visits = s.visits.filter((v) => v.id !== visit);
+      keep(s);
+    },
+    async clinicSheet(code) {
+      const c = load().clinic;
+      return c && c.code === code && c.sheet ? { name: c.name, nameEn: c.nameEn, sheet: c.sheet, accepts: !!c.agreedAt } : null;
+    },
+    async submit(p) {
+      const s = load();
+      if (!p.consent.personal || !p.consent.sensitive || !p.consent.version) return fail("consent required");
+      if (!s.clinic || s.clinic.code !== p.code || !s.clinic.sheet || !s.clinic.agreedAt) return fail("no such clinic");
+      if (!p.name.trim()) return fail("name");
+      const v = {
+        id: uid(),
+        token: uid(),
+        day: seoulDay(),
+        createdAt: now(),
+        name: p.name.trim().slice(0, 60),
+        locale: p.locale,
+        sheet: s.clinic.sheet,
+        answers: p.answers,
+        consentAt: now(),
+        calledAt: null,
+        doneAt: null,
+      };
+      s.visits.push(v);
+      keep(s);
+      return { id: v.id, token: v.token };
+    },
+    async inbox(id, token) {
+      const s = load();
+      const v = byToken(s, id, token);
+      if (!v || !s.clinic) return fail("not found");
+      s.messages.forEach((m) => {
+        if (m.visit === id && !m.seenAt) m.seenAt = now();
+      });
+      keep(s);
+      return {
+        clinic: { name: s.clinic.name, nameEn: s.clinic.nameEn },
+        createdAt: v.createdAt,
+        keepUntil: new Date(Date.parse(v.createdAt) + KEEP_DAYS * 86400000).toISOString(),
+        locale: v.locale,
+        name: v.name,
+        sheet: v.sheet,
+        answers: v.answers,
+        messages: s.messages.filter((m) => m.visit === id).map(strip),
+      };
+    },
+    async answer(id, token, msg, answer) {
+      const s = load();
+      if (!byToken(s, id, token)) return fail("not found");
+      const m = s.messages.find((x) => x.id === msg && x.visit === id);
+      if (!m || (m.kind === "consent" && m.answeredAt)) return fail("not found");
+      m.answer = answer as Record<string, unknown>;
+      m.answeredAt = now();
+      keep(s);
+    },
+    async forget(id, token) {
+      const s = load();
+      if (!byToken(s, id, token)) return fail("not found");
+      s.visits = s.visits.filter((v) => v.id !== id);
+      keep(s);
+    },
+  };
+}
+
+// ------------------------------------------------------------------------------------------------
+// 환자 휴대폰에 남기는 것: 보낸 방문의 번호와 토큰. 이것이 있어야 의원에서 온 것을 받는다.
+
+export type MyVisit = { id: string; token: string; clinic: string; at: string };
+const MINE = "naru-my-visits";
+
+export function myVisits(): MyVisit[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(MINE) ?? "[]") as MyVisit[];
+    const cutoff = Date.now() - KEEP_DAYS * 86400000;
+    return Array.isArray(list) ? list.filter((v) => v && Date.parse(v.at) >= cutoff) : [];
+  } catch {
+    return [];
+  }
+}
+export function rememberVisit(v: MyVisit) {
+  try {
+    localStorage.setItem(MINE, JSON.stringify([v, ...myVisits().filter((x) => x.id !== v.id)].slice(0, 20)));
+  } catch {
+    /* 사생활 보호 모드: 이 탭에서만 */
+  }
+}
+export function forgetVisitLocally(id: string) {
+  try {
+    localStorage.setItem(MINE, JSON.stringify(myVisits().filter((x) => x.id !== id)));
+  } catch {
+    /* ignore */
+  }
+}

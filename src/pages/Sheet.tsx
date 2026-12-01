@@ -1,21 +1,47 @@
-// 접수대 QR을 찍은 환자가 보는 화면. 의원이 고른 질문이 주소 안에 들어 있어 계정도 로그인도 없다.
-// 환자는 자기 언어로 읽고 답하고, 마지막 화면은 직원이 읽도록 한국어로 바뀐다.
+// 접수대 QR을 찍은 환자가 보는 화면. 두 가지 QR이 있다.
+//   #/q/<번호>/<직접 적은 줄>  고른 질문이 주소 안에 들어 있다. 계정도 서버도 없다. 답은 화면에만 있다.
+//   #/c/<의원 코드>           의원 계정의 질문지를 서버에서 가져온다. 환자가 동의하면 답을 그 의원에 보낼 수 있다.
+// 환자는 자기 언어로 읽고 답하고, '직원에게 보여 주기'를 누르면 직원이 읽도록 한국어로 바뀐다.
 // 의원이 직접 적은 줄만 미리 번역된 것이 없어서, 화면이 열릴 때 번역한다(src/lib/translate.ts).
 // 번역이 이상해 보이면 대조할 것이 두 개 있다 — 아래에 늘 있는 한국어 원문과, 켜고 끄는 영어.
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ArrowLeft, Check, Globe, Languages } from "lucide-react";
-import { useEnglish, useI18n } from "../i18n";
+import { ArrowLeft, Check, Globe, Languages, Send } from "lucide-react";
+import { KO, useEnglish, useI18n, type MessageKey } from "../i18n";
 import { LOCALES, koreanName, nativeName } from "../i18n/locales";
-import { DESK_LINES, DESK_URGENT, decodeOwn, decodeSheet } from "../content/desk";
+import { DESK_LINES, DESK_URGENT, type OwnLine } from "../content/desk";
 import { translateFromKorean, translateUrl } from "../lib/translate";
+import { href } from "../app/router";
 import { NaruMark } from "../components/art";
-
-type Answer = "yes" | "no" | "unknown";
-const ANSWER_KO: Record<Answer, string> = { yes: "예", no: "아니요", unknown: "모름" };
+import { KoreanAnswers } from "../clinic/answers";
+import { CONSENT_VERSION, KEEP_DAYS, getServer, rememberVisit, type Answer } from "../clinic/server";
 
 /** 한 줄. mine은 환자가 읽을 글, ko는 직원이 읽을 글. 의원이 직접 적은 줄은 처음에 mine·en이 비어 있다.
- *  urgent는 '예'일 때 직원 화면 맨 위로 올릴 줄(DESK_URGENT). */
-type Row = { id: string; kind: "ask" | "tell"; mine: string; en: string; ko: string; own: boolean; urgent: boolean };
+ *  urgent는 '예'일 때 직원 화면 맨 위로 올릴 줄(DESK_URGENT). id는 답의 키("n번호", "o순서"). */
+export type Row = { id: string; kind: "ask" | "tell"; mine: string; en: string; ko: string; own: boolean; urgent: boolean };
+
+export function useRows(picked: number[], own: OwnLine[]): Row[] {
+  const { t, tk } = useI18n();
+  const te = useEnglish();
+  const key = JSON.stringify([picked, own]);
+  return useMemo<Row[]>(
+    () => [
+      ...picked
+        .filter((i) => DESK_LINES[i])
+        .map((i) => ({
+          id: "n" + i,
+          kind: DESK_LINES[i].kind,
+          mine: t(DESK_LINES[i].k),
+          en: te(DESK_LINES[i].k),
+          ko: tk(DESK_LINES[i].k),
+          own: false,
+          urgent: DESK_URGENT.has(DESK_LINES[i].k),
+        })),
+      ...own.map((line, j) => ({ id: "o" + j, kind: line.kind, mine: "", en: "", ko: line.ko, own: true, urgent: false })),
+    ],
+    // key가 질문지 내용을 대신한다. 주소에서 매번 새로 풀어도 같은 질문지면 다시 번역하지 않는다.
+    [key, t, te, tk],
+  );
+}
 
 /** 의원이 적은 줄을 한 언어로 번역해 줄 id별로 모은다. 번역하지 못한 줄은 들어 있지 않다. */
 async function collect(rows: Row[], locale: string) {
@@ -28,40 +54,12 @@ async function collect(rows: Row[], locale: string) {
   return got;
 }
 
-export function Sheet({ code, own }: { code?: string; own?: string }) {
-  const { t, tk, locale, rtl, setLocale } = useI18n();
-  const te = useEnglish();
-  const [answers, setAnswers] = useState<Record<string, Answer>>({});
+/** 의원이 적은 줄의 번역. 환자 언어는 열자마자, 영어는 켰을 때만. */
+export function useOwnTranslations(rows: Row[], showEnglish: boolean) {
+  const { locale } = useI18n();
   const [translated, setTranslated] = useState<Record<string, string>>({});
   const [english, setEnglish] = useState<Record<string, string>>({});
   const [tried, setTried] = useState(false);
-  const [showEnglish, setShowEnglish] = useState(false);
-  const [showStaff, setShowStaff] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
-  const mine = { lang: locale, dir: rtl ? "rtl" : "ltr" } as const;
-
-  const rows = useMemo<Row[]>(() => {
-    const picked = decodeSheet(code).map((i) => ({
-      id: "n" + i,
-      kind: DESK_LINES[i].kind,
-      mine: t(DESK_LINES[i].k),
-      en: te(DESK_LINES[i].k),
-      ko: tk(DESK_LINES[i].k),
-      own: false,
-      urgent: DESK_URGENT.has(DESK_LINES[i].k),
-    }));
-    const extra = decodeOwn(own).map((line, j) => ({
-      id: "o" + j,
-      kind: line.kind,
-      mine: "",
-      en: "",
-      ko: line.ko,
-      own: true,
-      urgent: false,
-    }));
-    return [...picked, ...extra];
-  }, [code, own, t, te, tk]);
-
   const owns = useMemo(() => rows.filter((r) => r.own), [rows]);
 
   // 의원이 적은 줄은 환자가 누르기를 기다리지 않는다. 열자마자 번역해 두고, 아무것도 못 하면 바깥 링크를 보여 준다.
@@ -92,88 +90,23 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
     };
   }, [showEnglish, owns]);
 
-  if (!rows.length)
-    return (
-      <div className="sheetpage" {...mine}>
-        <p className="muted">{t("common.none")}</p>
-      </div>
-    );
+  return { translated, english, tried };
+}
 
-  const asked = rows.filter((r) => r.kind === "ask");
-  const urgent = rows.filter((r) => r.urgent && answers[r.id] === "yes");
-
-  if (showStaff)
-    return (
-      <div className="sheetpage sheet-staff" lang="ko" dir="ltr">
-        <header className="sheet-top">
-          <span className="brand" aria-label="NARU">
-            <NaruMark />
-          </span>
-          <button type="button" className="quiet" onClick={() => setShowStaff(false)}>
-            <ArrowLeft size={20} aria-hidden /> 환자 화면으로
-          </button>
-        </header>
-        <h1>환자의 답</h1>
-        {/* 직원이 전화 통역을 부를 때 어느 언어인지 바로 말할 수 있게. */}
-        <p className="sheet-meta">
-          환자 언어 · {koreanName(locale)} (
-          <span lang={locale} dir={rtl ? "rtl" : "ltr"}>
-            {nativeName(locale)}
-          </span>
-          )
-        </p>
-        {urgent.length > 0 && (
-          <section className="sheet-urgent" aria-labelledby="sheet-urgent-title">
-            <h2 id="sheet-urgent-title">
-              <AlertTriangle size={20} aria-hidden /> 먼저 확인하세요
-            </h2>
-            <p>응급 신호일 수 있는 질문에 환자가 '예'라고 답했습니다.</p>
-            <ul>
-              {urgent.map((row) => (
-                <li key={row.id}>
-                  <span className="sheet-q">{row.ko}</span>
-                  <strong className="sheet-a">예</strong>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <p className="muted">환자가 자기 언어로 읽고 고른 답입니다. 중요한 내용은 한 번 더 확인하세요.</p>
-        <ol className="sheet-answers">
-          {rows.map((row, i) => (
-            <li key={row.id}>
-              <span className="sheet-num">{i + 1}</span>
-              <span className="sheet-q">{row.ko}</span>
-              {row.kind === "ask" ? (
-                <strong className={"sheet-a " + (answers[row.id] ?? "none")}>
-                  {answers[row.id] ? ANSWER_KO[answers[row.id]] : "답하지 않음"}
-                </strong>
-              ) : (
-                <span className="sheet-tag">안내</span>
-              )}
-            </li>
-          ))}
-        </ol>
-      </div>
-    );
-
+/** 머리줄: NARU, 영어 켜기, 언어 바꾸기. */
+export function SheetTop({ showEnglish, onEnglish }: { showEnglish?: boolean; onEnglish?: () => void }) {
+  const { locale, setLocale } = useI18n();
+  const [langOpen, setLangOpen] = useState(false);
   return (
-    <div className="sheetpage" {...mine}>
+    <>
       <header className="sheet-top">
         <span className="brand" dir="ltr" aria-label="NARU">
           <NaruMark />
         </span>
         <span className="sheet-tools">
           {/* 번역을 못 믿겠을 때 대 볼 수 있는 세 번째 글. 어느 언어로 보고 있든 이름은 English 그대로다. */}
-          {locale !== "en-US" && (
-            <button
-              type="button"
-              className="en-toggle"
-              lang="en"
-              dir="ltr"
-              aria-pressed={showEnglish}
-              onClick={() => setShowEnglish((v) => !v)}
-            >
+          {onEnglish && locale !== "en-US" && (
+            <button type="button" className="en-toggle" lang="en" dir="ltr" aria-pressed={!!showEnglish} onClick={onEnglish}>
               English
             </button>
           )}
@@ -183,7 +116,6 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
           </button>
         </span>
       </header>
-
       {langOpen && (
         <div className="langs sheet-langs">
           {LOCALES.map((l) => (
@@ -204,63 +136,277 @@ export function Sheet({ code, own }: { code?: string; own?: string }) {
           ))}
         </div>
       )}
+    </>
+  );
+}
 
-      <ol className="sheet-lines">
-        {rows.map((row) => {
-          const says = row.own ? translated[row.id] : row.mine;
-          const reads = row.own ? english[row.id] : row.en;
-          return (
-            <li key={row.id} className={row.kind}>
-              {says && <p className="sheet-mine">{says}</p>}
-              {showEnglish && reads && (
-                <p className={says ? "sheet-en" : "sheet-mine"} lang="en" dir="ltr">
-                  {reads}
-                </p>
-              )}
-              {/* The Korean under each line is there for the member of staff reading over the patient's
-                  shoulder, and for the patient who thinks the translation came out wrong.
-                  A Korean-reading patient would just see the same sentence twice. */}
-              {(!says || locale !== "ko-KR") && (
-                <p className={says || reads ? "sheet-ko" : "sheet-mine"} lang="ko" dir="ltr">
-                  {row.ko}
-                </p>
-              )}
-              {/* 기기도 서버도 이 언어를 못 하면 남는 길은 바깥 번역기다. 환자가 직접 누를 때만 열린다. */}
-              {row.own && !says && tried && locale !== "ko-KR" && (
-                <p className="sheet-translate">
-                  <a className="button" href={translateUrl(row.ko, locale)} target="_blank" rel="noreferrer">
-                    <Languages size={16} aria-hidden /> {t("common.translate")}
-                  </a>
-                </p>
-              )}
-              {row.kind === "ask" && (
-                <div className="sheet-buttons" role="group">
-                  {(["yes", "no", "unknown"] as Answer[]).map((a) => (
-                    <button
-                      key={a}
-                      type="button"
-                      aria-pressed={answers[row.id] === a}
-                      onClick={() => setAnswers((prev) => ({ ...prev, [row.id]: a }))}
-                    >
-                      {answers[row.id] === a && <Check size={16} aria-hidden />}
-                      <span>{a === "yes" ? t("common.yes") : a === "no" ? t("common.no") : t("common.unknown")}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+/** 질문 줄들. 자기 언어 → (영어) → 한국어 원문, 질문이면 예·아니요·모름. */
+export function SheetLines({
+  rows,
+  answers,
+  onAnswer,
+  showEnglish,
+  translated,
+  english,
+  tried,
+}: {
+  rows: Row[];
+  answers: Record<string, Answer>;
+  onAnswer?: (id: string, a: Answer) => void;
+  showEnglish: boolean;
+  translated: Record<string, string>;
+  english: Record<string, string>;
+  tried: boolean;
+}) {
+  const { t, locale } = useI18n();
+  return (
+    <ol className="sheet-lines">
+      {rows.map((row) => {
+        const says = row.own ? translated[row.id] : row.mine;
+        const reads = row.own ? english[row.id] : row.en;
+        return (
+          <li key={row.id} className={row.kind}>
+            {says && <p className="sheet-mine">{says}</p>}
+            {showEnglish && reads && (
+              <p className={says ? "sheet-en" : "sheet-mine"} lang="en" dir="ltr">
+                {reads}
+              </p>
+            )}
+            {/* The Korean under each line is there for the member of staff reading over the patient's
+                shoulder, and for the patient who thinks the translation came out wrong.
+                A Korean-reading patient would just see the same sentence twice. */}
+            {(!says || locale !== "ko-KR") && (
+              <p className={says || reads ? "sheet-ko" : "sheet-mine"} lang="ko" dir="ltr">
+                {row.ko}
+              </p>
+            )}
+            {/* 기기도 서버도 이 언어를 못 하면 남는 길은 바깥 번역기다. 환자가 직접 누를 때만 열린다. */}
+            {row.own && !says && tried && locale !== "ko-KR" && (
+              <p className="sheet-translate">
+                <a className="button" href={translateUrl(row.ko, locale)} target="_blank" rel="noreferrer">
+                  <Languages size={16} aria-hidden /> {t("common.translate")}
+                </a>
+              </p>
+            )}
+            {row.kind === "ask" && onAnswer && (
+              <div className="sheet-buttons" role="group">
+                {(["yes", "no", "unknown"] as Answer[]).map((a) => (
+                  <button key={a} type="button" aria-pressed={answers[row.id] === a} onClick={() => onAnswer(row.id, a)}>
+                    {answers[row.id] === a && <Check size={16} aria-hidden />}
+                    <span>{a === "yes" ? t("common.yes") : a === "no" ? t("common.no") : t("common.unknown")}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
-      <div className="sheet-foot">
-        <p>
-          {t("common.selected", { n: Object.keys(answers).length })} / {asked.length}
-        </p>
-        <button type="button" className="primary" onClick={() => setShowStaff(true)}>
-          {t("common.show")}
+/** 직원에게 보여 주는 한국어 화면. */
+export function StaffView({ rows, answers, onBack }: { rows: Row[]; answers: Record<string, Answer>; onBack: () => void }) {
+  const { locale, rtl } = useI18n();
+  return (
+    <div className="sheetpage sheet-staff" lang="ko" dir="ltr">
+      <header className="sheet-top">
+        <span className="brand" aria-label="NARU">
+          <NaruMark />
+        </span>
+        <button type="button" className="quiet" onClick={onBack}>
+          <ArrowLeft size={20} aria-hidden /> 환자 화면으로
         </button>
-      </div>
+      </header>
+      <h1>환자의 답</h1>
+      {/* 직원이 전화 통역을 부를 때 어느 언어인지 바로 말할 수 있게. */}
+      <p className="sheet-meta">
+        환자 언어 · {koreanName(locale)} (
+        <span lang={locale} dir={rtl ? "rtl" : "ltr"}>
+          {nativeName(locale)}
+        </span>
+        )
+      </p>
+      <KoreanAnswers rows={rows} answers={answers} />
     </div>
   );
+}
+
+const CONSENT_POINTS: MessageKey[] = [
+  "visit.consentWho",
+  "visit.consentWhat",
+  "visit.consentWhy",
+  "visit.consentKeep",
+  "visit.consentRefuse",
+  "visit.consentChild",
+];
+
+/** 보내기 전 동의. 개인정보(이름·언어)와 민감정보(건강 상태 답)를 따로 받는다(개인정보 보호법 제15조·제23조).
+ *  한국어 원문을 줄마다 아래에 둔다 — 번역은 검수 전 초안이고, 한국어가 기준 문구다. */
+function SendPanel({ code, clinic, answers, onCancel }: { code: string; clinic: string; answers: Record<string, Answer>; onCancel: () => void }) {
+  const { t, locale } = useI18n();
+  const [name, setName] = useState("");
+  const [personal, setPersonal] = useState(false);
+  const [sensitive, setSensitive] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const params = { clinic, days: KEEP_DAYS };
+  const ko = (k: MessageKey) => KO[k].replace("{clinic}", clinic).replace("{days}", String(KEEP_DAYS));
+
+  const submit = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const server = await getServer();
+      const r = await server.submit({
+        code,
+        locale,
+        name: name.trim(),
+        answers,
+        consent: { version: CONSENT_VERSION, personal: true, sensitive: true },
+      });
+      rememberVisit({ id: r.id, token: r.token, clinic, at: new Date().toISOString() });
+      location.hash = href("v", r.id);
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="send-panel" aria-labelledby="send-title">
+      <h2 id="send-title">{t("visit.consentTitle")}</h2>
+      <label className="field">
+        <span>{t("visit.name")}</span>
+        <input type="text" value={name} maxLength={60} autoComplete="name" placeholder={t("visit.nameHint")} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <ul className="consent-points">
+        {CONSENT_POINTS.map((k) => (
+          <li key={k}>
+            {t(k, params)}
+            {locale !== "ko-KR" && (
+              <small lang="ko" dir="ltr">
+                {ko(k)}
+              </small>
+            )}
+          </li>
+        ))}
+      </ul>
+      <label className="consent-check">
+        <input type="checkbox" checked={personal} onChange={(e) => setPersonal(e.target.checked)} />
+        <span>
+          {t("visit.agreePersonal")}
+          {locale !== "ko-KR" && <small lang="ko">{KO["visit.agreePersonal"]}</small>}
+        </span>
+      </label>
+      <label className="consent-check">
+        <input type="checkbox" checked={sensitive} onChange={(e) => setSensitive(e.target.checked)} />
+        <span>
+          {t("visit.agreeSensitive")}
+          {locale !== "ko-KR" && <small lang="ko">{KO["visit.agreeSensitive"]}</small>}
+        </span>
+      </label>
+      <p>
+        <a href={href("privacy")} target="_blank" rel="noreferrer">
+          {t("visit.privacy")}
+        </a>
+      </p>
+      {failed && (
+        <p className="send-error" role="alert">
+          {t("visit.failed")}
+        </p>
+      )}
+      <div className="send-actions">
+        <button type="button" onClick={onCancel}>
+          {t("common.back")}
+        </button>
+        <button type="button" className="primary" disabled={busy || !name.trim() || !personal || !sensitive} onClick={submit}>
+          <Send size={18} aria-hidden /> {busy ? t("visit.sending") : t("visit.send")}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function Sheet({ picked, own, send, clinic }: { picked: number[]; own: OwnLine[]; send?: string; clinic?: string }) {
+  const { t, locale, rtl } = useI18n();
+  const [answers, setAnswers] = useState<Record<string, Answer>>({});
+  const [showEnglish, setShowEnglish] = useState(false);
+  const [showStaff, setShowStaff] = useState(false);
+  const [sending, setSending] = useState(false);
+  const mine = { lang: locale, dir: rtl ? "rtl" : "ltr" } as const;
+  const rows = useRows(picked, own);
+  const texts = useOwnTranslations(rows, showEnglish);
+
+  if (!rows.length)
+    return (
+      <div className="sheetpage" {...mine}>
+        <p className="muted">{t("common.none")}</p>
+      </div>
+    );
+
+  if (showStaff) return <StaffView rows={rows} answers={answers} onBack={() => setShowStaff(false)} />;
+
+  const asked = rows.filter((r) => r.kind === "ask");
+
+  return (
+    <div className="sheetpage" {...mine}>
+      <SheetTop showEnglish={showEnglish} onEnglish={() => setShowEnglish((v) => !v)} />
+      {clinic && (
+        <p className="sheet-clinic" lang="ko" dir="ltr">
+          {clinic}
+        </p>
+      )}
+      <SheetLines rows={rows} answers={answers} onAnswer={(id, a) => setAnswers((prev) => ({ ...prev, [id]: a }))} showEnglish={showEnglish} {...texts} />
+      {sending && send && clinic ? (
+        <SendPanel code={send} clinic={clinic} answers={answers} onCancel={() => setSending(false)} />
+      ) : (
+        <div className="sheet-foot">
+          <p>
+            {t("common.selected", { n: Object.keys(answers).length })} / {asked.length}
+          </p>
+          <span className="sheet-foot-actions">
+            <button type="button" className={send ? "" : "primary"} onClick={() => setShowStaff(true)}>
+              {t("common.show")}
+            </button>
+            {send && (
+              <button type="button" className="primary" onClick={() => setSending(true)}>
+                <Send size={18} aria-hidden /> {t("visit.sendTitle")}
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** #/c/<의원 코드>: 의원 계정의 질문지를 서버에서 가져와 보여 준다. */
+export function ClinicQr({ code }: { code: string }) {
+  const { t, locale, rtl } = useI18n();
+  const [got, setGot] = useState<Awaited<ReturnType<Awaited<ReturnType<typeof getServer>>["clinicSheet"]>> | "loading">("loading");
+  useEffect(() => {
+    let alive = true;
+    getServer()
+      .then((s) => s.clinicSheet(code))
+      .then((r) => alive && setGot(r))
+      .catch(() => alive && setGot(null));
+    return () => {
+      alive = false;
+    };
+  }, [code]);
+  if (got === "loading")
+    return (
+      <div className="sheetpage">
+        <p className="muted">{t("common.loading")}</p>
+      </div>
+    );
+  if (!got)
+    return (
+      <div className="sheetpage" lang={locale} dir={rtl ? "rtl" : "ltr"}>
+        <SheetTop />
+        <p>{t("visit.noClinic")}</p>
+      </div>
+    );
+  return <Sheet picked={got.sheet.picked} own={got.sheet.own ?? []} send={got.accepts ? code : undefined} clinic={got.name} />;
 }

@@ -21,6 +21,7 @@ import {
   encodeSheet,
 } from "../../content/desk";
 import { appBase, saveClinic, today, useClinic } from "../../clinic/profile";
+import { pushSheet, useAccount } from "../../clinic/account";
 import { Choice, Steps, type Step } from "../../clinic/Steps";
 
 const PRESET_ICON: Record<string, ReactNode> = {
@@ -29,18 +30,22 @@ const PRESET_ICON: Record<string, ReactNode> = {
   vaccine: <Syringe />,
 };
 
-const pad = (rows: OwnLine[]) =>
-  [...rows, ...Array.from({ length: OWN_MAX }, () => ({ kind: "ask" as const, ko: "" }))].slice(0, OWN_MAX);
+/** 계정이 있으면 질문지가 서버에 있어 주소 길이와 상관없으므로 직접 적는 줄을 더 둔다. */
+const OWN_MAX_ACCOUNT = 10;
+const pad = (rows: OwnLine[], max: number) =>
+  [...rows, ...Array.from({ length: max }, () => ({ kind: "ask" as const, ko: "" }))].slice(0, Math.max(max, rows.length));
 
 export function ClinicSheet() {
   const route = useRoute();
   const clinic = useClinic();
+  const account = useAccount();
+  const ownMax = account.active ? OWN_MAX_ACCOUNT : OWN_MAX;
   const asked = DESK_PRESETS.find((p) => p.id === route[2]);
   const [preset, setPreset] = useState<string>(asked?.id ?? (clinic.sheet ? "saved" : ""));
   const [picked, setPicked] = useState<number[]>(() =>
     asked ? asked.keys.map(deskIndex) : clinic.sheet?.picked ?? DESK_DEFAULT,
   );
-  const [own, setOwn] = useState<OwnLine[]>(() => pad(clinic.sheet?.own ?? []));
+  const [own, setOwn] = useState<OwnLine[]>(() => pad(clinic.sheet?.own ?? [], OWN_MAX));
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
   /** 요약의 연필로 들어온 묶음은 다음 버튼이 요약으로 돌아간다. */
@@ -49,12 +54,24 @@ export function ClinicSheet() {
   const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
 
+  // 계정이 확인되면 직접 적는 칸을 늘린다.
+  useEffect(() => setOwn((prev) => pad(prev, ownMax)), [ownMax]);
+
   const code = useMemo(() => encodeSheet(picked), [picked]);
   const ownCode = useMemo(() => encodeOwn(own), [own]);
   const ownCount = own.filter((o) => o.ko.trim()).length;
   const lines = picked.length + ownCount;
-  const path = ownCode ? href("q", code, ownCode) : href("q", code);
+  // 계정이 있으면 QR은 계정 주소다(질문지는 서버에). 없으면 고른 질문이 주소 안에 들어간다.
+  const accountCode = account.active ? account.clinic?.code : undefined;
+  const preview = ownCode ? href("q", code, ownCode) : href("q", code);
+  const path = accountCode ? href("c", accountCode) : preview;
   const url = appBase() + path;
+  const ownClean = own.filter((o) => o.ko.trim()).map((o) => ({ kind: o.kind, ko: o.ko.trim().slice(0, OWN_LEN) }));
+  const save = () => {
+    if (!lines) return;
+    saveClinic({ sheet: { picked, own: ownClean }, sheetAt: today() });
+    if (account.active && account.server) pushSheet(account.server, clinic, { picked, own: ownClean }).catch(() => undefined);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -84,7 +101,7 @@ export function ClinicSheet() {
     setPreset(id);
     setPicked(keys.map(deskIndex).sort((a, b) => a - b));
   };
-  const ownFull = ownCount >= OWN_MAX;
+  const ownFull = ownCount >= ownMax;
   /** 고친 문구를 빈 '직접 적는 줄'에 넣고, 원래 줄은 뺀다. */
   const rewrite = (i: number) => {
     const ko = draft.trim().slice(0, OWN_LEN);
@@ -108,7 +125,7 @@ export function ClinicSheet() {
         <>
           {group.note} 쓰지 않는 문항은 체크를 끄고, 문구를 바꾸려면 연필을 누르세요.{" "}
           <strong className="steps-tally">{n} / {group.keys.length} 고름</strong>
-          {ownFull && <span className="steps-note"> 고친 줄·직접 적은 줄이 {OWN_MAX}줄로 다 차서 더 고칠 수 없습니다.</span>}
+          {ownFull && <span className="steps-note"> 고친 줄·직접 적은 줄이 {ownMax}줄로 다 차서 더 고칠 수 없습니다.</span>}
         </>
       ),
       next: returnTo !== null ? "다 고쳤어요 · 요약으로" : n ? "다음 묶음" : "우리와 상관없어요 · 다음",
@@ -139,7 +156,7 @@ export function ClinicSheet() {
                   </div>
                   <p className="muted small">
                     고친 문구는 미리 검수한 번역 대신 환자 화면이 열릴 때 기계 번역되고, 질문지 맨 끝에 붙습니다. 직접 적는
-                    줄과 합쳐 {OWN_MAX}줄까지, 한 줄 {OWN_LEN}자까지.
+                    줄과 합쳐 {ownMax}줄까지, 한 줄 {OWN_LEN}자까지.
                   </p>
                 </div>
               );
@@ -200,7 +217,7 @@ export function ClinicSheet() {
               onClick={() => {
                 setPreset("saved");
                 setPicked(clinic.sheet!.picked);
-                setOwn(pad(clinic.sheet!.own));
+                setOwn(pad(clinic.sheet!.own, ownMax));
               }}
               icon={<FileQuestion />}
               title="지난번에 만든 질문지 고치기"
@@ -339,7 +356,7 @@ export function ClinicSheet() {
               )}
             </section>
           </div>
-          <a className="button" href={path} target="_blank" rel="noreferrer">
+          <a className="button" href={preview} target="_blank" rel="noreferrer">
             <FileQuestion size={18} aria-hidden /> 환자 화면으로 열어 보기
           </a>
         </>
@@ -347,7 +364,9 @@ export function ClinicSheet() {
     },
     {
       title: "인쇄해서 접수대에 두세요",
-      lead: "고른 질문이 QR 주소 안에 들어 있습니다. 질문을 바꾸면 주소가 바뀌므로 다시 인쇄해야 합니다.",
+      lead: accountCode
+        ? "의원 계정의 QR입니다. 질문지를 고쳐도 주소가 그대로라 다시 인쇄하지 않아도 됩니다. 환자가 동의하고 보내면 답이 '오늘 온 환자'에 쌓입니다."
+        : "고른 질문이 QR 주소 안에 들어 있습니다. 질문을 바꾸면 주소가 바뀌므로 다시 인쇄해야 합니다. 의원 계정을 만들면 주소가 고정되고, 환자 답이 목록에 쌓입니다.",
       body: (
         <section className="clinic-out">
           <p className="print-only print-head">
@@ -394,10 +413,10 @@ export function ClinicSheet() {
         doneLabel="다 됐어요"
         onStep={(i) => {
           // 마지막 화면에 오면 이 질문지를 이 기기에 저장한다. 표식 키트와 리포트가 이것을 쓴다.
-          if (i === steps.length - 1 && lines > 0) saveClinic({ sheet: { picked, own }, sheetAt: today() });
+          if (i === steps.length - 1) save();
         }}
         onDone={() => {
-          if (lines > 0) saveClinic({ sheet: { picked, own }, sheetAt: today() });
+          save();
           location.hash = href("clinic");
         }}
       />

@@ -9,6 +9,7 @@ import { href } from "../../app/router";
 import { KO, type MessageKey } from "../../i18n";
 import { LOCALES, nativeName, type Locale } from "../../i18n/locales";
 import { encodeOwn, encodeSheet } from "../../content/desk";
+import { useAccount } from "../../clinic/account";
 import { appBase, saveClinic, today, useClinic } from "../../clinic/profile";
 import { PATIENT_LOCALES, textIn, useDicts } from "../../clinic/lang";
 
@@ -31,7 +32,11 @@ export function ClinicKit() {
   );
   const [qr, setQr] = useState("");
 
-  const url = clinic.sheet
+  const account = useAccount();
+  // 계정이 있으면 계정 QR(질문지를 고쳐도 그대로). 없으면 고른 질문이 든 주소.
+  const url = account.active && account.clinic
+    ? appBase() + href("c", account.clinic.code)
+    : clinic.sheet
     ? appBase() +
       (encodeOwn(clinic.sheet.own)
         ? href("q", encodeSheet(clinic.sheet.picked), encodeOwn(clinic.sheet.own))

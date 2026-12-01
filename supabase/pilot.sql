@@ -21,8 +21,6 @@ create table public.posts (
   title text not null check (length(trim(title)) between 1 and 120),
   body text not null check (length(trim(body)) between 1 and 3000),
   locale text not null check (length(locale) <= 10),
-  -- The two things a buddy is matched on: the language to speak and where the student is from.
-  country text not null default '' check (length(country) <= 2),
   anonymous boolean not null default true,
   facility text check (length(facility) <= 80),
   langs text[] not null default '{}' check (cardinality(langs) <= 16),
@@ -65,6 +63,8 @@ create table public.buddy_requests (
   student uuid not null,
   buddy uuid references public.campus_members on delete set null,
   locale text not null check (length(locale) <= 10),
+  -- The two things a buddy is matched on: the language to speak and where the student is from.
+  country text not null default '' check (length(country) <= 2),
   starts_at timestamptz not null,
   place text not null default '' check (length(place) <= 120),
   help text[] not null default '{}' check (help <@ array['move', 'reception', 'payment', 'pharmacy']),

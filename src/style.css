@@ -1507,3 +1507,140 @@ input.fee-name { width: auto; }
   .listing-form table { width: 100%; border-collapse: collapse; }
   .listing-form th, .listing-form td { border: 1px solid #999; padding: 8px; text-align: start; }
 }
+
+/* ─── 환자 목록과 동의 (2026-12-01) ─────────────────────────────────────────────────────── */
+
+/* 환자 질문지: 의원 이름, 아래 두 버튼, 보내기 전 동의 */
+.sheet-clinic { margin: -4px 0 12px; font-family: var(--f-ko); font-weight: 500; color: var(--ink-2); }
+.sheet-foot-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+.sheet-foot-actions .primary { min-height: 52px; padding-inline: 20px; font-size: 17px; }
+.send-panel { margin: 20px 0 32px; padding: 20px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--ink); }
+.send-panel h2 { margin: 0 0 8px; font-size: 21px; line-height: 28px; }
+.consent-points { margin: 12px 0; padding-inline-start: 20px; display: grid; gap: 10px; line-height: 1.5; }
+.consent-points small, .consent-check small { display: block; margin-top: 2px; font-family: var(--f-ko); font-size: 14px; line-height: 20px; color: var(--ink-3); }
+.consent-check { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0; padding: 12px; border-radius: 12px; background: var(--raised); cursor: pointer; line-height: 1.45; }
+.consent-check input { width: 22px; height: 22px; margin-top: 1px; accent-color: var(--brand); flex: none; }
+.send-error { color: var(--sos-ink); }
+.send-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 16px; }
+.send-actions .primary { flex: 1 1 200px; min-height: 52px; font-size: 17px; }
+
+/* 환자 휴대폰: 의원에서 온 것 */
+.visitpage { padding-bottom: 32px; }
+.visit-sent { margin: 4px 0 20px; }
+.visit-sent h1 { margin: 0 0 6px; font-size: 24px; line-height: 32px; }
+.visit-sent p { margin: 0 0 12px; color: var(--ink-2); }
+.visit-h { margin: 20px 0 10px; font-size: 18px; }
+.visit-msgs { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.visit-msg { min-width: 0; padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--ink); }
+.visit-msg.answered { border-color: var(--hair); }
+.visit-msg.kind-call { background: var(--brand-soft); border-color: var(--brand); }
+.visit-msg-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; font-weight: 500; color: var(--ink-2); }
+.visit-msg-title time { margin-inline-start: auto; font-family: var(--f-num); font-size: 14px; color: var(--ink-3); }
+.visit-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.visit-row button { flex: 1 1 140px; }
+.visit-row button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.visit-done { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; color: var(--brand-ink); font-weight: 500; }
+.visit-consent { padding: 0; }
+.visit-consent h3 { margin: 0 0 6px; font-size: 19px; }
+.visit-mine { margin: 24px 0 0; padding: 12px 16px; border-radius: 12px; background: var(--raised); }
+.visit-mine summary { cursor: pointer; font-weight: 500; min-height: 32px; }
+.visit-mine-answers { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.visit-mine-answers li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; overflow-wrap: break-word; }
+.visit-foot { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hair); color: var(--ink-2); }
+.visit-forget p { color: var(--sos-ink); }
+.visit-gone { margin: 24px 0; font-size: 18px; }
+/* 호출: 화면 전체. 빨강은 응급에만 쓰므로 올리브로. */
+.visit-call {
+  position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  padding: 24px; background: var(--brand); color: #fff; text-align: center;
+}
+.visit-call-from { margin: 0; font-size: 18px; opacity: 0.92; }
+.visit-call-text { margin: 0; font-size: 32px; line-height: 1.3; font-weight: 600; overflow-wrap: break-word; }
+.visit-call-ko { margin: 0; font-family: var(--f-ko); font-size: 18px; opacity: 0.9; }
+.visit-call .primary { min-height: 56px; padding-inline: 32px; background: #fff; border-color: #fff; color: var(--brand-ink); font-size: 18px; }
+
+/* 개인정보 처리방침 */
+.privacy { padding-bottom: 40px; line-height: 1.6; }
+.privacy h1 { font-size: 24px; }
+.privacy h2 { margin: 20px 0 6px; font-size: 18px; }
+.privacy ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; }
+
+/* 의원 계정 */
+.account-card { display: grid; gap: 12px; max-width: 520px; margin: 12px 0; padding: 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--hair); }
+.account-card p { margin: 0; }
+.account-note { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn-ink); }
+
+/* 오늘 온 환자 */
+.patients-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.patients-head h1 { margin: 0; }
+.patients-daynav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin: 12px 0; text-align: center; font-weight: 500; }
+.patient-list { margin: 8px 0 12px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.patient-row { display: flex; align-items: stretch; gap: 8px; }
+.patient-main {
+  flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--hair); color: var(--ink); text-decoration: none;
+}
+.patient-main:hover { border-color: var(--ink); }
+.patient-row.done .patient-main { opacity: 0.6; }
+.patient-num { font: 500 16px/26px var(--f-num); color: var(--ink-3); min-width: 20px; }
+.patient-text { display: grid; gap: 2px; min-width: 0; }
+.patient-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.patient-name time { font: 400 14px var(--f-num); color: var(--ink-3); }
+.patient-lang { color: var(--ink-2); }
+.patient-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tag { padding: 2px 8px; border-radius: 6px; background: var(--raised); color: var(--ink-2); font-size: 13px; font-style: normal; }
+.tag.sos { background: var(--sos-soft); color: var(--sos); font-weight: 500; }
+.patient-call { flex: none; width: 88px; flex-direction: column; gap: 2px; border-radius: 14px; font-size: 15px; }
+
+/* 달력: 환자가 있었던 날만 누를 수 있다 */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.cal-w { padding: 6px 0; text-align: center; font-size: 13px; color: var(--ink-3); }
+.cal-d {
+  display: grid; place-items: center; align-content: center; gap: 2px; min-height: 56px; border-radius: 10px;
+  color: var(--ink-3); text-decoration: none; font-variant-numeric: tabular-nums;
+}
+.cal-d.on { background: var(--surface); border: 1px solid var(--ink); color: var(--ink); font-weight: 600; }
+.cal-d.on small { font-size: 12px; font-weight: 500; color: var(--brand-ink); }
+.cal-d.on:hover { background: var(--brand-soft); }
+.cal-d.today { box-shadow: inset 0 0 0 2px var(--brand); }
+
+/* 환자 한 명: 보내기 */
+.patient-detail h1 { margin: 12px 0 2px; }
+.patient-detail h2 { margin: 24px 0 8px; font-size: 18px; }
+.send-bar { margin-top: 16px; padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--hair); }
+.send-bar h2 { margin: 0 0 10px; }
+.send-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.send-kinds button { min-width: 0; flex-direction: column; gap: 4px; padding: 10px 6px; font-size: 15px; }
+.send-kinds button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.send-flash { margin: 10px 0 0; color: var(--brand-ink); font-weight: 500; }
+.send-box { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.send-box h3 { margin: 8px 0 4px; font-size: 15px; color: var(--ink-2); }
+.send-inline { display: flex; flex-wrap: wrap; gap: 8px; }
+.send-inline input { flex: 1 1 200px; width: auto; }
+.send-lines { display: grid; gap: 6px; max-height: 360px; overflow-y: auto; }
+.send-line { justify-content: flex-start; gap: 8px; min-height: 48px; text-align: start; font-weight: 400; background: var(--raised); }
+.send-line svg { flex: none; color: var(--ink-3); }
+.msg-history { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.msg-item { padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--hair); }
+.msg-item p { margin: 0; }
+.msg-meta { font-size: 14px; color: var(--ink-3); margin-bottom: 4px !important; }
+.msg-answer { display: inline-block; margin-inline-start: 8px; padding: 0 10px; border-radius: 8px; background: var(--tonal); font-weight: 500; }
+.msg-wait { display: inline-block; margin-inline-start: 8px; color: var(--warn-ink); font-size: 14px; }
+.msg-consent { padding: 0; border: 0; }
+.msg-consent h3 { margin: 0 0 4px; font-size: 16px; }
+.consent-sign { display: block; max-width: 280px; margin: 8px 0; border: 1px solid var(--hair); border-radius: 8px; background: #fff; }
+.patient-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hair); }
+.patient-delete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--sos-ink); }
+
+@media (max-width: 380px) {
+  .send-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .patient-call { width: 72px; }
+}
+
+/* 확인서 한 장만 인쇄 */
+@media print {
+  body.printing-one * { visibility: hidden; }
+  body.printing-one .print-one, body.printing-one .print-one * { visibility: visible; }
+  body.printing-one .print-one { position: absolute; inset: 0 auto auto 0; width: 100%; }
+  body.printing-one .no-print { display: none !important; }
+}

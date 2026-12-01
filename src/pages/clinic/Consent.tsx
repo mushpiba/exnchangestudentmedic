@@ -14,7 +14,7 @@ import { LangGrid } from "../../clinic/LangPick";
 import { Steps } from "../../clinic/Steps";
 import { SignaturePad } from "../../clinic/SignaturePad";
 
-const PRESETS: { k: MessageKey; won: number }[] = [
+export const PRESETS: { k: MessageKey; won: number }[] = [
   { k: "fee.noInsurance", won: 0 },
   { k: "fee.certEn", won: 20000 },
   { k: "fee.cert", won: 20000 },

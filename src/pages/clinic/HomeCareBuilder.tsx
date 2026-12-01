@@ -9,7 +9,7 @@ import { deskIndex, encodeSheet } from "../../content/desk";
 import { appBase } from "../../clinic/profile";
 import { Steps } from "../../clinic/Steps";
 
-const LINES: { title: string; keys: MessageKey[] }[] = [
+export const LINES: { title: string; keys: MessageKey[] }[] = [
   {
     title: "약 먹는 법",
     keys: [
