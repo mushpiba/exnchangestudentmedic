@@ -1575,7 +1575,7 @@ input.fee-name { width: auto; }
 .send-bar h2 { margin: 0 0 10px; }
 .send-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .send-kinds button { min-width: 0; flex-direction: column; gap: 4px; padding: 10px 6px; font-size: 15px; }
-.send-kinds button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.send-kinds button[aria-expanded="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
 .send-flash { margin: 10px 0 0; color: var(--brand-ink); font-weight: 500; }
 .send-box { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
 .send-box h3 { margin: 8px 0 4px; font-size: 15px; color: var(--ink-2); }

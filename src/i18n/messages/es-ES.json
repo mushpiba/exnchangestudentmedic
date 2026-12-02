@@ -1378,7 +1378,7 @@
   "visit.registerLead": "Escriba su nombre y dé su consentimiento para entrar en la lista de recepción. Después, las preguntas que haya preparado la clínica llegarán a esta pantalla, y durante la consulta la clínica también le enviará preguntas e indicaciones.",
   "visit.register": "Aceptar y registrarse",
   "visit.skip": "Usar sin registrarse",
-  "visit.skipLead": "No se envía nada. Responda a las preguntas y luego enseñe la pantalla al personal con \"Mostrar\".",
+  "visit.skipLead": "Todavía no se ha registrado en recepción. Sus respuestas no se envían. Pulse «Mostrar» y enseñe la pantalla al personal de recepción para registrarse.",
   "visit.firstTitle": "Primero, responda a estas preguntas",
   "visit.reanswer": "Cambiar mis respuestas",
   "visit.medTitle": "Medicamentos que toma",

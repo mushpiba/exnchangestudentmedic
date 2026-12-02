@@ -209,7 +209,14 @@ export function SheetLines({
 }
 
 /** 직원에게 보여 주는 한국어 화면. */
-export function StaffView({ rows, answers, onBack }: { rows: Row[]; answers: Record<string, Answer>; onBack: () => void }) {
+export function StaffView({
+  rows, answers, onBack, needsCheckIn = false,
+}: {
+  rows: Row[];
+  answers: Record<string, Answer>;
+  onBack: () => void;
+  needsCheckIn?: boolean;
+}) {
   const { locale, rtl } = useI18n();
   return (
     <div className="sheetpage sheet-staff" lang="ko" dir="ltr">
@@ -222,6 +229,7 @@ export function StaffView({ rows, answers, onBack }: { rows: Row[]; answers: Rec
         </button>
       </header>
       <h1>환자의 답</h1>
+      {needsCheckIn && <p className="sheet-lead">아직 접수되지 않았습니다. 창구에서 접수해 주세요.</p>}
       {/* 직원이 전화 통역을 부를 때 어느 언어인지 바로 말할 수 있게. */}
       <p className="sheet-meta">
         환자 언어 · {koreanName(locale)} (
@@ -328,23 +336,23 @@ function RegisterPanel({ code, clinic }: { code: string; clinic: string }) {
   );
 }
 
-export function Sheet({ picked, own, clinic, lead }: { picked: number[]; own: OwnLine[]; clinic?: string; lead?: string }) {
+export function Sheet({ picked, own, clinic, needsCheckIn = false }: { picked: number[]; own: OwnLine[]; clinic?: string; needsCheckIn?: boolean }) {
   const { t, locale, rtl } = useI18n();
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [showEnglish, setShowEnglish] = useState(false);
   const [showStaff, setShowStaff] = useState(false);
   const mine = { lang: locale, dir: rtl ? "rtl" : "ltr" } as const;
-  const rows = useRows(picked, own);
+  const rows = useRows(needsCheckIn ? picked.filter((i) => DESK_LINES[i]?.k !== "staff.s.wait") : picked, own);
   const texts = useOwnTranslations(rows, showEnglish);
 
-  if (!rows.length)
+  if (!rows.length && !needsCheckIn)
     return (
       <div className="sheetpage" {...mine}>
         <p className="muted">{t("common.none")}</p>
       </div>
     );
 
-  if (showStaff) return <StaffView rows={rows} answers={answers} onBack={() => setShowStaff(false)} />;
+  if (showStaff) return <StaffView rows={rows} answers={answers} onBack={() => setShowStaff(false)} needsCheckIn={needsCheckIn} />;
 
   const asked = rows.filter((r) => r.kind === "ask");
 
@@ -356,12 +364,12 @@ export function Sheet({ picked, own, clinic, lead }: { picked: number[]; own: Ow
           {clinic}
         </p>
       )}
-      {lead && <p className="sheet-lead">{lead}</p>}
-      <SheetLines rows={rows} answers={answers} onAnswer={(id, a) => setAnswers((prev) => ({ ...prev, [id]: a }))} showEnglish={showEnglish} {...texts} />
+      {needsCheckIn && <p className="sheet-lead">{t("visit.skipLead")}</p>}
+      {rows.length > 0 && (
+        <SheetLines rows={rows} answers={answers} onAnswer={(id, a) => setAnswers((prev) => ({ ...prev, [id]: a }))} showEnglish={showEnglish} {...texts} />
+      )}
       <div className="sheet-foot">
-        <p>
-          {t("common.selected", { n: Object.keys(answers).length })} / {asked.length}
-        </p>
+        {asked.length > 0 && <p>{t("common.selected", { n: Object.keys(answers).length })} / {asked.length}</p>}
         <span className="sheet-foot-actions">
           <button type="button" className="primary" onClick={() => setShowStaff(true)}>
             {t("common.show")}
@@ -406,7 +414,7 @@ export function ClinicQr({ code }: { code: string }) {
       </div>
     );
   if (skip || !got.accepts)
-    return <Sheet picked={got.sheet.picked} own={got.sheet.own ?? []} clinic={got.name} lead={t("visit.skipLead")} />;
+    return <Sheet picked={got.sheet.picked} own={got.sheet.own ?? []} clinic={got.name} needsCheckIn />;
   return (
     <div className="sheetpage register" {...mine}>
       <SheetTop />

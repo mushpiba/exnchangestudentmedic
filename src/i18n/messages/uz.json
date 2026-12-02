@@ -1530,7 +1530,7 @@
   "visit.registerLead": "Ismingizni yozib, rozilik bersangiz, qabul ro‘yxatiga tushasiz. Keyin klinika tanlagan savollar shu ekranga keladi, qabul paytida ham klinika savol va ko‘rsatmalar yuboradi.",
   "visit.register": "Rozi bo‘lib ro‘yxatdan o‘tish",
   "visit.skip": "Ro‘yxatdan o‘tmasdan foydalanish",
-  "visit.skipLead": "Hech narsa yuborilmaydi. Savollarga javob bergach, “Ko‘rsatish” tugmasini bosib, ekranni xodimga ko‘rsating.",
+  "visit.skipLead": "Siz hali ro‘yxatdan o‘tmagansiz. Javoblaringiz yuborilmaydi. “Ko‘rsatish” tugmasini bosib, ro‘yxatdan o‘tish uchun ekranni qabul bo‘limidagi xodimga ko‘rsating.",
   "visit.firstTitle": "Avval shu savollarga javob bering",
   "visit.reanswer": "Javoblarni o‘zgartirish",
   "visit.medTitle": "Qabul qilayotgan dorilar",

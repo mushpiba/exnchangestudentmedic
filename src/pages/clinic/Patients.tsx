@@ -135,15 +135,15 @@ export function DayList({ server, day, heading = "h1" }: { server: Server; day: 
                       </span>
                     </span>
                   </a>
-                  <button type="button" className="patient-call" onClick={() => call(v)} aria-label={v.name + " 호출"}>
-                    {sent[v.id] ? <Check size={18} aria-hidden /> : <BellRing size={18} aria-hidden />} 호출
+                  <button type="button" className="patient-call" onClick={() => call(v)} aria-label={v.name + " 접수대 바로 호출"}>
+                    {sent[v.id] ? <Check size={18} aria-hidden /> : <BellRing size={18} aria-hidden />} 바로 호출
                   </button>
                 </li>
               );
             })}
           </ol>
           <p className="muted small">
-            호출을 누르면 환자 휴대폰에 그 사람 언어로 '접수대로 와 주세요'가 뜹니다. 환자가 화면을 열어 두었을 때 가장
+            '바로 호출'을 누르면 환자 휴대폰으로 접수대 호출을 즉시 보냅니다. 환자가 화면을 열어 두었을 때 가장
             확실합니다 — 안 보이면 이름이나 대기 번호로 불러 주세요.
           </p>
         </>
@@ -234,12 +234,12 @@ function CallSend({ send }: { send: SendFn }) {
   return (
     <div className="send-box">
       <button type="button" className="primary" onClick={() => send("call", { to: "desk" } satisfies CallBody)}>
-        <BellRing size={18} aria-hidden /> 접수대로 와 주세요
+        <BellRing size={18} aria-hidden /> 접수대 바로 호출
       </button>
       <div className="send-inline">
         <input type="text" value={room} maxLength={12} placeholder="진료실 이름·번호 (예: 2번)" onChange={(e) => setRoom(e.target.value)} aria-label="진료실" />
         <button type="button" disabled={!room.trim()} onClick={() => send("call", { to: "room", room: room.trim() } satisfies CallBody)}>
-          진료실로 들어오세요
+          진료실 바로 호출
         </button>
       </div>
       <p className="muted small">환자 휴대폰에 환자 언어로 크게 뜨고, 기기에 그 언어 음성이 있으면 읽어 줍니다.</p>
@@ -253,6 +253,7 @@ function LinePick({ kind, send }: { kind: "ask"; send: SendFn }) {
   const groups = DESK_GROUPS.map((g) => ({ ...g, keys: g.keys.filter((k) => DESK_LINES[deskIndex(k)].kind === kind && (!q || KO[k].includes(q))) })).filter((g) => g.keys.length);
   return (
     <div className="send-box">
+      <p className="muted small">목록의 질문을 누르면 이 환자에게 즉시 보냅니다.</p>
       <input type="search" className="search-input" placeholder="질문 찾기 (예: 알레르기)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="send-lines">
         {groups.map((g) => (
@@ -260,7 +261,7 @@ function LinePick({ kind, send }: { kind: "ask"; send: SendFn }) {
             <h3>{g.title}</h3>
             {g.keys.map((k) => (
               <button key={k} type="button" className="send-line" onClick={() => send(kind, { line: deskIndex(k) } satisfies LineBody)}>
-                <Send size={16} aria-hidden /> {KO[k]}
+                <Send size={16} aria-hidden /> 바로 보내기 · {KO[k]}
               </button>
             ))}
           </section>
@@ -269,7 +270,7 @@ function LinePick({ kind, send }: { kind: "ask"; send: SendFn }) {
       <div className="send-inline">
         <input type="text" value={own} maxLength={60} placeholder="목록에 없으면 직접 적기 (기계 번역)" onChange={(e) => setOwn(e.target.value)} aria-label="직접 적는 질문" />
         <button type="button" disabled={!own.trim()} onClick={() => send(kind, { ko: own.trim() } satisfies LineBody).then(() => setOwn(""))}>
-          보내기
+          직접 적은 질문 보내기
         </button>
       </div>
       <p className="muted small">목록 질문은 미리 번역한 문장이고, 직접 적은 질문은 환자 휴대폰에서 기계 번역됩니다. 의료 지시는 직접 적지 마세요.</p>
@@ -282,6 +283,7 @@ function VoiceSend({ send }: { send: SendFn }) {
   const keys = ROOMS.find((r) => r.id === room)?.keys ?? [];
   return (
     <div className="send-box">
+      <p className="muted small">안내 문구를 누르면 이 환자에게 즉시 보냅니다.</p>
       <div className="chips" role="tablist">
         {ROOMS.map((r) => (
           <button key={r.id} type="button" role="tab" className={"chip" + (r.id === room ? " on" : "")} aria-selected={r.id === room} onClick={() => setRoom(r.id)}>
@@ -292,11 +294,11 @@ function VoiceSend({ send }: { send: SendFn }) {
       <div className="send-lines">
         {keys.map((k) => (
           <button key={k} type="button" className="send-line" onClick={() => send("tell", { k } satisfies LineBody)}>
-            <Volume2 size={16} aria-hidden /> {KO[k]}
+            <Send size={16} aria-hidden /> 바로 보내기 · {KO[k]}
           </button>
         ))}
       </div>
-      <p className="muted small">누르면 바로 보냅니다. 환자 휴대폰에 크게 뜨고 '소리로 듣기'로 들을 수 있습니다.</p>
+      <p className="muted small">안내는 환자 휴대폰에 크게 뜨고 '소리로 듣기'로 들을 수 있습니다.</p>
     </div>
   );
 }
@@ -344,7 +346,7 @@ function FormSend({ send }: { send: SendFn }) {
           </button>
         </>
       )}
-      <p className="muted small">환자가 자기 언어로 채워 보내면 아래 기록에 한국어 답으로 나옵니다. 한 문장만 물을 때는 '질문'을 쓰세요.</p>
+      <p className="muted small">환자가 자기 언어로 채워 보내면 아래 기록에 한국어 답으로 나옵니다. 한 문장만 물을 때는 '질문 열기'를 누르세요.</p>
     </div>
   );
 }
@@ -635,8 +637,8 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
         <h2>환자 휴대폰으로 보내기</h2>
         <div className="send-kinds">
           {SENDERS.map((s) => (
-            <button key={s.kind} type="button" aria-pressed={open === s.kind} onClick={() => setOpen(open === s.kind ? null : s.kind)}>
-              <s.icon size={18} aria-hidden /> {s.title}
+            <button key={s.kind} type="button" aria-expanded={open === s.kind} onClick={() => setOpen(open === s.kind ? null : s.kind)}>
+              <s.icon size={18} aria-hidden /> {s.title} {open === s.kind ? "닫기" : "열기"}
             </button>
           ))}
         </div>
@@ -661,7 +663,7 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
       <section>
         <h2>기본 질문지의 답</h2>
         {!rows.length ? (
-          <p className="muted">기본 질문지가 없을 때 등록한 환자입니다. 필요한 것은 위에서 '질문'이나 '양식'으로 보내세요.</p>
+          <p className="muted">기본 질문지가 없을 때 등록한 환자입니다. 위의 '질문 열기'나 '양식 열기'에서 필요한 항목을 보내세요.</p>
         ) : v.answeredAt ? (
           <>
             <p className="muted small">{hhmm(v.answeredAt)}에 답했습니다.</p>

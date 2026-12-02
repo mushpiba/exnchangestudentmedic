@@ -1410,7 +1410,7 @@
   "visit.registerLead": "填写姓名并同意后，您会进入挂号名单。之后医院设定的问题会发到这个页面，就诊时医院也会发来问题和说明。",
   "visit.register": "同意并登记",
   "visit.skip": "不登记直接使用",
-  "visit.skipLead": "不会发送任何内容。回答问题后，请点“出示”，把页面给工作人员看。",
+  "visit.skipLead": "您还没有办理就诊登记。您的回答不会发送。请点“出示”，把屏幕给前台工作人员看并办理登记。",
   "visit.firstTitle": "请先回答这些问题",
   "visit.reanswer": "修改答案",
   "visit.medTitle": "正在服用的药",

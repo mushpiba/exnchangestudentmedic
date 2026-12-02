@@ -1377,7 +1377,7 @@
   "visit.registerLead": "Write your name and agree, and you go on the reception list. Then the clinic's questions come to this screen, and the clinic can send you questions and instructions during your visit.",
   "visit.register": "Agree and register",
   "visit.skip": "Use without registering",
-  "visit.skipLead": "Nothing is sent. Answer the questions, then show this screen to staff with \"Show\".",
+  "visit.skipLead": "You haven’t checked in yet. Your answers stay on this device. Tap “Show” and show the screen to reception to check in.",
   "visit.firstTitle": "Please answer these questions first",
   "visit.reanswer": "Change my answers",
   "visit.medTitle": "Medicines you are taking",

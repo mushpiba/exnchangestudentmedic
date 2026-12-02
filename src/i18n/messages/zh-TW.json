@@ -1410,7 +1410,7 @@
   "visit.registerLead": "填寫姓名並同意後，就會列入掛號名單。之後診所設定的問題會傳到這個畫面，看診時診所也會傳來提問和說明。",
   "visit.register": "同意並登記",
   "visit.skip": "不登記直接使用",
-  "visit.skipLead": "不會傳送任何內容。回答問題後，請按「出示」把畫面給工作人員看。",
+  "visit.skipLead": "您還沒有辦理就診登記。您的回答不會傳送。請按「出示」，把畫面給櫃檯人員看並辦理登記。",
   "visit.firstTitle": "請先回答這些問題",
   "visit.reanswer": "修改答案",
   "visit.medTitle": "正在服用的藥",

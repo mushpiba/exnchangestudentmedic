@@ -1378,7 +1378,7 @@
   "visit.registerLead": "Ghi tên và đồng ý, bạn sẽ có tên trong danh sách tiếp nhận. Sau đó, các câu hỏi phòng khám đã chọn sẽ đến màn hình này, và trong lúc khám phòng khám cũng sẽ gửi câu hỏi và hướng dẫn cho bạn.",
   "visit.register": "Đồng ý và đăng ký",
   "visit.skip": "Dùng mà không đăng ký",
-  "visit.skipLead": "Không gửi gì cả. Sau khi trả lời câu hỏi, hãy bấm \"Cho xem\" để cho nhân viên xem màn hình.",
+  "visit.skipLead": "Bạn chưa làm thủ tục tiếp nhận. Câu trả lời của bạn sẽ không được gửi đi. Hãy bấm “Cho xem” và đưa màn hình cho nhân viên quầy tiếp nhận để làm thủ tục.",
   "visit.firstTitle": "Vui lòng trả lời các câu hỏi này trước",
   "visit.reanswer": "Sửa câu trả lời",
   "visit.medTitle": "Thuốc đang dùng",

@@ -1378,7 +1378,7 @@
   "visit.registerLead": "Écrivez votre nom et acceptez : vous apparaîtrez sur la liste de l’accueil. Ensuite, les questions choisies par le cabinet arriveront sur cet écran, et pendant la consultation le cabinet pourra aussi vous envoyer des questions et des consignes.",
   "visit.register": "Accepter et s’enregistrer",
   "visit.skip": "Utiliser sans s’enregistrer",
-  "visit.skipLead": "Rien n’est envoyé. Répondez aux questions, puis montrez l’écran au personnel avec « Montrer ».",
+  "visit.skipLead": "Vous n’êtes pas encore enregistré à l’accueil. Vos réponses ne sont pas envoyées. Appuyez sur « Montrer » et présentez l’écran au personnel de l’accueil pour vous enregistrer.",
   "visit.firstTitle": "Répondez d’abord à ces questions",
   "visit.reanswer": "Modifier mes réponses",
   "visit.medTitle": "Médicaments que vous prenez",
