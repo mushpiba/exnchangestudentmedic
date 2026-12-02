@@ -8,7 +8,7 @@ import { Languages, LocateFixed, Navigation, Phone, Star } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { nativeName, type Locale } from "../i18n/locales";
 import data from "../content/osm-places.json";
-import { CHECKED_IS_SAMPLE, PLACE_LANGUAGE_CODES, SURVEYED, checkedAt, languagesAt } from "../content/place-languages";
+import { PLACE_LANGUAGE_CODES, checkedAt, languagesAt } from "../content/place-languages";
 import { SCHOOL } from "../content/school";
 import { askHere, askHereIfAllowed, useHere } from "../state/here";
 import { useSchoolInfo } from "../state/prefs";
@@ -114,6 +114,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [lang, setLang] = useState<Locale | "">("");
   const [selected, setSelected] = useState<Place | null>(null);
+  const selectedCheckedAt = selected ? checkedAt(selected.id) : undefined;
   const me = useMe();
   const favs = useMemo(() => new Set(me.row?.data.places.map((p) => p.id) ?? []), [me.row]);
 
@@ -229,20 +230,23 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
               </button>
             ))}
           </div>
-          {/* The second way to narrow the list: not what a place is, but whether it can talk to you. */}
-          <div className="map-cats map-langs" role="group" aria-label={t("places.speaks")}>
-            <span className="cats-label">
-              <Languages size={16} aria-hidden /> {t("places.speaks")}
-            </span>
-            <button type="button" aria-pressed={lang === ""} onClick={() => setLang("")}>
-              {t("places.kind.all")}
-            </button>
-            {PLACE_LANGUAGE_CODES.map((l) => (
-              <button key={l} type="button" lang={l} dir="auto" aria-pressed={lang === l} onClick={() => setLang(lang === l ? "" : l)}>
-                {nativeName(l)}
+          {PLACE_LANGUAGE_CODES.length > 0 ? (
+            <div className="map-cats map-langs" role="group" aria-label={t("places.speaks")}>
+              <span className="cats-label">
+                <Languages size={16} aria-hidden /> {t("places.speaks")}
+              </span>
+              <button type="button" aria-pressed={lang === ""} onClick={() => setLang("")}>
+                {t("places.kind.all")}
               </button>
-            ))}
-          </div>
+              {PLACE_LANGUAGE_CODES.map((l) => (
+                <button key={l} type="button" lang={l} dir="auto" aria-pressed={lang === l} onClick={() => setLang(lang === l ? "" : l)}>
+                  {nativeName(l)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="map-note">{t("places.languagesUnconfirmed")}</p>
+          )}
         </>
       )}
       <div className={preview ? "place-map preview" : "place-map"} ref={box} role="application" aria-label={t("places.mapTitle")} />
@@ -257,19 +261,15 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
               {t(filterKey(selected.kind))} · {far(km(here, selected))}
             </span>
             <Langs id={selected.id} all />
-            {checkedAt(selected.id) && (
+            {selectedCheckedAt && (
               <span className="place-checked">
                 <CrownMark /> {t("places.checked")}
-                {!CHECKED_IS_SAMPLE && " · " + t("places.checkedAt", { date: checkedAt(selected.id) })}
+                {" · " + t("places.checkedAt", { date: selectedCheckedAt })}
               </span>
             )}
           </div>
-          {checkedAt(selected.id) && (
-            <p className="muted">
-              {t("places.checkedNote")}
-              {CHECKED_IS_SAMPLE && " " + t("places.checkedSample")}
-            </p>
-          )}
+          {selectedCheckedAt && <p className="muted">{t("places.checkedNote")}</p>}
+          {languagesAt(selected.id).length === 0 && <p className="muted">{t("places.callToConfirm")}</p>}
           <div className="row">
             <button type="button" className="primary" onClick={() => openInNaverMap(selected)}>
               <Navigation size={18} aria-hidden /> {t("places.openNaver")}
@@ -310,14 +310,12 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
           </li>
         ))}
       </ul>}
-      {!preview && shown.length === 0 && <p className="muted">{t("places.langEmpty")}</p>}
+      {!preview && shown.length === 0 && <p className="muted">{t(lang ? "places.langEmpty" : "common.none")}</p>}
       {!preview && shown.slice(0, 15).some((p) => checkedAt(p.id)) && (
         <p className="map-note map-legend">
           <CrownMark /> {t("places.checkedNote")}
-          {CHECKED_IS_SAMPLE && " " + t("places.checkedSample")}
         </p>
       )}
-      {!preview && !SURVEYED && <p className="map-note">{t("places.langSample")}</p>}
       {!preview && <p className="map-note">{t("places.mapNote", { date: data.fetchedAt })}</p>}
     </div>
   );
