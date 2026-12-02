@@ -51,7 +51,8 @@ function loadNaver(clientId: string) {
     };
     const timeout = window.setTimeout(() => finish(undefined, "sdk-timeout"), 6000);
     script.onerror = () => finish(undefined, "sdk-load-error");
-    host.naruNaverMapReady = () => finish(host.naver?.maps);
+    // The SDK can call back before its script publishes window.naver.maps.
+    host.naruNaverMapReady = () => queueMicrotask(() => finish(host.naver?.maps));
     const params = new URLSearchParams({ ncpKeyId: clientId, callback: "naruNaverMapReady" });
     script.src = "https://oapi.map.naver.com/openapi/v3/maps.js?" + params;
     script.async = true;
