@@ -34,10 +34,12 @@ const COLOR: Record<Kind | "er", string> = {
   er: "#b42318",
 };
 
-/** The languages a place can serve a patient in, as small badges. Nothing is drawn when none are known. */
-function Langs({ id, all = false }: { id: string; all?: boolean }) {
+function Langs({ id, all = false, showUnknown = false }: { id: string; all?: boolean; showUnknown?: boolean }) {
+  const { t } = useI18n();
   const langs = languagesAt(id);
-  if (!langs.length) return null;
+  if (!langs.length) {
+    return showUnknown ? <span className="place-langs"><span className="lang-badge unknown">{t("places.languageUnknown")}</span></span> : null;
+  }
   const shown = all ? langs : langs.slice(0, 2);
   return (
     <span className="place-langs">
@@ -232,7 +234,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
       )}
       <div className={preview ? "place-map preview" : "place-map"} ref={box} role="application" aria-label={t("places.mapTitle")} data-map-provider={map?.provider} />
       {map?.provider === "naver" && (
-        <p className="map-note">
+        <p className="map-note map-source">
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · {data.fetchedAt}
         </p>
       )}
@@ -246,7 +248,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
               {selected.emergency ? t("places.kind.er") + " · " : ""}
               {t(filterKey(selected.kind))} · {far(km(here, selected))}
             </span>
-            <Langs id={selected.id} all />
+            <Langs id={selected.id} all showUnknown={selected.kind !== "school"} />
             {selectedCheckedAt && (
               <span className="place-checked">
                 <CrownMark /> {t("places.checked")}
@@ -256,7 +258,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
           </div>
           {selectedCheckedAt && <p className="muted">{t("places.checkedNote")}</p>}
           {languagesAt(selected.id).length === 0 && <p className="muted">{t("places.callToConfirm")}</p>}
-          <div className="row">
+          <div className="row place-actions">
             <button type="button" className="primary" onClick={() => openInNaverMap(selected)}>
               <Navigation size={18} aria-hidden /> {t("places.openNaver")}
             </button>
@@ -273,6 +275,12 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
         </article>
       )}
 
+      {!preview && (
+        <details className="map-verification">
+          <summary>{t("places.verificationTitle")}</summary>
+          <p>{t("places.verificationLegend")}</p>
+        </details>
+      )}
       {!preview && <ul className="rows place-list">
         {shown.slice(0, 15).map((p) => (
           <li key={p.id}>
@@ -293,17 +301,12 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
                 </span>
               </span>
               {favs.has(p.id) && <Star size={18} className="fav-on fav-mark" aria-hidden />}
-              <Langs id={p.id} />
+              <Langs id={p.id} showUnknown={p.kind !== "school"} />
             </button>
           </li>
         ))}
       </ul>}
       {!preview && shown.length === 0 && <p className="muted">{t(lang ? "places.langEmpty" : "common.none")}</p>}
-      {!preview && shown.slice(0, 15).some((p) => checkedAt(p.id)) && (
-        <p className="map-note map-legend">
-          <CrownMark /> {t("places.checkedNote")}
-        </p>
-      )}
       {!preview && map?.provider === "osm" && <p className="map-note">{t("places.mapNote", { date: data.fetchedAt })}</p>}
     </div>
   );

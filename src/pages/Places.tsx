@@ -34,7 +34,7 @@ function FacilityRow({ f }: { f: Facility }) {
       ) : (
         <span className="status unknown">{t("places.statusUnknown")}</span>
       )}
-      <div className="row">
+      <div className="row place-actions">
         <a className="button" href={"tel:" + f.phone}>
           <Phone size={16} aria-hidden /> {f.phone}
         </a>
@@ -68,7 +68,7 @@ export function Places() {
       </Section>
 
       <Section title={t("places.deptPick")}>
-        <div className="choices">
+        <div className="choices place-depts">
           {QUICK_DEPTS.map((d) => (
             <Chip key={d} on={dept === d} onClick={() => setDept(d)}>
               {t(deptKey(d))}
@@ -79,16 +79,19 @@ export function Places() {
             takes no coordinates, so the school's name goes in the words; the web map is framed on campus.
             With no school there is no name to put in the words, and Naver's own app searches around the
             phone by itself -- which is where we wanted to look anyway. */}
-        <button
-          type="button"
-          className="button primary wide"
-          onClick={() => openNaverSearch(school ? tk(school.name) + " " + tk(deptKey(dept)) : tk(deptKey(dept)), at)}
-        >
-          <MapPin size={18} aria-hidden /> {t("places.mapSearch", { dept: deptName })} · {t("places.openNaver")}
-        </button>
-        <Out className="button wide" href={googleMapsSearchUrl(googleQuery)}>
-          <MapPin size={18} aria-hidden /> {t("places.openGoogle")} · {deptName}
-        </Out>
+        <p className="place-search-note">{t("places.mapSearch", { dept: deptName })}</p>
+        <div className="place-provider-actions">
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => openNaverSearch(school ? tk(school.name) + " " + tk(deptKey(dept)) : tk(deptKey(dept)), at)}
+          >
+            <MapPin size={18} aria-hidden /> {t("places.openNaver")}
+          </button>
+          <Out className="button" href={googleMapsSearchUrl(googleQuery)}>
+            <MapPin size={18} aria-hidden /> {t("places.openGoogle")}
+          </Out>
+        </div>
         <details className="hint">
           <summary>{t("places.which")}</summary>
           <p>{t("places.whichBody")}</p>

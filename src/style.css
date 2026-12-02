@@ -753,7 +753,7 @@ dialog.phrase[open] { animation: fade 0.2s var(--ease); }
 .recognized summary, .hint summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
 
 /* ---------- Places & info ---------- */
-/* In-app map (temporary: OpenStreetMap) */
+/* In-app map and provider links */
 .map-cats { display: flex; gap: 8px; overflow-x: auto; margin: 0 calc(-1 * var(--gutter)) 12px; padding: 0 var(--gutter) 4px; scrollbar-width: none; }
 .map-cats::-webkit-scrollbar { display: none; }
 .map-cats button { flex: none; white-space: nowrap; gap: 8px; padding: 8px 14px; border-radius: 8px; }
@@ -770,19 +770,32 @@ dialog.phrase[open] { animation: fade 0.2s var(--ease); }
 .crown-mark { width: 14px; height: 11px; flex: none; overflow: visible; }
 .dot-crown path, .crown-mark path { fill: var(--crown); stroke: var(--surface); stroke-width: 1.4px; stroke-linejoin: round; paint-order: stroke; }
 .place-checked { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--crown-ink); }
-.map-legend { display: flex; gap: 8px; align-items: baseline; }
-.map-legend .crown-mark { align-self: center; }
 .place-map { height: 320px; border-radius: 16px; overflow: hidden; border: 1px solid var(--hair-2); background: var(--raised); z-index: 0; }
 .place-map .leaflet-control-attribution { font-size: 11px; }
 .place-card { display: grid; gap: 12px; margin-top: 12px; padding: 16px; border: 1px solid var(--hair-2); border-radius: 16px; background: var(--surface); }
-.place-card-head { display: grid; gap: 2px; }
+.place-card-head { display: grid; gap: 4px; line-height: 1.5; }
 .place-card-head strong { font-size: 20px; line-height: 28px; font-weight: 500; }
 .place-card-head span { color: var(--ink-2); }
-.place-card .muted { margin: 0; }
+.place-card .muted { margin: 0; line-height: 1.55; }
 .place-list { margin-top: 12px; }
 .place-list .item { width: 100%; justify-content: flex-start; border: 0; border-radius: 0; background: transparent; text-align: start; font-weight: 400; min-height: 64px; }
 .place-list .item[aria-pressed="true"] { background: var(--hover); }
-.map-note { margin: 12px 0 0; color: var(--ink-3); }
+.place-list .item-text { gap: 4px; line-height: 1.45; }
+.place-list .item-title { word-break: keep-all; overflow-wrap: anywhere; }
+.map-note { margin: 12px 0; color: var(--ink-2); line-height: 1.55; }
+.map-source { font-size: 13px; margin: 6px 0 12px; }
+.map-verification { margin-top: 12px; padding: 8px 12px; border: 1px solid var(--hair-2); border-radius: 8px; line-height: 1.55; }
+.map-verification summary { cursor: pointer; padding-block: 4px; font-weight: 500; }
+.map-verification p { margin: 6px 0 4px; color: var(--ink-2); }
+.place-depts .chip { padding-inline: 10px; text-align: start; word-break: keep-all; overflow-wrap: anywhere; }
+.place-search-note { margin: 0 0 8px; line-height: 1.5; }
+.place-provider-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 8px; }
+.place-provider-actions .button, .place-actions .button { line-height: 1.45; }
+.place-provider-actions svg, .place-actions svg, .places .tile svg { flex: none; }
+.places > .link-tiles + .button { margin-top: 12px; }
+@media (max-width: 420px) {
+  .places .link-tiles { grid-template-columns: 1fr; }
+}
 
 /* What a visit may cost. The number the student came for is the big one; the two figures behind it sit
    under it in small type, because "insurance pays the rest" is the part nobody believes until they see it. */
@@ -810,8 +823,7 @@ dialog.phrase[open] { animation: fade 0.2s var(--ease); }
 .column-list .guide-figure-tag b { display: inline-block; margin-inline-end: 6px; padding: 1px 10px; border-radius: 8px; background: var(--brand-soft); color: var(--brand-ink); font-weight: 500; }
 .column-list .guide-figure-tag em { margin-inline-start: 3px; font-style: normal; font-weight: 500; }
 
-/* Which languages a place can serve you in. A quiet badge, not a claim: it has to sit next to the name
-   without outshouting it, and the list below says in words that these are still only examples. */
+/* Keep confirmed languages and the unknown state next to the institution name. */
 .map-langs { align-items: center; }
 .cats-label { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--ink-2); font-size: 15px; }
 /* A column, not a row: stacked, the badges are only as wide as the longest language, so the name and
@@ -822,8 +834,9 @@ dialog.phrase[open] { animation: fade 0.2s var(--ease); }
   background: var(--raised); color: var(--ink-2); font-size: 13px; line-height: 20px; white-space: nowrap;
 }
 .lang-badge.more { border-style: dashed; }
+.lang-badge.unknown { background: transparent; white-space: normal; overflow-wrap: anywhere; text-align: end; }
 .place-card .place-langs { flex-flow: row wrap; align-items: flex-start; max-width: none; margin-top: 4px; }
-.facility { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+.facility { display: grid; gap: 6px; padding: 16px 0; line-height: 1.55; border-bottom: 1px solid var(--hair); }
 .facility .row { margin-top: 6px; }
 .status.unknown { color: var(--warn-ink); font-weight: 500; }
 .langs-by-role { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 4px 0; }
