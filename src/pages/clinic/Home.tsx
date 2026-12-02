@@ -11,6 +11,7 @@ import { useAccount } from "../../clinic/account";
 import { useClinic } from "../../clinic/profile";
 import { seoulDay } from "../../clinic/server";
 import { DayList } from "./Patients";
+import { closedOn, koDay } from "./Closed";
 
 const UNLISTED = [
   { to: "call", icon: BellRing, title: "번호로 부르기" },
@@ -37,6 +38,12 @@ export function ClinicHome() {
           </a>
         </nav>
       </div>
+
+      {closedOn(c) && (
+        <p className="account-note">
+          {koDay(c.closedUntil)}까지 휴진으로 표시 중입니다. 환자 지도에 '휴진'이 보입니다. <a href={href("clinic", "closed")}>바꾸기</a>
+        </p>
+      )}
 
       {!row.sheet && (
         <p className="account-note">

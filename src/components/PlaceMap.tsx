@@ -1,7 +1,7 @@
 // In-app map of clinics, hospitals and pharmacies near campus.
 // Facility pins come from the HIRA snapshot and earlier OpenStreetMap records.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Languages, LocateFixed, Navigation, Phone, Star } from "lucide-react";
+import { CalendarOff, Languages, LocateFixed, Navigation, Phone, Star } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { nativeName, type Locale } from "../i18n/locales";
 import data from "../content/osm-places.json";
@@ -15,6 +15,7 @@ import { googleMapsSearchUrl } from "../lib/google-maps";
 import { createMapCanvas } from "../lib/map-canvas";
 import { href } from "../app/router";
 import { toggleFav, useMe } from "../patient/account";
+import { getServer, seoulDay } from "../clinic/server";
 
 type Kind = "hospital" | "clinic" | "pharmacy" | "dentist" | "kmed" | "public" | "school";
 type Place = { id: string; name: string; nameEn?: string; alias?: string; address?: string; category?: string; kind: Kind; lat: number; lng: number; emergency?: boolean; phone?: string };
@@ -106,7 +107,7 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
 
 /** `preview`: the home screen's map. It stays still so a swipe scrolls the page, and shows dots only (no filters or list). */
 export default function PlaceMap({ preview = false }: { preview?: boolean }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const school = useSchoolInfo();
   // A student who picked a school is placed at its campus. Everyone else stands where they stand, and
   // until they let the phone say where that is, at the area this list was collected around.
@@ -129,6 +130,27 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
   const selectedCheckedAt = selected ? checkedAt(selected.id) : undefined;
   const me = useMe();
   const favs = useMemo(() => new Set(me.row?.data.places.map((p) => p.id) ?? []), [me.row]);
+  // 의원이 NARU에 알린 임시 휴진(2026-12-02, clinic_v3.sql). 오늘 휴진인 자리만 온다. 못 가져오면 아무것도 표시하지 않는다.
+  const [closed, setClosed] = useState<Map<string, string>>(() => new Map());
+  useEffect(() => {
+    if (preview) return;
+    let alive = true;
+    getServer()
+      .then((s) => s.closures())
+      .then((list) => alive && setClosed(new Map(list.map((c) => [c.place, c.until]))))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [preview]);
+  const closedLabel = (id: string) => {
+    const until = closed.get(id);
+    if (!until) return "";
+    if (until === seoulDay()) return t("places.closedToday");
+    // 월 이름은 브라우저에 따라 우즈베크어·카자흐어 등에서 'M12'로 나와서 숫자 날짜를 쓴다.
+    return t("places.closedUntil", { date: new Date(until + "T00:00:00").toLocaleDateString(locale) });
+  };
+
   const places = useMemo<Place[]>(() => {
     const campus: Place[] = school
       ? [{ id: "school", name: t(school.name), nameEn: t("school.health"), kind: "school", ...school.location, phone: school.contacts[0].phone }]
@@ -268,6 +290,11 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
               {selected.emergency ? t("places.kind.er") + " · " : ""}
               {t(filterKey(selected.kind))} · {far(km(here, selected))}
             </span>
+            {closedLabel(selected.id) && (
+              <span className="place-closed">
+                <CalendarOff size={16} aria-hidden /> {closedLabel(selected.id)}
+              </span>
+            )}
             <Langs id={selected.id} all showUnknown={selected.kind !== "school"} />
             {!selectedCheckedAt && exampleLanguages[selected.id] && <span className="place-checked"><CrownMark /> {t("places.crownExample")}</span>}
             {selectedCheckedAt && (
@@ -277,6 +304,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
               </span>
             )}
           </div>
+          {closedLabel(selected.id) && <p className="muted">{t("places.closedNote")}</p>}
           {selectedCheckedAt && <p className="muted">{t("places.checkedNote")}</p>}
           {selected.kind !== "school" && !hiraIds.has(selected.id) && <p className="muted">{t("places.osmOnly")}</p>}
           {languagesAt(selected.id).length === 0 && <p className="muted">{t("places.callToConfirm")}</p>}
@@ -324,6 +352,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
                   {t(filterKey(p.kind))} · {far(p.distance)}
                 </span>
                 {!hiraIds.has(p.id) && p.kind !== "school" && <span className="item-sub">{t("places.osmOnly")}</span>}
+                {closedLabel(p.id) && <span className="place-closed">{closedLabel(p.id)}</span>}
               </span>
               {favs.has(p.id) && <Star size={18} className="fav-on fav-mark" aria-hidden />}
               <Langs id={p.id} showUnknown={p.kind !== "school"} />

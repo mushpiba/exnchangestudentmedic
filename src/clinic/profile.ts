@@ -28,6 +28,9 @@ export type ClinicProfile = {
   ready: string[];
   /** 이 사본이 어느 의원 계정 것인지(QR 코드). 다른 의원이 쓰던 기기에서 로그인하면 계정 것으로 바꾼다. */
   owner: string;
+  /** 임시 휴진 기간(YYYY-MM-DD, 한국 날짜). 비어 있으면 휴진 아님. 계정에 올라가 환자 지도에 보인다(clinic_v3.sql). */
+  closedFrom: string;
+  closedUntil: string;
 };
 
 export const DEPTS = [
@@ -66,6 +69,8 @@ export const EMPTY_CLINIC: ClinicProfile = {
   trained: [],
   ready: [],
   owner: "",
+  closedFrom: "",
+  closedUntil: "",
 };
 
 let cache: ClinicProfile | null = null;

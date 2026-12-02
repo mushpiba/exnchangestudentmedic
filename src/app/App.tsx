@@ -29,11 +29,13 @@ import { ClinicCall } from "../pages/clinic/Call";
 import { ClinicVoice } from "../pages/clinic/Voice";
 import { ClinicReport } from "../pages/clinic/Report";
 import { ClinicListing } from "../pages/clinic/Listing";
+import { ClinicClosed } from "../pages/clinic/Closed";
 import { ClinicQr, Sheet } from "../pages/Sheet";
 import { HomeCare } from "../pages/HomeCare";
 import { Visit } from "../pages/Visit";
 import { Privacy } from "../pages/Privacy";
 import { Me } from "../pages/Me";
+import { Bring } from "../pages/Bring";
 import { TEST_CLINIC } from "../lib/testMode";
 import { endClinicTest, restartClinicTest } from "../clinic/testSeed";
 import { AgreePage, ClinicSettings, SignInPage } from "../pages/clinic/Account";
@@ -60,6 +62,7 @@ const CLINIC_PAGES: Record<string, ComponentType> = {
   voice: ClinicVoice,
   report: ClinicReport,
   listing: ClinicListing,
+  closed: ClinicClosed,
 };
 import { NaruMark } from "../components/art";
 import { useAudience, useSchool } from "../state/prefs";
@@ -142,6 +145,7 @@ function Page({ route, hasSchool }: { route: string[]; hasSchool: boolean }) {
     case "info":
       if (rest[0] === "guide" && rest[1]) return <GuideColumn id={rest[1]} />;
       if (rest[0] === "compare") return <GuideCompare />;
+      if (rest[0] === "bring") return <Bring />;
       return <Info id={rest[0]} />;
     case "community":
       return <Community route={rest} hasSchool={hasSchool} />;

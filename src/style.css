@@ -82,6 +82,11 @@ body { margin: 0; overflow-x: hidden; }
 :lang(ar), :lang(ur) { font-family: var(--f-ar); word-break: normal; line-height: 1.65; }
 :lang(zh), :lang(ja) { font-family: var(--f-cjk); }
 :lang(ne), :lang(mn) { font-family: var(--f-latin); }
+/* 우즈베크어는 화면 전체에서 낱말이 길다(2026-12-02 대표자: 우즈베크어는 글자를 줄여 가독성을 지킨다). 글자 크기를 하나하나
+   바꾸지 않고 글자 모양만 약 7% 작게 그린다(Noto Sans의 x높이 0.536 → 0.5). 줄 높이와 48px 터치 영역은 그대로다.
+   우즈베크어 화면 안의 한국어 줄이나 다른 언어 이름은 줄이지 않는다. */
+:lang(uz) { font-size-adjust: 0.5; }
+:not(:lang(uz)) { font-size-adjust: none; }
 h1, h2, h3 { margin: 0 0 0.5em; overflow-wrap: anywhere; text-wrap: balance; }
 h1 { font-size: 28px; line-height: 36px; font-weight: 500; }
 h2 { font-size: 18px; line-height: 26px; font-weight: 500; }
@@ -1691,3 +1696,17 @@ main .test-bar { margin: 12px 0 0; padding: 8px 12px; border: 1px dashed var(--c
 .fav-on { fill: currentColor; color: var(--brand); }
 .fav-mark { flex: none; }
 .fav-hint { flex-basis: 100%; margin: 0; }
+
+/* 병원 가기 전에 챙길 것(2026-12-02) */
+.bring-list { display: grid; gap: 8px; margin: 8px 0 12px; padding: 0; list-style: none; }
+.bring-list li { display: grid; gap: 6px; }
+.bring-item { width: 100%; }
+.bring-text { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.bring-text small { color: var(--ink-2); font-weight: 400; line-height: 1.45; }
+.bring-link { justify-self: start; }
+
+/* 임시 휴진(2026-12-02). 빨강은 응급에만 쓰므로 경고색(노랑)으로 */
+.place-closed {
+  display: inline-flex; align-items: center; gap: 4px; justify-self: start; width: fit-content;
+  padding: 2px 8px; border-radius: 6px; background: var(--warn-soft); color: var(--warn-ink); font-size: 14px; font-weight: 500;
+}

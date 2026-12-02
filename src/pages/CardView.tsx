@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookmarkCheck, BookmarkPlus, BookOpen, ClipboardList, Info, MapPin, Maximize2, Pencil, Trash2 } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, BookOpen, ClipboardCheck, ClipboardList, Info, MapPin, Maximize2, Pencil, Trash2 } from "lucide-react";
 import { useI18n } from "../i18n";
 import { koreanName, nativeName } from "../i18n/locales";
 import { go, href } from "../app/router";
@@ -161,9 +161,14 @@ export function CardView() {
             </li>
           ))}
         </ul>
-        <a className="button" href={href("places")}>
-          <MapPin size={18} aria-hidden /> {t("card.findPlace")}
-        </a>
+        <div className="row">
+          <a className="button" href={href("places")}>
+            <MapPin size={18} aria-hidden /> {t("card.findPlace")}
+          </a>
+          <a className="button" href={href("info", "bring")}>
+            <ClipboardCheck size={18} aria-hidden /> {t("bring.title")}
+          </a>
+        </div>
       </section>
 
       <CostEstimate emergency={lines.some((l) => l.danger)} />

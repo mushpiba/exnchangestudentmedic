@@ -1,5 +1,7 @@
-// The symptom card lives only in this tab's memory: nothing is stored or sent.
-import { createContext, useContext, useMemo, useReducer, type ReactNode } from "react";
+// The symptom card is never sent anywhere. The last one stays on this device for 7 days so a refresh or a
+// closed tab does not lose it (decision 10, 2026-12-02: health information does not leave the device);
+// "Clear" deletes it at once. A signed-in student can also save cards to their own account (src/patient).
+import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
 import type { MessageKey } from "../i18n";
 import { ingredientKey } from "../content/medicines";
 import { sideKey, symptomKey, vasKey } from "../content/symptoms";
@@ -198,8 +200,34 @@ type CardState = {
 
 const Ctx = createContext<CardState | null>(null);
 
+const LAST = "naru-last-card";
+/** How long the last card stays on the device after it was last changed. */
+const KEEP_MS = 7 * 86400000;
+
+function readLast(): Card {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAST) ?? "null");
+    if (saved && typeof saved.at === "number" && Date.now() - saved.at < KEEP_MS && saved.card && typeof saved.card === "object")
+      return { ...emptyCard(), ...saved.card, flow: { ...emptyFlow(), ...saved.card.flow } };
+    localStorage.removeItem(LAST);
+  } catch {
+    /* private mode or a broken entry: start empty */
+  }
+  return emptyCard();
+}
+
+function writeLast(card: Card, empty: boolean) {
+  try {
+    if (empty) localStorage.removeItem(LAST);
+    else localStorage.setItem(LAST, JSON.stringify({ at: Date.now(), card }));
+  } catch {
+    /* private mode: the card lives in this tab only */
+  }
+}
+
 export function CardProvider({ children }: { children: ReactNode }) {
-  const [card, dispatch] = useReducer(reducer, undefined, emptyCard);
+  const [card, dispatch] = useReducer(reducer, undefined, readLast);
+  useEffect(() => writeLast(card, cardLines(card).length === 0 && !card.flow.main && !card.flow.mainText), [card]);
   const value = useMemo<CardState>(
     () => ({
       card,

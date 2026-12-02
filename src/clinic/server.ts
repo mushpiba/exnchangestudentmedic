@@ -69,7 +69,12 @@ export type ClinicRow = {
   /** 마지막으로 NARU에 보낸 지도 등록 대행 신청. */
   listingAt?: string | null;
   listingStatus?: string | null;
+  /** NARU가 연결한 지도 자리(hira-places.json·osm-places.json의 장소 id). 임시 휴진이 지도의 이 자리에 보인다(clinic_v3.sql). */
+  mapPlace?: string | null;
 };
+
+/** 오늘 휴진인 의원의 지도 자리와 휴진이 끝나는 날(YYYY-MM-DD). */
+export type Closure = { place: string; until: string };
 
 export type Inbox = {
   clinic: { name: string; nameEn: string };
@@ -107,6 +112,8 @@ export interface Server {
   meds(visit: string): Promise<Meds>;
   /** 구글·네이버 다국어 등록 대행을 NARU에 맡긴다. 보낸 시각을 돌려준다. */
   sendListing(body: Record<string, unknown>): Promise<string>;
+  /** 오늘 휴진인 의원들(계정 없이). 환자 지도가 쓴다. */
+  closures(): Promise<Closure[]>;
   // 환자 쪽(계정 없음)
   clinicSheet(code: string): Promise<{ name: string; nameEn: string; sheet: ServerSheet; accepts: boolean } | null>;
   submit(p: { code: string; locale: string; name: string; answers: Record<string, Answer>; consent: { version: string; personal: true; sensitive: true } }): Promise<{ id: string; token: string }>;
@@ -174,6 +181,7 @@ async function createLive(): Promise<Server> {
     remove: (visit) => call("delete_visit", { p_visit: visit }),
     meds: (visit) => call<Meds>("clinic_meds", { p_visit: visit }),
     sendListing: (body) => call<string>("send_listing", { p_body: body }),
+    closures: () => call<Closure[]>("map_closures"),
     clinicSheet: (code) => call("clinic_sheet", { p_code: code }),
     async submit(p) {
       const rows = await call<{ visit_id: string; visit_token: string }[]>("submit_visit", {
@@ -265,6 +273,8 @@ export function createPreview(store = STORE): Server {
       const s = load();
       if (!s.clinic && !p.agree) return fail("agreement required");
       s.clinic = {
+        // 실서버의 save_clinic처럼 저장하지 않는 칸(지도 등록 신청, 지도 자리)은 그대로 둔다.
+        ...s.clinic,
         code: s.clinic?.code ?? (test ? "test0000" : "preview0"),
         name: p.name,
         nameEn: p.nameEn,
@@ -334,6 +344,14 @@ export function createPreview(store = STORE): Server {
       if (s.clinic) Object.assign(s.clinic, { listingAt: at, listingStatus: "new" });
       keep(s);
       return at;
+    },
+    async closures() {
+      const c = load().clinic;
+      const p = (c?.profile ?? {}) as { closedFrom?: string; closedUntil?: string };
+      const d = seoulDay();
+      return c?.mapPlace && c.agreedAt && p.closedFrom && p.closedUntil && p.closedFrom <= d && p.closedUntil >= d
+        ? [{ place: c.mapPlace, until: p.closedUntil }]
+        : [];
     },
     async clinicSheet(code) {
       const c = load().clinic;

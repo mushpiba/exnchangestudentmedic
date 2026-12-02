@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, BookOpen, ChevronDown, ChevronRight, ClipboardList, MessageCircleMore, Siren } from "lucide-react";
+import { AlertTriangle, BookOpen, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, MessageCircleMore, Siren } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { href } from "../app/router";
 import { CONDITIONS, FLAGS, careKey, flagKey, otcKey, summaryKey } from "../content/conditions";
@@ -26,9 +26,16 @@ function FirstVisit() {
             <div>
               <strong>{t(("campus.step." + s) as MessageKey)}</strong>
               <p>{t(("campus.step." + s + ".body") as MessageKey)}</p>
-              <button type="button" className="say" onClick={() => setSay(("campus.step." + s + ".say") as MessageKey)}>
-                <MessageCircleMore size={16} aria-hidden /> {t("campus.sayThis")}
-              </button>
+              <div className="row">
+                <button type="button" className="say" onClick={() => setSay(("campus.step." + s + ".say") as MessageKey)}>
+                  <MessageCircleMore size={16} aria-hidden /> {t("campus.sayThis")}
+                </button>
+                {s === "bring" && (
+                  <a className="button" href={href("info", "bring")}>
+                    <ClipboardCheck size={16} aria-hidden /> {t("bring.title")}
+                  </a>
+                )}
+              </div>
             </div>
           </li>
         ))}

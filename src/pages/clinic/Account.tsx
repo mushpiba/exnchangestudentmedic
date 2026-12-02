@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from "react";
 import {
   BookOpen,
+  CalendarOff,
   ChartColumn,
   Check,
   ClipboardCheck,
@@ -21,6 +22,7 @@ import { createClinic, useAccount } from "../../clinic/account";
 import { appBase, readReadyDone, useClinic } from "../../clinic/profile";
 import { KEEP_DAYS } from "../../clinic/server";
 import { endClinicTest, startClinicTest } from "../../clinic/testSeed";
+import { closedOn, koDay } from "./Closed";
 import { Steps, type Step } from "../../clinic/Steps";
 import { nativeName } from "../../i18n/locales";
 import { READY_COUNT } from "../../content/ready";
@@ -294,6 +296,12 @@ export function ClinicSettings() {
             { to: ["clinic", "start"], icon: <Settings />, title: "의원 정보 고치기", note: "이름, 진료과, 직원이 말하는 언어, 전화 통역. 고치면 계정에도 저장됩니다." },
             { to: ["clinic", "sheet"], icon: <QrCode />, title: "QR과 기본 질문지", note: "QR을 찍고 등록한 환자에게 맨 먼저 가는 질문. 고쳐도 QR은 그대로입니다." },
             { to: ["clinic", "kit"], icon: <Signpost />, title: "원내 표식 키트", note: "접수대 QR 안내문, 응대 수준 표식, 방향 표지, 전화 통역 카드를 인쇄합니다." },
+            {
+              to: ["clinic", "closed"],
+              icon: <CalendarOff />,
+              title: "임시 휴진",
+              note: closedOn(c) ? `${koDay(c.closedUntil)}까지 휴진으로 표시 중입니다.` : "휴진하는 날을 켜면 환자 지도의 우리 의원 자리에 '휴진'이 보입니다.",
+            },
           ]}
         />
       </section>

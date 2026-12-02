@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import {
-  Ambulance, ArrowRight, BookOpen, Camera, ChevronRight, ClipboardList, Globe, GraduationCap, Heart, MapPin, MessageCircle,
+  Ambulance, ArrowRight, BookOpen, Camera, ChevronRight, ClipboardCheck, ClipboardList, Globe, GraduationCap, Heart, MapPin, MessageCircle,
   Moon, Phone, Route, Search, ShieldCheck, Siren, UsersRound,
 } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
@@ -20,6 +20,7 @@ type Shortcut = { label: MessageKey; Icon: typeof MapPin; to: string; external?:
 
 const SHORTCUTS: Shortcut[] = [
   { label: "home.gridFirst", Icon: Route, to: href("info", "first-visit") },
+  { label: "bring.short", Icon: ClipboardCheck, to: href("info", "bring") },
   { label: "nav.guide", Icon: BookOpen, to: href("info") },
   { label: "home.gridNight", Icon: Moon, to: LINKS.nightPharmacy, external: true },
   { label: "home.gridEr", Icon: Ambulance, to: LINKS.emergency, external: true },

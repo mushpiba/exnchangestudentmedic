@@ -40,6 +40,8 @@ function write(ready: boolean) {
       sheet,
       agreedAt: ago(7 * 24 * 60),
       updatedAt: ago(60),
+      // 임시 휴진을 시험하려고 지도에 있는 실제 의원 자리 하나를 빌려 쓴다(이 브라우저 안에서만 보인다).
+      mapPlace: "n368756853",
     };
     store.visits = [
       {
