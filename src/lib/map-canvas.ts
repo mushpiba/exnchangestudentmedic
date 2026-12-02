@@ -39,18 +39,18 @@ function loadNaver(clientId: string) {
   const host = window as MapWindow;
   return sdk ??= new Promise<NaverMaps>((resolve, reject) => {
     const script = document.createElement("script");
-    const finish = (maps?: NaverMaps) => {
+    const finish = (maps?: NaverMaps, reason = "sdk-unavailable") => {
       clearTimeout(timeout);
       delete host.naruNaverMapReady;
       if (maps) {
         resolve(maps);
       } else {
         script.remove();
-        reject(new Error("NAVER Maps SDK unavailable"));
+        reject(new Error(reason));
       }
     };
-    const timeout = window.setTimeout(() => finish(), 6000);
-    script.onerror = () => finish();
+    const timeout = window.setTimeout(() => finish(undefined, "sdk-timeout"), 6000);
+    script.onerror = () => finish(undefined, "sdk-load-error");
     host.naruNaverMapReady = () => finish(host.naver?.maps);
     const params = new URLSearchParams({ ncpKeyId: clientId, callback: "naruNaverMapReady" });
     script.src = "https://oapi.map.naver.com/openapi/v3/maps.js?" + params;
@@ -85,7 +85,7 @@ async function naverCanvas(container: HTMLElement, center: Point, preview: boole
   if (!await waitForNaverTiles(maps, map, signal)) {
     map.destroy();
     if (signal.aborted) return null;
-    throw new Error("NAVER Maps tiles unavailable");
+    throw new Error("tiles-timeout");
   }
   let markers: { marker: NaverMarker; listener?: NaverEvent }[] = [];
   const clear = () => {
@@ -165,8 +165,13 @@ export async function createMapCanvas(container: HTMLElement, center: Point, pre
       const canvas = await naverCanvas(container, center, preview, clientId, signal);
       if (!signal.aborted) return canvas;
       canvas?.destroy();
-    } catch {
-      if (!signal.aborted) container.replaceChildren();
+    } catch (error) {
+      if (!signal.aborted) {
+        const reason = error instanceof Error ? error.message : "";
+        const knownReasons = ["sdk-timeout", "sdk-load-error", "sdk-unavailable", "tiles-timeout"];
+        container.dataset.naverFallback = knownReasons.includes(reason) ? reason : "map-initialization";
+        container.replaceChildren();
+      }
     }
   }
   return signal.aborted ? null : osmCanvas(container, center, preview);
