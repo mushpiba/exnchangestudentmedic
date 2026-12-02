@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, ClipboardList, Info, MapPin, Maximize2, Pencil, Trash2 } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, BookOpen, ClipboardList, Info, MapPin, Maximize2, Pencil, Trash2 } from "lucide-react";
 import { useI18n } from "../i18n";
 import { koreanName, nativeName } from "../i18n/locales";
 import { go, href } from "../app/router";
@@ -9,6 +9,59 @@ import { Bilingual, Notice } from "../components/ui";
 import { CostEstimate } from "../components/CostEstimate";
 import { departmentsFor, deptKey } from "../content/symptoms";
 import { CONDITIONS, conditionsFor } from "../content/conditions";
+import { saveCard, useMe } from "../patient/account";
+
+/** 로그인한 학생은 카드를 '내 정보'에 저장한다(2026-12-02). 로그인 전이면 내 정보로 안내한다. */
+function SaveToMe() {
+  const { t, locale } = useI18n();
+  const { card, lines } = useCard();
+  const me = useMe();
+  const [savedSig, setSavedSig] = useState("");
+  const [failed, setFailed] = useState(false);
+  const sig = JSON.stringify(lines);
+  if (!me.ready) return null;
+  if (!me.active)
+    return (
+      <div className="save-to-me">
+        <a className="button wide" href={href("me")}>
+          <BookmarkPlus size={18} aria-hidden /> {t("card.saveToMe")}
+        </a>
+        <p className="muted small">{t("card.saveNeedsLogin")}</p>
+      </div>
+    );
+  if (savedSig === sig)
+    return (
+      <div className="save-to-me">
+        <a className="button wide" href={href("me")}>
+          <BookmarkCheck size={18} aria-hidden /> {t("card.savedToMe")}
+        </a>
+      </div>
+    );
+  return (
+    <div className="save-to-me">
+      <button
+        type="button"
+        className="wide"
+        onClick={async () => {
+          setFailed(false);
+          try {
+            await saveCard(card, lines, locale);
+            setSavedSig(sig);
+          } catch {
+            setFailed(true);
+          }
+        }}
+      >
+        <BookmarkPlus size={18} aria-hidden /> {t("card.saveToMe")}
+      </button>
+      {failed && (
+        <p className="account-note" role="alert">
+          {t("me.saveFailed")}
+        </p>
+      )}
+    </div>
+  );
+}
 
 /** Fullscreen and wake lock must start inside the tap that opens the show mode. */
 export async function enterShowMode() {
@@ -77,6 +130,7 @@ export function CardView() {
           <Trash2 size={18} aria-hidden /> {t("common.clear")}
         </button>
       </div>
+      <SaveToMe />
       {confirming && (
         <div className="confirm" role="alertdialog" aria-label={t("card.clearConfirm")}>
           <p>{t("card.clearConfirm")}</p>

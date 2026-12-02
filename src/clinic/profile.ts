@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Locale } from "../i18n/locales";
 import type { OwnLine } from "../content/desk";
+import { TEST_CLINIC } from "../lib/testMode";
 
 export type ClinicProfile = {
   name: string;
@@ -44,7 +45,9 @@ export const DEPTS = [
   "기타",
 ] as const;
 
-const KEY = "naru-clinic";
+/** 테스트 계정의 기기 사본. 진짜 의원 설정과 섞이지 않게 따로 둔다. */
+export const CLINIC_TEST_KEY = "naru-clinic-test";
+const KEY = TEST_CLINIC ? CLINIC_TEST_KEY : "naru-clinic";
 
 export const EMPTY_CLINIC: ClinicProfile = {
   name: "",

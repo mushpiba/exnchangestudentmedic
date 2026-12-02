@@ -1649,3 +1649,32 @@ input.fee-name { width: auto; }
 .patient-meds .med-card h3 { margin: 0; }
 .med-big { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; align-content: center; gap: 12px; padding: 16px; background: rgba(20, 20, 18, 0.86); }
 .med-big img { max-width: 100%; max-height: calc(100vh - 120px); border-radius: 8px; background: #fff; }
+
+/* 테스트 계정(2026-12-02). 점선은 출시 전에만 있는 것이라는 표시다(.test-restart와 같은 뜻). 공개 출시 때 지운다. */
+.test-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px max(var(--gutter), calc((100% - var(--page)) / 2));
+  border-bottom: 1px dashed var(--control); background: var(--raised); color: var(--ink-2); font-weight: 500;
+}
+main .test-bar { margin: 12px 0 0; padding: 8px 12px; border: 1px dashed var(--control); border-radius: 12px; }
+.test-entry { display: grid; gap: 8px; max-width: 520px; margin: 24px 0; }
+.test-button { border-color: var(--control); border-style: dashed; }
+
+/* 내 정보(2026-12-02) */
+.me-button { width: 48px; padding: 0; flex: none; color: var(--ink-2); }
+.me-button[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
+/* 사람 아이콘이 들어오면서 375px의 위쪽 줄이 꽉 찬다(우즈베크어 언어 이름 기준). 좁은 화면에서는 사이 간격과 언어 단추 안쪽을 줄인다. */
+@media (max-width: 400px) {
+  .topbar, .topbar .top-actions { gap: 4px; }
+  .topbar .lang-button { padding: 0 8px; }
+}
+.me-signin { max-width: 520px; }
+.me-place { display: grid; gap: 10px; padding: 16px; }
+.me-health { display: grid; gap: 14px; margin: 12px 0; padding: 16px; border: 1px solid var(--hair-2); border-radius: 16px; background: var(--surface); }
+.me-health dd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; }
+.me-chip { padding: 6px 10px; border-radius: 10px; background: var(--brand-soft); }
+.me-account p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.save-to-me { display: grid; gap: 4px; margin-top: 12px; }
+.fav-on { fill: currentColor; color: var(--brand); }
+.fav-mark { flex: none; }
+.fav-hint { flex-basis: 100%; margin: 0; }

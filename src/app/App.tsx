@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import { ArrowLeft, BookOpen, Check, ClipboardList, Globe, GraduationCap, House, MapPin, Phone, Pill, RefreshCw, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ClipboardList, Globe, GraduationCap, House, MapPin, Phone, Pill, RefreshCw, RotateCcw, UserRound, X } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { LOCALES } from "../i18n/locales";
 import { go, href, useRoute } from "./router";
@@ -33,6 +33,9 @@ import { ClinicQr, Sheet } from "../pages/Sheet";
 import { HomeCare } from "../pages/HomeCare";
 import { Visit } from "../pages/Visit";
 import { Privacy } from "../pages/Privacy";
+import { Me } from "../pages/Me";
+import { TEST_CLINIC } from "../lib/testMode";
+import { endClinicTest, restartClinicTest } from "../clinic/testSeed";
 import { AgreePage, ClinicSettings, SignInPage } from "../pages/clinic/Account";
 import { useAccount, useProfileSync } from "../clinic/account";
 import { useClinic } from "../clinic/profile";
@@ -116,6 +119,7 @@ function upFrom(route: string[]): { to: string[]; key: MessageKey } | null {
   if (head === "card" && ["view", "info"].includes(rest[0])) return { to: ["card"], key: "tab.card" };
   // #/info/flags, #/info/first-visit and #/school/<section> are places on a tab's own screen.
   if (head === "info") return ["flags", "first-visit"].includes(rest[0]) ? null : { to: ["info"], key: "nav.guide" };
+  if (head === "me") return { to: ["me"], key: "me.title" };
   return null;
 }
 
@@ -133,6 +137,8 @@ function Page({ route }: { route: string[] }) {
       return <MedsMenu />;
     case "places":
       return <Places />;
+    case "me":
+      return <Me route={rest} />;
     case "info":
       if (rest[0] === "guide" && rest[1]) return <GuideColumn id={rest[1]} />;
       if (rest[0] === "compare") return <GuideCompare />;
@@ -190,6 +196,20 @@ function ClinicShell({ route }: { route: string[] }) {
           </a>
         </div>
       </header>
+      {/* 테스트 단계 전용(2026-12-02): 테스트 계정으로 들어와 있을 때. 공개 출시 때 지운다. */}
+      {TEST_CLINIC && (
+        <div className="test-bar" lang="ko" dir="ltr" role="status">
+          <span>테스트 계정 · 이 브라우저 안에만 저장됩니다</span>
+          <span className="row">
+            <button type="button" onClick={restartClinicTest}>
+              가입부터 다시
+            </button>
+            <button type="button" onClick={endClinicTest}>
+              테스트 끝내기
+            </button>
+          </span>
+        </div>
+      )}
       <main ref={main} tabIndex={-1} lang="ko" dir="ltr">
         {/* 환자 목록·한 명 화면은 날짜·목록으로 돌아가는 단추가 따로 있다. */}
         {page && page !== "patients" && inside && (
@@ -329,6 +349,10 @@ export function App() {
           <a className="test-restart" href={href("welcome")} lang="ko" title="처음 화면으로 (테스트용)" aria-label="처음 화면으로 (테스트용)">
             <RotateCcw size={16} aria-hidden />
             <span>처음</span>
+          </a>
+          {/* 내 정보(2026-12-02). 탭이 이미 여섯 개라 위쪽에 둔다. */}
+          <a className="button me-button" href={href("me")} aria-label={t("me.title")} title={t("me.title")} aria-current={route[0] === "me" ? "page" : undefined}>
+            <UserRound size={20} aria-hidden />
           </a>
           <button type="button" className="lang-button" onClick={() => setLanguageOpen(true)}>
             <Globe size={18} aria-hidden />

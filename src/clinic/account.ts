@@ -6,6 +6,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { getServer, LIVE, type ClinicRow, type Server, type Session } from "./server";
 import { saveClinic as saveDevice, useClinic, type ClinicProfile } from "./profile";
+import { TEST_CLINIC } from "../lib/testMode";
 
 type State = { server: Server | null; session: Session; clinic: ClinicRow | null; ready: boolean };
 let state: State = { server: null, session: null, clinic: null, ready: false };
@@ -38,7 +39,8 @@ function subscribe(listener: () => void) {
 
 export function useAccount() {
   const st = useSyncExternalStore(subscribe, () => state, () => state);
-  return { ...st, refresh: refreshAccount, live: LIVE, active: !!(st.session && st.clinic?.agreedAt) };
+  // 테스트 계정은 실서버가 있어도 검토 서버로 돈다: live가 아니고, 로그인 화면을 거치지 않는다.
+  return { ...st, refresh: refreshAccount, live: LIVE && !TEST_CLINIC, test: TEST_CLINIC, active: !!(st.session && st.clinic?.agreedAt) };
 }
 
 /** 계정에 올리는 의원 설정. 교육한 직원 이름(trained)과 이 기기가 누구 것인지(owner)는 기기에만 둔다. */

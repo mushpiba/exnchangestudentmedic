@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Languages, LocateFixed, Navigation, Phone } from "lucide-react";
+import { Languages, LocateFixed, Navigation, Phone, Star } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { nativeName, type Locale } from "../i18n/locales";
 import data from "../content/osm-places.json";
@@ -13,6 +13,8 @@ import { SCHOOL } from "../content/school";
 import { askHere, askHereIfAllowed, useHere } from "../state/here";
 import { useSchoolInfo } from "../state/prefs";
 import { openInNaverMap } from "../lib/naver";
+import { href } from "../app/router";
+import { toggleFav, useMe } from "../patient/account";
 
 type Kind = "hospital" | "clinic" | "pharmacy" | "dentist" | "kmed" | "public" | "school";
 type Place = { id: string; name: string; nameEn?: string; kind: Kind; lat: number; lng: number; emergency?: boolean; phone?: string; hours?: string };
@@ -59,6 +61,32 @@ function CrownMark({ className = "crown-mark" }: { className?: string }) {
   );
 }
 
+/** 즐겨찾기(2026-12-02). 로그인한 학생의 '내 정보'에 남는다. 로그인 전이면 내 정보로 안내한다. */
+function FavButton({ place, on }: { place: Place; on: boolean }) {
+  const { t } = useI18n();
+  const me = useMe();
+  const [hint, setHint] = useState(false);
+  if (!me.active)
+    return (
+      <>
+        <button type="button" aria-pressed="false" onClick={() => setHint(true)}>
+          <Star size={18} aria-hidden /> {t("places.fav")}
+        </button>
+        {hint && (
+          <p className="muted fav-hint">
+            {t("places.favNeedsLogin")} <a href={href("me")}>{t("me.signInFirst")}</a>
+          </p>
+        )}
+      </>
+    );
+  const { id, name, nameEn, kind, lat, lng, phone, emergency } = place;
+  return (
+    <button type="button" aria-pressed={on} onClick={() => void toggleFav({ id, name, nameEn, kind, lat, lng, phone, emergency }).catch(() => undefined)}>
+      <Star size={18} className={on ? "fav-on" : undefined} aria-hidden /> {t(on ? "places.unfav" : "places.fav")}
+    </button>
+  );
+}
+
 function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const r = (d: number) => (d * Math.PI) / 180;
   const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
@@ -86,6 +114,8 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [lang, setLang] = useState<Locale | "">("");
   const [selected, setSelected] = useState<Place | null>(null);
+  const me = useMe();
+  const favs = useMemo(() => new Set(me.row?.data.places.map((p) => p.id) ?? []), [me.row]);
 
   const places = useMemo<Place[]>(() => {
     const own = data.places as Place[];
@@ -249,6 +279,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
                 <Phone size={18} aria-hidden /> {t("places.call")}
               </a>
             )}
+            <FavButton place={selected} on={favs.has(selected.id)} />
           </div>
           <p className="muted">{t("places.naverNote")}</p>
         </article>
@@ -267,11 +298,13 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
                   {p.name}
                 </span>
                 {checkedAt(p.id) && <span className="sr-only">{t("places.checked")}</span>}
+                {favs.has(p.id) && <span className="sr-only">{t("places.fav")}</span>}
                 <span className="item-sub">
                   {p.emergency ? t("places.kind.er") + " · " : ""}
                   {t(filterKey(p.kind))} · {far(p.distance)}
                 </span>
               </span>
+              {favs.has(p.id) && <Star size={18} className="fav-on fav-mark" aria-hidden />}
               <Langs id={p.id} />
             </button>
           </li>

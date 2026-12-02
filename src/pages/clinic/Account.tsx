@@ -20,6 +20,7 @@ import { href } from "../../app/router";
 import { createClinic, useAccount } from "../../clinic/account";
 import { appBase, readReadyDone, useClinic } from "../../clinic/profile";
 import { KEEP_DAYS } from "../../clinic/server";
+import { endClinicTest, startClinicTest } from "../../clinic/testSeed";
 import { Steps, type Step } from "../../clinic/Steps";
 import { nativeName } from "../../i18n/locales";
 import { READY_COUNT } from "../../content/ready";
@@ -110,6 +111,16 @@ export function SignInPage() {
         안내·서류를 환자 언어로 보냅니다. 의원 이메일로 들어오세요.
       </p>
       <SignIn />
+      {/* 테스트 단계 전용(2026-12-02): 로그인하지 않고 견본 데이터가 든 테스트 의원으로 들어간다. 공개 출시 때 지운다. */}
+      <section className="test-entry">
+        <button type="button" className="test-button" onClick={startClinicTest}>
+          테스트 계정으로 들어가기
+        </button>
+        <p className="muted small">
+          테스트용입니다. 로그인하지 않고 견본 환자 세 명이 있는 테스트 의원으로 들어갑니다. 이 브라우저 안에서만 동작하고 서버에는
+          아무것도 보내지 않습니다. 환자 화면은 같은 기기의 다른 탭에서 의원 QR 주소를 열어 시험합니다.
+        </p>
+      </section>
     </div>
   );
 }
@@ -154,7 +165,7 @@ const AGREE: { title: string; lead: string; points: string[] }[] = [
 
 /** 로그인했지만 아직 의원 계정이 없을 때: 처리 조건을 한 장씩 읽고 동의하면 계정이 만들어진다. */
 export function AgreePage() {
-  const { server, live, refresh } = useAccount();
+  const { server, live, test, refresh } = useAccount();
   const device = useClinic();
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState("");
@@ -194,7 +205,9 @@ export function AgreePage() {
   ];
   return (
     <div className="clinic">
-      {!live && (
+      {test ? (
+        <p className="account-note">테스트 계정입니다. 동의해도 이 브라우저 안에만 저장되고 서버에는 아무것도 가지 않습니다.</p>
+      ) : !live && (
         <p className="account-note">
           검토 모드입니다. 서버 없이 이 브라우저 안에서만 동작합니다 — 같은 기기의 다른 탭에서 환자 화면을 열어 시험할 수
           있습니다.
@@ -241,7 +254,7 @@ function Tiles({ tools }: { tools: Tool[] }) {
 
 /** #/clinic/settings: 계정, 우리 의원, NARU에 맡기기, 준비와 교육. */
 export function ClinicSettings() {
-  const { server, session, clinic: row, live, refresh } = useAccount();
+  const { server, session, clinic: row, live, test, refresh } = useAccount();
   const c = useClinic();
   const ready = readReadyDone().length;
   if (!row || !server) return <p className="muted">불러오는 중…</p>;
@@ -308,7 +321,7 @@ export function ClinicSettings() {
           <p>
             <strong>{row.name || c.name || "이름 없는 의원"}</strong>
             <br />
-            <span className="muted">{live ? session?.email : "검토 모드 · 이 기기"}</span>
+            <span className="muted">{session?.email}</span>
           </p>
           {row.agreedAt && <p className="muted small">환자 정보 처리 조건에 {new Date(row.agreedAt).toLocaleDateString("ko-KR")}에 동의했습니다.</p>}
           <p className="clinic-url">
@@ -318,6 +331,11 @@ export function ClinicSettings() {
           {live && (
             <button type="button" onClick={() => server.signOut().then(refresh)}>
               <LogOut size={18} aria-hidden /> 로그아웃
+            </button>
+          )}
+          {test && (
+            <button type="button" className="test-button" onClick={endClinicTest}>
+              <LogOut size={18} aria-hidden /> 테스트 끝내기
             </button>
           )}
         </div>

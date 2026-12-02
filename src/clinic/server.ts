@@ -4,6 +4,7 @@
 // 게시판·버디(src/campus)는 VITE_CAMPUS_*로 따로 켠다 — 그쪽은 6자리 코드 메일이 있어야 해서다.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { OwnLine } from "../content/desk";
+import { TEST_CLINIC } from "../lib/testMode";
 
 export const LIVE = !!(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_KEY);
 
@@ -122,7 +123,9 @@ export interface Server {
 export const seoulDay = (d = new Date()) => d.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
 let server: Promise<Server> | null = null;
-export const getServer = () => (server ??= LIVE ? createLive() : Promise.resolve(createPreview()));
+// 테스트 계정(src/lib/testMode.ts)을 켜면 실서버가 있어도 이 브라우저 안의 테스트 저장소를 쓴다.
+export const getServer = () =>
+  (server ??= TEST_CLINIC ? Promise.resolve(createPreview(TEST_STORE)) : LIVE ? createLive() : Promise.resolve(createPreview()));
 
 // ------------------------------------------------------------------------------------------------
 // 실서버
@@ -194,36 +197,41 @@ async function createLive(): Promise<Server> {
 // 검토 모드: 서버 없이 이 브라우저 안에서. 같은 기기의 다른 탭에서도 보이도록 localStorage에 둔다.
 // 실서버와 같은 규칙(동의 필수, 토큰 확인, 동의서 서명은 한 번, 보관 기간)을 흉내 낸다.
 
-type Store = {
+export type PreviewStore = {
   clinic: (ClinicRow & { updatedAt: string }) | null;
   visits: (Omit<VisitDetail, "open" | "unseen" | "messages" | "medPhotos" | "medFound"> & { token: string; meds?: Meds })[];
   messages: (Msg & { visit: string })[];
   listings?: { at: string; body: Record<string, unknown> }[];
 };
 const STORE = "naru-preview-server";
+/** 의원 테스트 계정의 저장소. 검토 모드 저장소와 나눈다. */
+export const TEST_STORE = "naru-test-server";
 
-function load(): Store {
+function loadStore(key: string): PreviewStore {
   try {
-    const s = JSON.parse(localStorage.getItem(STORE) ?? "null");
-    if (s && typeof s === "object") return s as Store;
+    const s = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (s && typeof s === "object") return s as PreviewStore;
   } catch {
     /* fall through */
   }
   return { clinic: null, visits: [], messages: [] };
 }
-function keep(s: Store) {
+function keepStore(s: PreviewStore, key: string) {
   const cutoff = Date.now() - KEEP_DAYS * 86400000;
   const alive = new Set(s.visits.filter((v) => Date.parse(v.createdAt) >= cutoff).map((v) => v.id));
   s.visits = s.visits.filter((v) => alive.has(v.id));
   s.messages = s.messages.filter((m) => alive.has(m.visit));
-  localStorage.setItem(STORE, JSON.stringify(s));
+  localStorage.setItem(key, JSON.stringify(s));
 }
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
 const now = () => new Date().toISOString();
 const fail = (m: string) => Promise.reject(new Error(m));
 
-export function createPreview(): Server {
-  const summary = (s: Store, v: Store["visits"][number]): VisitSummary => {
+export function createPreview(store = STORE): Server {
+  const test = store === TEST_STORE;
+  const load = () => loadStore(store);
+  const keep = (s: PreviewStore) => keepStore(s, store);
+  const summary = (s: PreviewStore, v: PreviewStore["visits"][number]): VisitSummary => {
     const mine = s.messages.filter((m) => m.visit === v.id);
     return {
       id: v.id,
@@ -240,21 +248,24 @@ export function createPreview(): Server {
       unseen: mine.filter((m) => !m.seenAt).length,
     };
   };
-  const byToken = (s: Store, id: string, token: string) => s.visits.find((v) => v.id === id && v.token === token);
-  const strip = ({ visit: _v, ...m }: Store["messages"][number]): Msg => m;
+  const byToken = (s: PreviewStore, id: string, token: string) => s.visits.find((v) => v.id === id && v.token === token);
+  const strip = ({ visit: _v, ...m }: PreviewStore["messages"][number]): Msg => m;
   return {
     mode: "preview",
-    session: async () => ({ email: "검토 모드 · 이 기기" }),
+    session: async () => ({ email: test ? "테스트 계정 · 이 기기" : "검토 모드 · 이 기기" }),
     onSession: () => () => undefined,
     sendCode: async () => undefined,
     verify: async () => undefined,
-    signOut: async () => undefined,
+    // 테스트 계정의 로그아웃은 테스트를 끝내는 것이다(testSeed.ts).
+    signOut: async () => {
+      if (test) (await import("./testSeed")).endClinicTest();
+    },
     myClinic: async () => load().clinic,
     async saveClinic(p) {
       const s = load();
       if (!s.clinic && !p.agree) return fail("agreement required");
       s.clinic = {
-        code: s.clinic?.code ?? "preview0",
+        code: s.clinic?.code ?? (test ? "test0000" : "preview0"),
         name: p.name,
         nameEn: p.nameEn,
         profile: p.profile,

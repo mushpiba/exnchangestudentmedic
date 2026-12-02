@@ -40,12 +40,11 @@ function OriginalWords({ text }: { text: string }) {
   );
 }
 
-/** Korean label and value for staff; the student's language small under each line so they can check it. */
-export function CardLines({ lines, size = "normal" }: { lines: Line[]; size?: "normal" | "large" }) {
-  const { t, tk, locale, rtl } = useI18n();
+/** The words of a card line's label and values, in Korean (for staff) or in the student's language. */
+export function useLineText() {
+  const { t, tk } = useI18n();
   // Intake texts (questions, answers, symptom names) load with the intake; only needed when the card has them.
   const { text: intake } = useIntakeText();
-  const showMine = locale !== "ko-KR";
   const value = (v: Value, korean: boolean): string => {
     if ("text" in v) return v.text;
     if ("it" in v) return intake ? (korean ? intake.ik(v.it, v.params) : intake.it(v.it, v.params)) : "…";
@@ -57,6 +56,14 @@ export function CardLines({ lines, size = "normal" }: { lines: Line[]; size?: "n
     const about = line.about && intake ? (korean ? intake.sk(line.about) : intake.sn(line.about)) : "";
     return about ? `${base} (${about})` : base;
   };
+  return { value, label, intake };
+}
+
+/** Korean label and value for staff; the student's language small under each line so they can check it. */
+export function CardLines({ lines, size = "normal" }: { lines: Line[]; size?: "normal" | "large" }) {
+  const { tk, locale, rtl } = useI18n();
+  const { value, label, intake } = useLineText();
+  const showMine = locale !== "ko-KR";
   const mineProps = { lang: locale, dir: rtl ? "rtl" : "ltr" } as const;
 
   return (

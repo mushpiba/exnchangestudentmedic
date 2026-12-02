@@ -1,4 +1,4 @@
-// #/privacy: 개인정보 처리방침(초안). 환자가 의원 QR의 등록 동의 화면에서 연다.
+// #/privacy: 개인정보 처리방침(초안). 환자가 의원 QR의 등록 동의 화면과 '내 정보'의 기록 저장 동의 화면에서 연다.
 // 한국어가 기준 문구이고, 다른 언어로 보는 사람에게는 영어 번역을 함께 보인다.
 // 변호사 검토 전 초안이다 — 운영자 연락처, 위탁 계약, 수탁사(Supabase)의 국외 접근 여부는 체크리스트에 남겨 두었다.
 import { useI18n } from "../i18n";
@@ -13,6 +13,7 @@ const KO: [string, string[]][] = [
   ["얼마나 두나", [`보낸 날부터 ${KEEP_DAYS}일이 지나면 자동으로 지웁니다.`, "환자는 그 전에도 자기 휴대폰의 '내 기록 지우기'로 언제든 지울 수 있고, 의원 목록에서도 바로 사라집니다.", "의원이 진료기록으로 남겨야 하는 서류는 의원이 자기 차트에 옮겨 보관합니다."]],
   ["누가 볼 수 있나", ["환자가 보낸 그 의원의 계정만 봅니다. 다른 의원과 NARU 이용자는 볼 수 없습니다.", "환자 휴대폰에는 방문 번호와 비밀 토큰만 남고, 서버에는 토큰의 해시만 남습니다. 의원 쪽에서 기록을 열고 보내고 지운 기록(접속기록)은 2년 동안 둡니다."]],
   ["동의하지 않을 권리", ["동의하지 않아도 진료를 받을 수 있습니다. 그때는 '등록하지 않고 쓰기'를 누르고, 답한 화면을 '보여주기'로 직원에게 보여 주면 됩니다.", "14세 미만은 보호자가 읽고 동의해야 합니다."]],
+  ["학생 '내 정보'(로그인해 저장하는 경우)", ["로그인한 학생이 따로 동의하고 '저장'을 누른 것만 그 학생 계정에 남습니다: 이메일, 저장한 증상 카드, 기본 건강 정보(알레르기·과거력·먹는 약)와 비상 연락처, 즐겨찾는 병원·약국. 이 기록의 처리자는 NARU입니다.", "본인이 다시 보고 병원·약국 직원에게 보여 주는 데만 씁니다. 광고, 통계 판매에 쓰지 않고 의원이나 학교에 주지 않습니다. 로그인한 본인만 볼 수 있습니다.", "본인이 지울 때까지 둡니다. '모든 기록 지우기'를 누르면 바로 지워지고, 동의도 거둔 것으로 봅니다.", "동의하지 않아도 NARU의 다른 기능은 모두 쓸 수 있습니다. 로그인하지 않으면 증상 카드는 그 탭에만 있고 저장되지 않습니다."]],
   ["문의", ["의원에 직접 물어보거나, NARU 운영자에게 연락하세요. (운영자 연락처는 공개 전에 넣습니다.)"]],
 ];
 
@@ -24,6 +25,7 @@ const EN: [string, string[]][] = [
   ["How long", [`Deleted automatically ${KEEP_DAYS} days after you send it.`, "You can delete it any time before that with 'delete my record' on your phone; it disappears from the clinic's list at once.", "Documents the clinic must keep as medical records are copied into the clinic's own chart."]],
   ["Who can see it", ["Only the account of the clinic you sent it to. Other clinics and NARU users cannot.", "Your phone keeps only a visit number and a secret token; the server keeps only a hash of the token. A log of when the clinic opened, sent or deleted records is kept for 2 years."]],
   ["Your right to refuse", ["You can be treated without agreeing. Tap 'Use without registering' and show your answers to staff with 'Show'.", "Children under 14 need a parent or guardian to read and agree."]],
+  ["Student 'My info' (when you sign in and save)", ["Only what a signed-in student agrees to and saves is kept in their own account: email, saved symptom cards, basic health information (allergies, past illnesses, medicines) and an emergency contact, and favourite clinics and pharmacies. NARU is responsible for these records.", "Used only so you can see them again and show them to clinic or pharmacy staff. Never used for advertising or sold as statistics, and never given to clinics or your school. Only you can see them, when signed in.", "Kept until you delete them. 'Delete all my records' deletes them at once and withdraws your agreement.", "You can use everything else in NARU without agreeing. If you don't sign in, a symptom card stays only in that tab and is not saved."]],
   ["Contact", ["Ask the clinic, or contact the NARU operator. (The operator's contact details will be added before public launch.)"]],
 ];
 
@@ -46,7 +48,7 @@ export function Privacy() {
           </ul>
         </section>
       ))}
-      <p className="muted small">{ko ? "2026-12-01 판 · 변호사 검토 전" : "Version 2026-12-01 · not yet reviewed by a lawyer"}</p>
+      <p className="muted small">{ko ? "2026-12-02 판 · 변호사 검토 전" : "Version 2026-12-02 · not yet reviewed by a lawyer"}</p>
     </div>
   );
 }
