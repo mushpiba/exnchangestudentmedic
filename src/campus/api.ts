@@ -4,6 +4,7 @@
 export const BOARDS = ["free", "qna", "review", "buddy", "info"] as const;
 export type Board = (typeof BOARDS)[number];
 export type Feed = Board | "hot" | "all";
+export type AuthorKind = "student" | "resident";
 
 export type PostSummary = {
   id: string;
@@ -15,6 +16,8 @@ export type PostSummary = {
   comments: number;
   locale: string;
   sample?: boolean;
+  authorKind?: AuthorKind;
+  country?: string;
 };
 
 export type Comment = {
@@ -44,6 +47,8 @@ export type NewPost = {
   body: string;
   locale: string;
   anonymous: boolean;
+  authorKind: AuthorKind;
+  country?: string;
   facility?: string;
   langs?: string[];
   rating?: number;

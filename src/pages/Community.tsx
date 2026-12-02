@@ -7,10 +7,30 @@ import { BOARDS, age, community, looksPersonal, type Board, type CommunityApi, t
 import { Gate } from "../campus/Gate";
 import { Chip, Notice } from "../components/ui";
 import { SchoolHead } from "../components/SchoolHead";
-import { useSchoolInfo } from "../state/prefs";
+import { useAudience } from "../state/prefs";
+import { HOME_COUNTRIES } from "../content/guide/figures";
 
 const FEEDS: Feed[] = ["hot", "all", ...BOARDS];
 const boardKey = (b: Feed) => ("community.board." + b) as MessageKey;
+const COUNTRY_OPTIONS = ["KR", ...HOME_COUNTRIES];
+
+function countryName(locale: string, country: string) {
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(country) ?? country;
+  } catch {
+    return country;
+  }
+}
+
+function AuthorTags({ post }: { post: Pick<PostSummary, "authorKind" | "country"> }) {
+  const { t, locale } = useI18n();
+  return (
+    <>
+      {post.authorKind && <span className="lang-tag">{t(post.authorKind === "student" ? "community.studentTag" : "community.otherTag")}</span>}
+      {post.country && <span className="lang-tag">{countryName(locale, post.country)}</span>}
+    </>
+  );
+}
 
 function useApi() {
   const [api, setApi] = useState<CommunityApi | null>(null);
@@ -104,6 +124,7 @@ function Feeds({ feed }: { feed: Feed }) {
                 </span>
                 <span className="meta">
                   <Ago iso={p.createdAt} />
+                  <AuthorTags post={p} />
                   <span className="lang-tag" lang={p.locale}>
                     {nativeName(p.locale)}
                   </span>
@@ -159,6 +180,7 @@ function PostView({ id }: { id: string }) {
       <header>
         <span className="who">{post.authorName ?? t("community.anonymous")}</span>
         <span className="meta">
+          <AuthorTags post={post} />
           <Ago iso={post.createdAt} /> · {t("community.originalLang", { lang: nativeName(post.locale) })}
         </span>
         <h1 dir="auto">{post.title}</h1>
@@ -276,11 +298,14 @@ function PostView({ id }: { id: string }) {
 function Write() {
   const { t, locale } = useI18n();
   const api = useApi();
+  const audience = useAudience();
+  const authorKind = audience === "student" ? "student" : "resident";
   const preset = location.hash.split("?")[1] as Board | undefined;
   const [board, setBoard] = useState<Board>(BOARDS.includes(preset as Board) ? preset! : "free");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [anonymous, setAnonymous] = useState(true);
+  const [country, setCountry] = useState("");
   const [facility, setFacility] = useState("");
   const [langs, setLangs] = useState<string[]>([]);
   const [rating, setRating] = useState(0);
@@ -298,6 +323,8 @@ function Write() {
         body: body.trim(),
         locale,
         anonymous,
+        authorKind,
+        country: country || undefined,
         ...(board === "review" ? { facility: facility.trim(), langs, rating: rating || undefined } : {}),
       });
       go("community", "post", id);
@@ -365,6 +392,14 @@ function Write() {
         <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
         {t("community.anonymous")}
       </label>
+      <p className="muted"><AuthorTags post={{ authorKind }} /> {t("community.authorTagHint")}</p>
+      <label>
+        {t("community.shareCountry")}
+        <select value={country} onChange={(event) => setCountry(event.target.value)}>
+          <option value="">{t("community.hideCountry")}</option>
+          {COUNTRY_OPTIONS.map((code) => <option key={code} value={code}>{countryName(locale, code)}</option>)}
+        </select>
+      </label>
       <div className="actions">
         <button type="button" onClick={() => history.back()}>
           {t("common.cancel")}
@@ -378,18 +413,15 @@ function Write() {
   );
 }
 
-export function Community({ route }: { route: string[] }) {
+export function Community({ route, hasSchool }: { route: string[]; hasSchool: boolean }) {
   const { t } = useI18n();
-  const school = useSchoolInfo();
   const [head, id] = route;
   const feed = (FEEDS.includes(head as Feed) ? head : "all") as Feed;
   return (
     <section className="community">
       {head !== "post" && head !== "write" && (
         <>
-          <SchoolHead current="board" />
-          {/* The line names the school, so it is only there for someone who chose one. */}
-          {school && <p className="muted">{t("community.intro")}</p>}
+          {hasSchool ? <><SchoolHead current="board" /><p className="muted">{t("community.intro")}</p></> : <h1>{t("school.board")}</h1>}
         </>
       )}
       <Gate>

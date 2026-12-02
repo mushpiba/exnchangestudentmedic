@@ -146,6 +146,8 @@ export function createPreview() {
         body: input.body,
         excerpt: input.body.slice(0, 90),
         locale: input.locale,
+        authorKind: input.authorKind,
+        country: input.country,
         createdAt: new Date().toISOString(),
         likes: 0,
         comments: 0,

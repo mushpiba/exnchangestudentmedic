@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import { ArrowLeft, BookOpen, Check, ClipboardList, Globe, GraduationCap, House, MapPin, Phone, Pill, RefreshCw, RotateCcw, UserRound, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ClipboardList, Globe, GraduationCap, House, MapPin, MessagesSquare, Phone, Pill, RefreshCw, RotateCcw, UserRound, X } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { LOCALES } from "../i18n/locales";
 import { go, href, useRoute } from "./router";
@@ -123,7 +123,7 @@ function upFrom(route: string[]): { to: string[]; key: MessageKey } | null {
   return null;
 }
 
-function Page({ route }: { route: string[] }) {
+function Page({ route, hasSchool }: { route: string[]; hasSchool: boolean }) {
   const [head, ...rest] = route;
   switch (head) {
     case "card":
@@ -144,10 +144,10 @@ function Page({ route }: { route: string[] }) {
       if (rest[0] === "compare") return <GuideCompare />;
       return <Info id={rest[0]} />;
     case "community":
-      return <Community route={rest} />;
+      return <Community route={rest} hasSchool={hasSchool} />;
     case "school":
     case "campus":
-      return <Campus focus={rest[0]} />;
+      return hasSchool ? <Campus focus={rest[0]} /> : <Community route={[]} hasSchool={false} />;
     default:
       return <Home />;
   }
@@ -331,8 +331,9 @@ export function App() {
       </main>
     );
 
-  // The board lives in the school tab; #/campus is the old address of the school page.
-  const section = ["community", "campus"].includes(route[0]) ? "school" : route[0];
+  const hasSchool = audience === "student" && school !== null && school !== "none";
+  const communityTab = hasSchool ? "school" : "community";
+  const section = ["community", "campus", "school"].includes(route[0]) ? communityTab : route[0];
   const up = upFrom(route);
   return (
     <>
@@ -379,12 +380,11 @@ export function App() {
             <ArrowLeft className="flip" size={18} aria-hidden /> {t(up.key)}
           </a>
         )}
-        <Page route={route} />
+        <Page route={route} hasSchool={hasSchool} />
         <footer className="foot">{t("app.notice")}</footer>
       </main>
       <nav className="tabbar" aria-label="NARU" ref={tabbar}>
-        {/* A resident has no campus, so the school tab and everything under it stays out of their way. */}
-        {NAV.filter(({ to }) => to !== "school" || audience === "student").map(({ to, key, Icon }) => (
+        {NAV.map((tab) => tab.to === "school" && !hasSchool ? { to: "community", key: "school.board" as const, Icon: MessagesSquare } : tab).map(({ to, key, Icon }) => (
           <a key={to} href={href(to)} aria-current={section === to ? "page" : undefined}>
             <span className="tab-ic">
               <Icon size={22} strokeWidth={section === to ? 2.25 : 1.75} aria-hidden />

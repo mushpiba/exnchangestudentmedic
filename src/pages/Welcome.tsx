@@ -84,7 +84,7 @@ export function Welcome({ onDone, start = 1 }: { onDone: (audience: Audience) =>
             {(
               [
                 { id: "student", Icon: GraduationCap, ko: "외국인 유학생", en: "International student" },
-                { id: "resident", Icon: Users, ko: "한국에 사는 외국인", en: "Foreign resident in Korea" },
+                { id: "resident", Icon: Users, ko: "유학생이 아닌 환자", en: "Patient who is not an international student" },
                 { id: "clinic", Icon: Stethoscope, ko: "병원·의원·약국", en: "Clinic, hospital or pharmacy" },
               ] as const
             ).map(({ id, Icon, ko, en }) => (
