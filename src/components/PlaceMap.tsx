@@ -1,9 +1,6 @@
 // In-app map of clinics, hospitals and pharmacies near campus.
-// TEMPORARY: free OpenStreetMap tiles and OSM place data (src/content/osm-places.json, `npm run fetch:places`)
-// until the public-data lists (data.go.kr) are added. Tapping a place opens it in Naver Map.
+// The basemap and the facility dataset have separate sources. Facility pins currently come from OSM.
 import { useEffect, useMemo, useRef, useState } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
 import { Languages, LocateFixed, Navigation, Phone, Star } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { nativeName, type Locale } from "../i18n/locales";
@@ -13,6 +10,8 @@ import { SCHOOL } from "../content/school";
 import { askHere, askHereIfAllowed, useHere } from "../state/here";
 import { useSchoolInfo } from "../state/prefs";
 import { openInNaverMap } from "../lib/naver";
+import { googleMapsSearchUrl } from "../lib/google-maps";
+import { createMapCanvas } from "../lib/map-canvas";
 import { href } from "../app/router";
 import { toggleFav, useMe } from "../patient/account";
 
@@ -108,8 +107,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
     return spot ? t("places.fromHere", { km }) : t("places.km", { km });
   };
   const box = useRef<HTMLDivElement>(null);
-  const map = useRef<L.Map | null>(null);
-  const layer = useRef<L.LayerGroup | null>(null);
+  const [map, setMap] = useState<Awaited<ReturnType<typeof createMapCanvas>>>(null);
   const framed = useRef(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [lang, setLang] = useState<Locale | "">("");
@@ -117,7 +115,6 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
   const selectedCheckedAt = selected ? checkedAt(selected.id) : undefined;
   const me = useMe();
   const favs = useMemo(() => new Set(me.row?.data.places.map((p) => p.id) ?? []), [me.row]);
-
   const places = useMemo<Place[]>(() => {
     const own = data.places as Place[];
     const campus: Place[] = school
@@ -141,72 +138,56 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
 
   // Create the map once.
   useEffect(() => {
-    if (!box.current || map.current) return;
-    const still = { dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false };
-    const m = L.map(box.current, { zoomControl: !preview, attributionControl: true, ...(preview ? still : {}) }).setView(
-      [here.lat, here.lng],
-      15,
-    );
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(m);
-    layer.current = L.layerGroup().addTo(m);
-    map.current = m;
-    framed.current = false;
+    if (!box.current) return;
+    const abort = new AbortController();
+    let canvas: typeof map = null;
+    void createMapCanvas(box.current, here, preview, abort.signal).then((created) => {
+      if (abort.signal.aborted) {
+        created?.destroy();
+        return;
+      }
+      canvas = created;
+      setMap(created);
+    });
     return () => {
-      m.remove();
-      map.current = null;
+      abort.abort();
+      canvas?.destroy();
     };
-  }, []);
+  }, [preview]);
 
   // The position arrives a moment after the map is drawn. When it does, the map moves there and frames
   // the places around it again.
   useEffect(() => {
-    if (!map.current) return;
+    if (!map) return;
     framed.current = false;
-    map.current.setView([here.lat, here.lng], 15, { animate: false });
-  }, [here.lat, here.lng]);
+    map.setView(here, 15);
+  }, [map, here.lat, here.lng]);
 
   // Draw the markers for the current filter.
   useEffect(() => {
-    const group = layer.current;
-    if (!group) return;
-    group.clearLayers();
-    // Where the distances are measured from, when that is the phone rather than a campus.
-    if (!school && spot)
-      L.circleMarker([spot.lat, spot.lng], {
-        radius: 7,
-        color: "#ffffff",
-        weight: 3,
-        fillColor: COLOR.public,
-        fillOpacity: 1,
-        interactive: false,
-      }).addTo(group);
-    for (const p of shown) {
-      const er = !!p.emergency;
-      L.circleMarker([p.lat, p.lng], {
+    if (!map) return;
+    map.draw([
+      ...(!school && spot ? [{ ...spot, radius: 7, border: "#ffffff", weight: 3, color: COLOR.public }] : []),
+      ...shown.map((p) => ({
+        lat: p.lat,
+        lng: p.lng,
         radius: p.kind === "school" ? 10 : 8,
-        color: p.kind === "school" ? "#0f6b5c" : "#ffffff",
+        border: p.kind === "school" ? "#0f6b5c" : "#ffffff",
         weight: p.kind === "school" ? 4 : 2,
-        fillColor: er ? COLOR.er : COLOR[p.kind],
-        fillOpacity: 1,
-      })
-        .on("click", () => setSelected(p))
-        .addTo(group);
-    }
+        color: p.emergency ? COLOR.er : COLOR[p.kind],
+        onSelect: () => setSelected(p),
+      })),
+    ]);
     // First draw: frame the nearest places instead of the campus alone, so the dots are on screen.
     if (!framed.current && shown.length > 1) {
       framed.current = true;
-      // Not animated: leaving the tab mid-zoom tears the map down and the transition's callback then
-      // runs against a map that is gone.
-      map.current?.fitBounds(L.latLngBounds(shown.slice(0, 12).map((p) => [p.lat, p.lng])), { padding: [24, 24], maxZoom: 16, animate: false });
+      map.fit(shown.slice(0, 12));
     }
-  }, [shown, school, spot]);
+  }, [map, shown, school, spot]);
 
   const select = (p: Place) => {
     setSelected(p);
-    map.current?.setView([p.lat, p.lng], 17);
+    map?.setView(p, 17);
     box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
 
@@ -249,7 +230,12 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
           )}
         </>
       )}
-      <div className={preview ? "place-map preview" : "place-map"} ref={box} role="application" aria-label={t("places.mapTitle")} />
+      <div className={preview ? "place-map preview" : "place-map"} ref={box} role="application" aria-label={t("places.mapTitle")} data-map-provider={map?.provider} />
+      {map?.provider === "naver" && (
+        <p className="map-note">
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · {data.fetchedAt}
+        </p>
+      )}
 
       {selected && (
         <article className="place-card" aria-live="polite">
@@ -274,6 +260,9 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
             <button type="button" className="primary" onClick={() => openInNaverMap(selected)}>
               <Navigation size={18} aria-hidden /> {t("places.openNaver")}
             </button>
+            <a className="button" href={googleMapsSearchUrl([selected.name, "Incheon", "South Korea"].join(", "))} target="_blank" rel="noreferrer">
+              <Navigation size={18} aria-hidden /> {t("places.openGoogle")}
+            </a>
             {selected.phone && (
               <a className="button" href={"tel:" + selected.phone.replace(/[^\d+]/g, "")}>
                 <Phone size={18} aria-hidden /> {t("places.call")}
@@ -281,7 +270,6 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
             )}
             <FavButton place={selected} on={favs.has(selected.id)} />
           </div>
-          <p className="muted">{t("places.naverNote")}</p>
         </article>
       )}
 
@@ -316,7 +304,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
           <CrownMark /> {t("places.checkedNote")}
         </p>
       )}
-      {!preview && <p className="map-note">{t("places.mapNote", { date: data.fetchedAt })}</p>}
+      {!preview && map?.provider === "osm" && <p className="map-note">{t("places.mapNote", { date: data.fetchedAt })}</p>}
     </div>
   );
 }

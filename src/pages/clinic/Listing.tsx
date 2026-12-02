@@ -80,7 +80,7 @@ export function ClinicListing() {
           steps={[
             {
               title: "지도에 올릴 우리 의원 정보",
-              lead: "유학생은 네이버보다 구글 지도를 먼저 엽니다. 두 곳 모두 같은 정보로 맞추는 것이 중요합니다.",
+              lead: "NARU 이용자는 네이버 지도와 구글 지도에서 기관을 열 수 있습니다. 두 곳의 이름·주소·진료 시간을 맞춰 주세요.",
               body: (
                 <div className="fields">
                   {field("의원 이름(간판 그대로)", "name")}
@@ -153,25 +153,31 @@ export function ClinicListing() {
               title: "구글 지도에 올리기",
               lead: "구글 비즈니스 프로필(무료). 메뉴 이름은 구글이 바꿀 수 있습니다.",
               body: (
-                <ol className="steps-points numbered">
-                  <li>구글 비즈니스 프로필에서 우리 의원을 찾아 관리 권한(소유권)을 확인합니다. 처음이면 확인 절차가 있습니다.</li>
-                  <li>프로필 수정의 ‘설명’ 칸에 영문 소개문을, 필요하면 다른 언어 소개문을 이어 붙입니다.</li>
-                  <li>이름은 간판에 쓰인 그대로 둡니다. 이름 칸에 ‘외국어 가능’ 같은 말을 덧붙이지 않습니다.</li>
-                  <li>진료 시간·점심시간·휴진일과 입구 사진을 맞춰 둡니다.</li>
-                  <li>후기에 답할 때 환자의 진료 내용이나 이름을 쓰지 않습니다.</li>
-                </ol>
+                <>
+                  <ol className="steps-points numbered">
+                    <li>구글 비즈니스 프로필에서 우리 의원을 찾아 관리 권한(소유권)을 확인합니다. 처음이면 확인 절차가 있습니다.</li>
+                    <li>프로필 수정의 ‘설명’ 칸에 영문 소개문을, 필요하면 다른 언어 소개문을 이어 붙입니다.</li>
+                    <li>이름은 간판에 쓰인 그대로 둡니다. 이름 칸에 ‘외국어 가능’ 같은 말을 덧붙이지 않습니다.</li>
+                    <li>진료 시간·점심시간·휴진일과 입구 사진을 맞춰 둡니다.</li>
+                    <li>후기에 답할 때 환자의 진료 내용이나 이름을 쓰지 않습니다.</li>
+                  </ol>
+                  <a className="button" href="https://www.google.com/business/" target="_blank" rel="noreferrer">구글 비즈니스 프로필 열기</a>
+                </>
               ),
             },
             {
               title: "네이버 지도에 올리기",
               lead: "네이버 스마트플레이스(무료). 메뉴 이름은 네이버가 바꿀 수 있습니다.",
               body: (
-                <ol className="steps-points numbered">
-                  <li>스마트플레이스에서 우리 의원 업체 정보를 엽니다.</li>
-                  <li>상세 설명에 한국어 소개문과 영문 소개문을 함께 넣습니다.</li>
-                  <li>영문 상호를 적는 칸이 있으면 영문 이름을 넣습니다.</li>
-                  <li>진료 시간과 휴진일을 구글과 똑같이 맞춥니다.</li>
-                </ol>
+                <>
+                  <ol className="steps-points numbered">
+                    <li>스마트플레이스에서 우리 의원 업체 정보를 엽니다.</li>
+                    <li>상세 설명에 한국어 소개문과 영문 소개문을 함께 넣습니다.</li>
+                    <li>영문 상호를 적는 칸이 있으면 영문 이름을 넣습니다.</li>
+                    <li>진료 시간과 휴진일을 구글과 똑같이 맞춥니다.</li>
+                  </ol>
+                  <a className="button" href="https://smartplace.naver.com/" target="_blank" rel="noreferrer">네이버 스마트플레이스 열기</a>
+                </>
               ),
             },
             {

@@ -12,6 +12,7 @@ import { Bilingual, Chip, PageHead, Section } from "../components/ui";
 import { ALLERGY_KINDS, PAST } from "../content/symptoms";
 import { myVisits } from "../clinic/server";
 import { openInNaverMap } from "../lib/naver";
+import { googleMapsSearchUrl } from "../lib/google-maps";
 import { agreeMe, eraseMe, refreshMe, removeCard, saveHealth, signOutMe, toggleFav, useMe } from "../patient/account";
 import { endPatientTest, startPatientTest } from "../patient/testSeed";
 import type { Health, SavedCard } from "../patient/server";
@@ -428,6 +429,9 @@ function MeHome() {
                   <button type="button" onClick={() => openInNaverMap(p)}>
                     <Navigation size={18} aria-hidden /> {t("places.openNaver")}
                   </button>
+                  <a className="button" href={googleMapsSearchUrl(`${p.name}, Incheon, South Korea`)} target="_blank" rel="noreferrer">
+                    <Navigation size={18} aria-hidden /> {t("places.openGoogle")}
+                  </a>
                   {p.phone && (
                     <a className="button" href={"tel:" + p.phone.replace(/[^\d+]/g, "")}>
                       <Phone size={18} aria-hidden /> {t("places.call")}

@@ -9,6 +9,7 @@ import { SCHOOL } from "../content/school";
 import { useHere } from "../state/here";
 import { useSchoolInfo } from "../state/prefs";
 import { openNaverSearch } from "../lib/naver";
+import { googleMapsSearchUrl } from "../lib/google-maps";
 import { Chip, Out, PageHead, Section } from "../components/ui";
 
 // The map library loads only when this tab opens.
@@ -38,7 +39,10 @@ function FacilityRow({ f }: { f: Facility }) {
           <Phone size={16} aria-hidden /> {f.phone}
         </a>
         <Out className="button" href={mapSearch(f.ko)}>
-          <MapPin size={16} aria-hidden /> {t("common.map")}
+          <MapPin size={16} aria-hidden /> {t("places.openNaver")}
+        </Out>
+        <Out className="button" href={googleMapsSearchUrl(`${f.ko}, ${f.address}`)}>
+          <MapPin size={16} aria-hidden /> {t("places.openGoogle")}
         </Out>
       </div>
     </article>
@@ -51,6 +55,8 @@ export function Places() {
   const { spot } = useHere();
   const at = school?.location ?? spot ?? SCHOOL.location;
   const [dept, setDept] = useState("JIM");
+  const deptName = t(deptKey(dept));
+  const googleQuery = school || !spot ? t((school ?? SCHOOL).name) + " " + deptName : deptName;
   return (
     <section className="places">
       <PageHead title={t("places.title")} icon={<Building2 />} />
@@ -78,9 +84,11 @@ export function Places() {
           className="button primary wide"
           onClick={() => openNaverSearch(school ? tk(school.name) + " " + tk(deptKey(dept)) : tk(deptKey(dept)), at)}
         >
-          <MapPin size={18} aria-hidden /> {t("places.mapSearch", { dept: t(deptKey(dept)) })}
+          <MapPin size={18} aria-hidden /> {t("places.mapSearch", { dept: deptName })} · {t("places.openNaver")}
         </button>
-        <p className="muted small">{t("places.naverNote")}</p>
+        <Out className="button wide" href={googleMapsSearchUrl(googleQuery)}>
+          <MapPin size={18} aria-hidden /> {t("places.openGoogle")} · {deptName}
+        </Out>
         <details className="hint">
           <summary>{t("places.which")}</summary>
           <p>{t("places.whichBody")}</p>
