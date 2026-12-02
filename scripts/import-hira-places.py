@@ -34,6 +34,13 @@ ALIASES = {
     "n368759038": "(의)광혜원한방병원",
     "n368756710": "용현보화한의원",
 }
+# Provider listings still use these older names or locations. The current HIRA name
+# and the provider record were reconciled by the public telephone number.
+PHONE_ALIASES = {
+    "n368755948": ("용현늘밝은안과의원", "032-881-9300"),
+    "n368755208": ("미추산부인과의원", "032-865-0270"),
+    "n368755991": ("참바른한방병원", "032-886-1725"),
+}
 
 
 def normalize(name):
@@ -75,11 +82,15 @@ def main():
 
     matched = set()
     for old in osm["places"]:
-        wanted = normalize(ALIASES.get(old["id"], old["name"]))
-        candidates = [
-            p for p in places.values()
-            if p["kind"] == old["kind"] and normalize(p["name"]) == wanted and distance(old, p) <= 150
-        ]
+        if old["id"] in PHONE_ALIASES:
+            name, phone = PHONE_ALIASES[old["id"]]
+            candidates = [p for p in places.values() if p["name"] == name and p["phone"] == phone and p["kind"] == old["kind"]]
+        else:
+            wanted = normalize(ALIASES.get(old["id"], old["name"]))
+            candidates = [
+                p for p in places.values()
+                if p["kind"] == old["kind"] and normalize(p["name"]) == wanted and distance(old, p) <= 150
+            ]
         if len(candidates) != 1:
             print("OSM only:", old["name"])
             continue

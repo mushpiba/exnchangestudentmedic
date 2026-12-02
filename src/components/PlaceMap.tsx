@@ -284,7 +284,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
             <button type="button" className="primary" onClick={() => openInNaverMap(selected)}>
               <Navigation size={18} aria-hidden /> {t("places.openNaver")}
             </button>
-            <a className="button" href={googleMapsSearchUrl([selected.alias ?? selected.name, selected.address ?? "Incheon, South Korea"].join(", "))} target="_blank" rel="noreferrer">
+            <a className="button" href={googleMapsSearchUrl([selected.name, selected.address ?? "Incheon, South Korea"].join(", "))} target="_blank" rel="noreferrer">
               <Navigation size={18} aria-hidden /> {t("places.openGoogle")}
             </a>
             {selected.phone && (

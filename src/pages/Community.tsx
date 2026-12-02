@@ -415,13 +415,21 @@ function Write() {
 
 export function Community({ route, hasSchool }: { route: string[]; hasSchool: boolean }) {
   const { t } = useI18n();
+  const audience = useAudience();
   const [head, id] = route;
   const feed = (FEEDS.includes(head as Feed) ? head : "all") as Feed;
   return (
     <section className="community">
       {head !== "post" && head !== "write" && (
         <>
-          {hasSchool ? <><SchoolHead current="board" /><p className="muted">{t("community.intro")}</p></> : <h1>{t("school.board")}</h1>}
+          {hasSchool ? (
+            <><SchoolHead current="board" /><p className="muted">{t("community.intro")}</p></>
+          ) : (
+            <div className="school-name">
+              <h1>{t("school.board")}</h1>
+              {audience === "student" && <a className="school-change" href={href("welcome", "school")}>{t("school.change")}</a>}
+            </div>
+          )}
         </>
       )}
       <Gate>

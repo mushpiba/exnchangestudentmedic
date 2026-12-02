@@ -1639,14 +1639,16 @@
       "phone": "032-439-2875"
     },
     {
-      "id": "hira-e3c9b3fbb4dba52cf3cd",
+      "id": "n368755208",
       "name": "미추산부인과의원",
       "kind": "clinic",
       "category": "의원",
       "lat": 37.4671313,
       "lng": 126.6809691,
       "address": "인천광역시 미추홀구 석정로 409, 동아프라자 2층 201호 (주안동)",
-      "phone": "032-865-0270"
+      "phone": "032-865-0270",
+      "nameEn": "Juanmi Obstetrics & Gynecology Clinic",
+      "alias": "주안미 산부인과"
     },
     {
       "id": "n12466313599",
@@ -3677,14 +3679,16 @@
       "phone": "032-889-7510"
     },
     {
-      "id": "hira-3c7f9878a42a4675e343",
+      "id": "n368755948",
       "name": "용현늘밝은안과의원",
       "kind": "clinic",
       "category": "의원",
       "lat": 37.4475032,
       "lng": 126.6493629,
       "address": "인천광역시 미추홀구 용정공원로83번길 59, 드림빌딩 5층 (용현동)",
-      "phone": "032-881-9300"
+      "phone": "032-881-9300",
+      "nameEn": "Neulbalgeun Eye Clinic",
+      "alias": "늘밝은안과"
     },
     {
       "id": "hira-a130179e0fdeb1b4c4f4",
@@ -5346,14 +5350,16 @@
       "phone": "032-424-8580"
     },
     {
-      "id": "hira-3bc1fa0b3f7177c316c7",
+      "id": "n368755991",
       "name": "참바른한방병원",
       "kind": "kmed",
       "category": "한방병원",
       "lat": 37.4599967,
       "lng": 126.6806531,
       "address": "인천광역시 미추홀구 미추홀대로 702, 효광빌딩 지하1,1,5,6층 (주안동)",
-      "phone": "032-886-1725"
+      "phone": "032-886-1725",
+      "nameEn": "Seongincheon Oriental Medicine Hospital",
+      "alias": "성인천한방병원"
     },
     {
       "id": "hira-fdb1ddca2f5178978242",
