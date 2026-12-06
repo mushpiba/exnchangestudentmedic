@@ -4,6 +4,8 @@
 // The scheme's search takes no coordinates, so "near campus" can only be said in the query text there.
 // The web map does take a camera, so on the web the same search is also framed on the campus: `c=` is
 // lng,lat,zoom — and what the camera is looking at is what Naver's place search ranks first.
+import { Capacitor } from "@capacitor/core";
+
 const PLAY_PACKAGE = "com.nhn.android.nmap";
 
 export type MapPlace = { name: string; lat: number; lng: number };
@@ -21,11 +23,14 @@ export function naverSearchUrl(query: string, at: Point, zoom = 15) {
 function open(path: string, params: Record<string, string>, web: string) {
   const query = new URLSearchParams({ ...params, appname: location.origin }).toString();
   const ua = navigator.userAgent;
-  if (/Android/i.test(ua)) {
+  // The Android app's WebView cannot open intent:// links (Capacitor hands them to ACTION_VIEW, which finds no
+  // handler), so the app takes the nmap:// route below with a web fallback, like iOS.
+  const native = Capacitor.isNativePlatform();
+  if (/Android/i.test(ua) && !native) {
     location.href = `intent://${path}?${query}#Intent;scheme=nmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=${PLAY_PACKAGE};S.browser_fallback_url=${encodeURIComponent(web)};end`;
     return;
   }
-  if (/iPhone|iPad|iPod/i.test(ua)) {
+  if (/iPhone|iPad|iPod/i.test(ua) || native) {
     // If the app opens, the page goes to the background and the web fallback is cancelled.
     const fallback = setTimeout(() => {
       if (!document.hidden) location.href = web;
