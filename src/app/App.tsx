@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import { ArrowLeft, BookOpen, Check, ClipboardList, Globe, GraduationCap, House, MapPin, MessagesSquare, Phone, Pill, RefreshCw, RotateCcw, UserRound, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, Globe, GraduationCap, House, MapPin, MessagesSquare, Phone, RefreshCw, RotateCcw, UserRound, X } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { LOCALES } from "../i18n/locales";
 import { go, href, useRoute } from "./router";
@@ -71,9 +71,7 @@ import { applyUpdate, useUpdateReady } from "../lib/update";
 
 const NAV: { to: string; key: MessageKey; Icon: typeof House }[] = [
   { to: "home", key: "nav.home", Icon: House },
-  { to: "places", key: "nav.map", Icon: MapPin },
-  { to: "meds", key: "tab.meds", Icon: Pill },
-  { to: "card", key: "tab.card", Icon: ClipboardList },
+  { to: "places", key: "nav.places", Icon: MapPin },
   { to: "school", key: "nav.school", Icon: GraduationCap },
   { to: "info", key: "nav.guide", Icon: BookOpen },
 ];
@@ -117,6 +115,8 @@ function LanguageDialog({ onClose }: { onClose: () => void }) {
  *  the tab bar is already its way out. So does the board, which carries its own back inside a post. */
 function upFrom(route: string[]): { to: string[]; key: MessageKey } | null {
   const [head, ...rest] = route;
+  // 약과 증상 카드는 탭이 아니다(2026-12-06, 4탭). 첫 화면에서도 홈으로 돌아갈 길을 둔다.
+  if ((head === "meds" || head === "card") && !rest.length) return { to: ["home"], key: "nav.home" };
   if (!rest.length) return null;
   if (head === "meds") return { to: ["meds"], key: "med.title" };
   if (head === "card" && ["view", "info"].includes(rest[0])) return { to: ["card"], key: "tab.card" };
@@ -337,7 +337,7 @@ export function App() {
 
   const hasSchool = audience === "student" && school !== null && school !== "none";
   const communityTab = hasSchool ? "school" : "community";
-  const section = ["community", "campus", "school"].includes(route[0]) ? communityTab : route[0];
+  const section = ["community", "campus", "school"].includes(route[0]) ? communityTab : ["meds", "card"].includes(route[0]) ? "home" : route[0];
   const up = upFrom(route);
   return (
     <>
@@ -355,7 +355,7 @@ export function App() {
             <RotateCcw size={16} aria-hidden />
             <span>처음</span>
           </a>
-          {/* 내 정보(2026-12-02). 탭이 이미 여섯 개라 위쪽에 둔다. */}
+          {/* 내 정보(2026-12-02). 탭은 네 개(홈, 병원·약국, 학교, 의료 안내)로 두고 내 정보는 위쪽에 둔다. */}
           <a className="button me-button" href={href("me")} aria-label={t("me.title")} title={t("me.title")} aria-current={route[0] === "me" ? "page" : undefined}>
             <UserRound size={20} aria-hidden />
           </a>

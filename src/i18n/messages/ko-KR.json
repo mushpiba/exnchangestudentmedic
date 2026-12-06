@@ -1503,5 +1503,10 @@
   "places.closedToday": "오늘 휴진",
   "places.closedUntil": "{date}까지 휴진",
   "places.closedNote": "의원이 NARU에 알린 휴진이에요. 가기 전에 전화로 확인하세요.",
-  "bring.short": "챙길 것"
+  "bring.short": "챙길 것",
+  "home.nowTitle": "지금 갈 수 있는 곳",
+  "home.nowSub": "지금 열려 있는 곳을 내 언어로 응대하는 곳부터 보여 줘요.",
+  "places.openUntil": "{time}까지",
+  "home.nowEmpty": "지금 문을 연 곳이 없어요. 위급하면 119에 전화하세요.",
+  "home.nowExample": "예시 데이터예요. 실제 영업시간, 응대 언어, NARU 검수 여부가 아니에요."
 }

@@ -1471,5 +1471,10 @@
   "bring.reset": "Tout décocher",
   "places.closedToday": "Fermé aujourd’hui",
   "places.closedUntil": "Fermé jusqu’au {date}",
-  "places.closedNote": "Le cabinet a signalé sa fermeture à NARU. Appelez avant d’y aller."
+  "places.closedNote": "Le cabinet a signalé sa fermeture à NARU. Appelez avant d’y aller.",
+  "home.nowTitle": "Où aller maintenant",
+  "home.nowSub": "Ouverts maintenant, d’abord ceux qui parlent votre langue.",
+  "places.openUntil": "Jusqu’à {time}",
+  "home.nowEmpty": "Rien n’est ouvert pour le moment. En urgence, appelez le 119.",
+  "home.nowExample": "Données d’exemple. Ce ne sont pas de vrais horaires, langues ou vérifications NARU."
 }

@@ -7,6 +7,7 @@ import { deptKey, symptomKey } from "../content/symptoms";
 import { Bilingual, CallButton, Notice, PageHead, Section } from "../components/ui";
 import { PhraseOverlay } from "../components/PhraseOverlay";
 import { GuideHome } from "./Guide";
+import { ToolRows } from "../components/ToolRows";
 
 const STEPS = ["book", "bring", "reception", "consult", "pay", "pharmacy"];
 
@@ -186,6 +187,7 @@ export function Info({ id }: { id?: string }) {
   return (
     <section className="info">
       <PageHead title={t("guide.title")} intro={t("guide.intro")} icon={<BookOpen />} />
+      <ToolRows />
       <GuideHome />
       <FirstVisit />
       <Section title={t("info.redFlags")} id="flags">

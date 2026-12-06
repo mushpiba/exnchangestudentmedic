@@ -1471,5 +1471,10 @@
   "bring.reset": "مسح كل العلامات",
   "places.closedToday": "مغلقة اليوم",
   "places.closedUntil": "مغلقة حتى {date}",
-  "places.closedNote": "أبلغت العيادة NARU بأنها مغلقة. اتصل للتأكد قبل الذهاب."
+  "places.closedNote": "أبلغت العيادة NARU بأنها مغلقة. اتصل للتأكد قبل الذهاب.",
+  "home.nowTitle": "أماكن يمكنك الذهاب إليها الآن",
+  "home.nowSub": "مفتوحة الآن، وأولًا التي تتحدث لغتك.",
+  "places.openUntil": "حتى {time}",
+  "home.nowEmpty": "لا يوجد مكان مفتوح الآن. في الطوارئ اتصل بـ 119.",
+  "home.nowExample": "بيانات مثال. ليست ساعات عمل أو لغات أو تحققات NARU حقيقية."
 }

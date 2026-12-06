@@ -1471,5 +1471,10 @@
   "bring.reset": "Quitar todas las marcas",
   "places.closedToday": "Cerrado hoy",
   "places.closedUntil": "Cerrado hasta el {date}",
-  "places.closedNote": "La clínica avisó a NARU de que está cerrada. Llama antes de ir."
+  "places.closedNote": "La clínica avisó a NARU de que está cerrada. Llama antes de ir.",
+  "home.nowTitle": "Lugares a los que puedes ir ahora",
+  "home.nowSub": "Abiertos ahora, primero los que atienden en tu idioma.",
+  "places.openUntil": "Hasta las {time}",
+  "home.nowEmpty": "Ahora no hay nada abierto. En una emergencia, llama al 119.",
+  "home.nowExample": "Datos de ejemplo. No son horarios, idiomas ni verificaciones de NARU reales."
 }

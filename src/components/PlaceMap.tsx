@@ -6,7 +6,7 @@ import { useI18n, type MessageKey } from "../i18n";
 import { nativeName, type Locale } from "../i18n/locales";
 import data from "../content/osm-places.json";
 import hira from "../content/hira-places.json";
-import { PLACE_LANGUAGE_CODES, checkedAt, languagesAt } from "../content/place-languages";
+import { EXAMPLE_IDS, PLACE_LANGUAGE_CODES, checkedAt, exampleAt, languagesAt } from "../content/place-languages";
 import { SCHOOL } from "../content/school";
 import { askHere, askHereIfAllowed, useHere } from "../state/here";
 import { useSchoolInfo } from "../state/prefs";
@@ -26,7 +26,8 @@ const filterKey = (f: Filter) => ("places.kind." + f) as MessageKey;
 const hiraPlaces = hira.places as Place[];
 const hiraIds = new Set(hiraPlaces.map((p) => p.id));
 const facilities = [...hiraPlaces, ...(data.places as Place[]).filter((p) => !hiraIds.has(p.id))];
-const exampleLanguages: Record<string, Locale> = { n368759148: "en-US", n7304684509: "vi-VN" };
+// 예시 데이터(place-languages.ts의 EXAMPLES). 화면에는 첫 언어만 '예시'로 보인다.
+const exampleLanguages: Record<string, Locale> = Object.fromEntries(EXAMPLE_IDS.map((id) => [id, exampleAt(id).languages[0]]));
 const searchable = (value: string) => value.toLowerCase().normalize("NFKC").replace(/\s+/g, "");
 
 /** Fill colours by kind; red only for emergency rooms. */
@@ -296,7 +297,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
               </span>
             )}
             <Langs id={selected.id} all showUnknown={selected.kind !== "school"} />
-            {!selectedCheckedAt && exampleLanguages[selected.id] && <span className="place-checked"><CrownMark /> {t("places.crownExample")}</span>}
+            {!selectedCheckedAt && exampleAt(selected.id)?.checked && <span className="place-checked"><CrownMark /> {t("places.crownExample")}</span>}
             {selectedCheckedAt && (
               <span className="place-checked">
                 <CrownMark /> {t("places.checked")}
@@ -344,7 +345,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
                 <span className="item-title" lang="ko">
                   {p.name}
                 </span>
-                {!checkedAt(p.id) && exampleLanguages[p.id] && <span className="place-checked"><CrownMark /> {t("places.crownExample")}</span>}
+                {!checkedAt(p.id) && exampleAt(p.id)?.checked && <span className="place-checked"><CrownMark /> {t("places.crownExample")}</span>}
                 {checkedAt(p.id) && <span className="sr-only">{t("places.checked")}</span>}
                 {favs.has(p.id) && <span className="sr-only">{t("places.fav")}</span>}
                 <span className="item-sub">

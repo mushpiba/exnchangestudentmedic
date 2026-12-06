@@ -1,20 +1,19 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  Ambulance, ArrowRight, BookOpen, Camera, ChevronRight, ClipboardCheck, ClipboardList, Globe, GraduationCap, Heart, MapPin, MessageCircle,
+  Ambulance, ArrowRight, BookOpen, ChevronRight, ClipboardCheck, Globe, GraduationCap, Heart, MapPin, MessageCircle,
   Moon, Phone, Route, Search, ShieldCheck, Siren, UsersRound,
 } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { nativeName } from "../i18n/locales";
 import { href } from "../app/router";
-import { useCard } from "../state/card";
 import { LINKS } from "../content/facilities";
 
 import { CONTACT_ICON } from "./Campus";
 import { campusAuth, community, type Board, type PostSummary } from "../campus/api";
 import { useSchoolInfo } from "../state/prefs";
+import { NowPlaces } from "../components/NowPlaces";
+import { ToolRows } from "../components/ToolRows";
 
-// The map library loads with the home screen's map, in its own chunk (shared with the map tab).
-const PlaceMap = lazy(() => import("../components/PlaceMap"));
 
 type Shortcut = { label: MessageKey; Icon: typeof MapPin; to: string; external?: boolean };
 
@@ -32,7 +31,6 @@ const HOME_BOARDS: Board[] = ["buddy", "review", "info", "qna", "free"];
 
 export function Home() {
   const { t } = useI18n();
-  const { lines } = useCard();
   const school = useSchoolInfo();
   // The student's own school page is only a shortcut when they have one.
   const shortcuts: Shortcut[] = school
@@ -58,52 +56,10 @@ export function Home() {
         <p>{t("home.helloSub")}</p>
       </section>
 
-      <section className="map-panel" aria-labelledby="map-panel-title">
-        <div className="map-panel-head">
-          <h2 id="map-panel-title">{t("places.mapTitle")}</h2>
-          <a className="mp-open" href={href("places")}>
-            {t("home.mapOpen")}
-            <ArrowRight className="flip" size={18} aria-hidden />
-          </a>
-        </div>
-        <p className="mp-hint">{t("home.mapHint")}</p>
-        <Suspense fallback={<div className="place-map preview" aria-busy="true" />}>
-          <PlaceMap preview />
-        </Suspense>
-      </section>
+      <ToolRows />
 
-      <div className="primary-actions">
-        <a className="action2" href={href("meds", "home")}>
-          <span className="icon-box">
-            <Globe size={20} aria-hidden />
-          </span>
-          <span className="a2-text">
-            <span className="a2-title">{t("meds.fromHome")}</span>
-            <span className="a2-sub">{t("meds.fromHomeSub")}</span>
-          </span>
-          <ChevronRight className="flip chev" size={20} aria-hidden />
-        </a>
-        <a className="action2" href={href("meds", "korea")}>
-          <span className="icon-box">
-            <Camera size={20} aria-hidden />
-          </span>
-          <span className="a2-text">
-            <span className="a2-title">{t("meds.fromKorea")}</span>
-            <span className="a2-sub">{t("home.medsSub")}</span>
-          </span>
-          <ChevronRight className="flip chev" size={20} aria-hidden />
-        </a>
-        <a className="action2" href={lines.length ? href("card", "view") : href("card")}>
-          <span className="icon-box">
-            <ClipboardList size={20} aria-hidden />
-          </span>
-          <span className="a2-text">
-            <span className="a2-title">{t("home.cardCta")}</span>
-            <span className="a2-sub">{lines.length ? t("home.cardResume", { n: lines.length }) : t("home.sub")}</span>
-          </span>
-          <ChevronRight className="flip chev" size={20} aria-hidden />
-        </a>
-      </div>
+      <NowPlaces />
+
 
       <a className="emergency-strip" href={href("info", "flags")}>
         <Siren size={20} aria-hidden />

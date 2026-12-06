@@ -363,6 +363,30 @@ dialog::backdrop { background: rgb(38 37 35 / 0.55); }
 .a2-sub { color: var(--ink-2); text-wrap: pretty; }
 .chev { flex: none; color: var(--ink-3); }
 .home .section h2 { margin-bottom: 12px; }
+/* Home (2026-12-06): one surface style. The map lives in the places tab, not on home;
+   the actions read as one grouped list, and nothing sits as a card inside a card. */
+.now-places { margin-top: 20px; }
+.now-sub { margin: 0 0 12px; color: var(--ink-2); text-wrap: pretty; }
+.now-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hair-2); border-radius: 16px; background: var(--surface); overflow: hidden; }
+.now-list li + li { border-top: 1px solid var(--hair-2); }
+.now-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 14px 16px; color: var(--ink); text-decoration: none; }
+.now-row:hover { background: var(--hover); }
+.now-text { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.now-name { font-size: 18px; line-height: 26px; font-weight: 500; }
+.now-meta { color: var(--ink-2); }
+.now-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
+.now-open { display: inline-flex; align-items: center; gap: 4px; color: var(--brand-ink); font-weight: 500; }
+.now-tags .lang-badge.mine { background: var(--brand-soft); border-color: transparent; color: var(--brand-ink); }
+.now-checked { padding: 0 8px; border-radius: 999px; background: var(--ink); color: var(--surface); font-size: 16px; line-height: 24px; }
+.now-example { margin: 8px 0 0; color: var(--ink-3); font-size: 16px; text-wrap: pretty; }
+.primary-actions.grouped { gap: 0; margin-top: 16px; border: 1px solid var(--hair-2); border-radius: 16px; background: var(--surface); overflow: hidden; }
+.primary-actions.grouped .action2 { border: 0; border-radius: 0; }
+.primary-actions.grouped .action2 + .action2 { border-top: 1px solid var(--hair-2); }
+.home .emergency-strip { margin-top: 16px; }
+.home .school-card { margin-top: 24px; }
+.home .buddy-cta { margin: 0 0 16px; padding: 12px 0; border-radius: 0; border-top: 1px solid var(--hair-2); border-bottom: 1px solid var(--hair-2); background: none; color: var(--ink); }
+.home .buddy-cta small { color: var(--ink-2); }
+.home .buddy-cta > svg { color: var(--brand); }
 .quick { display: flex; flex-wrap: wrap; gap: 8px; }
 .quick-chip {
   display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px;

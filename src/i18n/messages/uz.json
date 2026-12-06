@@ -1623,5 +1623,10 @@
   "bring.reset": "Barcha belgilarni o‘chirish",
   "places.closedToday": "Bugun yopiq",
   "places.closedUntil": "{date}gacha yopiq",
-  "places.closedNote": "Klinika NARUga yopiqligini xabar qilgan. Borishdan oldin qo‘ng‘iroq qilib aniqlang."
+  "places.closedNote": "Klinika NARUga yopiqligini xabar qilgan. Borishdan oldin qo‘ng‘iroq qilib aniqlang.",
+  "home.nowTitle": "Hozir borish mumkin bo‘lgan joylar",
+  "home.nowSub": "Hozir ochiq joylar, avval sizning tilingizda xizmat ko‘rsatadiganlari.",
+  "places.openUntil": "{time} gacha",
+  "home.nowEmpty": "Hozir ochiq joy yo‘q. Shoshilinch holatda 119 ga qo‘ng‘iroq qiling.",
+  "home.nowExample": "Namuna ma’lumot. Haqiqiy ish vaqti, tillar yoki NARU tekshiruvi emas."
 }

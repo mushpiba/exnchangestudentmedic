@@ -1471,5 +1471,10 @@
   "bring.reset": "تمام نشان ہٹائیں",
   "places.closedToday": "آج بند ہے",
   "places.closedUntil": "{date} تک بند ہے",
-  "places.closedNote": "کلینک نے NARU کو بند ہونے کی اطلاع دی ہے۔ جانے سے پہلے فون کر لیں۔"
+  "places.closedNote": "کلینک نے NARU کو بند ہونے کی اطلاع دی ہے۔ جانے سے پہلے فون کر لیں۔",
+  "home.nowTitle": "ابھی جانے کی جگہیں",
+  "home.nowSub": "ابھی کھلی جگہیں، پہلے وہ جو آپ کی زبان بولتی ہیں۔",
+  "places.openUntil": "{time} تک",
+  "home.nowEmpty": "ابھی کوئی جگہ کھلی نہیں۔ ایمرجنسی میں 119 پر کال کریں۔",
+  "home.nowExample": "مثالی ڈیٹا۔ یہ اصل اوقات، زبانیں یا NARU جانچ نہیں ہیں۔"
 }

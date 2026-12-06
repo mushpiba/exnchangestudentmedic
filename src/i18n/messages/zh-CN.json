@@ -1503,5 +1503,10 @@
   "bring.reset": "清除所有勾选",
   "places.closedToday": "今日休诊",
   "places.closedUntil": "休诊至{date}",
-  "places.closedNote": "这是诊所告知NARU的休诊信息。去之前请先打电话确认。"
+  "places.closedNote": "这是诊所告知NARU的休诊信息。去之前请先打电话确认。",
+  "home.nowTitle": "现在可以去的地方",
+  "home.nowSub": "现在营业的地方，优先显示能用你的语言接待的。",
+  "places.openUntil": "营业至 {time}",
+  "home.nowEmpty": "现在没有营业的地方。紧急情况请拨打 119。",
+  "home.nowExample": "示例数据，并非真实的营业时间、接待语言或 NARU 核实结果。"
 }

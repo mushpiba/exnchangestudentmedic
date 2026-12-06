@@ -1470,5 +1470,10 @@
   "places.closedToday": "Closed today",
   "places.closedUntil": "Closed until {date}",
   "places.closedNote": "The clinic told NARU it is closed. Call before you go.",
-  "bring.short": "What to bring"
+  "bring.short": "What to bring",
+  "home.nowTitle": "Places you can go now",
+  "home.nowSub": "Open now, with places that speak your language first.",
+  "places.openUntil": "Until {time}",
+  "home.nowEmpty": "Nothing is open right now. In an emergency, call 119.",
+  "home.nowExample": "Example data. These are not real opening hours, languages or NARU checks."
 }

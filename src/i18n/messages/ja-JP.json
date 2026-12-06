@@ -1503,5 +1503,10 @@
   "bring.reset": "チェックをすべて消す",
   "places.closedToday": "本日休診",
   "places.closedUntil": "{date}まで休診",
-  "places.closedNote": "医院がNARUに知らせた休診です。行く前に電話で確認してください。"
+  "places.closedNote": "医院がNARUに知らせた休診です。行く前に電話で確認してください。",
+  "home.nowTitle": "今行けるところ",
+  "home.nowSub": "今開いている場所を、あなたの言語で対応できるところから表示します。",
+  "places.openUntil": "{time}まで",
+  "home.nowEmpty": "今開いている場所はありません。緊急時は119に電話してください。",
+  "home.nowExample": "例のデータです。実際の営業時間・対応言語・NARUの確認ではありません。"
 }

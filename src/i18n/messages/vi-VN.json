@@ -1471,5 +1471,10 @@
   "bring.reset": "Bỏ tất cả dấu",
   "places.closedToday": "Hôm nay nghỉ",
   "places.closedUntil": "Nghỉ đến {date}",
-  "places.closedNote": "Phòng khám đã báo cho NARU là tạm nghỉ. Hãy gọi điện hỏi trước khi đến."
+  "places.closedNote": "Phòng khám đã báo cho NARU là tạm nghỉ. Hãy gọi điện hỏi trước khi đến.",
+  "home.nowTitle": "Nơi bạn có thể đến ngay",
+  "home.nowSub": "Nơi đang mở cửa, ưu tiên nơi phục vụ bằng ngôn ngữ của bạn.",
+  "places.openUntil": "Đến {time}",
+  "home.nowEmpty": "Hiện không có nơi nào mở cửa. Khẩn cấp hãy gọi 119.",
+  "home.nowExample": "Dữ liệu mẫu. Không phải giờ mở cửa, ngôn ngữ hay xác minh NARU thật."
 }
