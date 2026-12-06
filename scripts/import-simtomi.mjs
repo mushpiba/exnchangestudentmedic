@@ -6,7 +6,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const source = process.argv[2] ?? join(root, "../../assets/flutter_assets/assets/json");
+const source = process.argv[2] ?? join(root, "../_보관/심토미_APK_풀어놓은것/assets/flutter_assets/assets/json");
 const out = join(root, "src/i18n/simtomi");
 
 const categories = "BFR BWH BNR BRE BEA BOR BDT BHV BGI BMS BUR BOG BOP BPY BDM BAL BED BBR BIM BZZ".split(" ");

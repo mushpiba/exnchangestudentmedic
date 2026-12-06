@@ -1,14 +1,12 @@
-# NARU 앱(APK) 시험용 사본
+# NARU 안드로이드 앱(APK)
 
-이 폴더는 웹 저장소 `..\codex\exnchangestudentmedic`를 2026-12-06에 복제(`dd7b97e`)해 Capacitor 9로 감싼 안드로이드 프로젝트다. 화면·사용성 수정을 휴대폰 앱에서 마음껏 시험해 보는 곳이다. 서비스 배포는 계속 웹(GitHub Pages)이다(`문서\04` 결정 17).
+이 폴더는 웹 저장소를 2026-12-06에 복제(`dd7b97e`)해 Capacitor 9로 감싼 것이다. 같은 날 사용자가 이 폴더를 작업 저장소로 정했다. 서비스 배포는 웹(GitHub Pages)이고, APK는 같은 코드로 만든다.
 
-## git 원격 — 로컬 전용 (2026-12-06 사용자 결정)
+## git 원격 (2026-12-06 사용자 결정으로 바꿈)
 
-- `upstream` = `github.com/mushpiba/exnchangestudentmedic`. **받아 오기만 된다.** 푸시 주소는 `PUSH_DISABLED_choose_a_remote_first`라서 `git push`가 실패한다. 원본 `main`에 푸시하면 GitHub Pages가 바로 바뀌기 때문이다.
-- `.git\hooks\pre-push`가 원본 주소로 가는 푸시를 한 번 더 거부한다. 이 훅은 git이 옮기지 않는 로컬 파일이라, 폴더를 새로 복제하면 다시 만들어야 한다.
-- 원본의 새 변경 받기: `git fetch upstream` 후 `git merge upstream/main`.
-- 여기서 고친 화면을 웹에 옮기기: 원본 저장소에서 `git fetch ..\..\naru-app <브랜치>` 후 필요한 커밋만 `git cherry-pick`한다. 앱 감싸기 파일(`android\`, `capacitor.config.ts`, 아래 표의 바꾼 곳)은 옮기지 않는다.
-- 나중에 원격이 필요하면 새 비공개 저장소를 만들어 `git remote add origin <주소>`로 붙인다. 그때 `.github\workflows\pages.yml`을 지우거나 꺼야 그 저장소에서 Pages 배포가 돌지 않는다.
+- `upstream` = `github.com/mushpiba/exnchangestudentmedic`. 받기와 푸시 모두 이 주소다. `main`에 푸시하면 GitHub Actions가 Pages에 배포한다.
+- 처음 복제할 때 둔 푸시 막음(푸시 주소 `PUSH_DISABLED_choose_a_remote_first`, `.git\hooks\pre-push`)은 지웠다.
+- 앱 감싸기 파일(`android\`, `capacitor.config.ts`, 아래 표의 바꾼 곳)도 웹 저장소에 함께 올라간다. `update.ts`·`naver.ts`의 바뀐 동작은 앱 안에서만 켜지므로 웹에는 영향이 없다.
 
 ## 원본과 다른 곳
 
