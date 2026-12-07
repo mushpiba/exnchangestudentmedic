@@ -19,6 +19,7 @@ export function ClinicStart() {
   return (
     <div className="clinic">
       <Steps
+        exit={null}
         doneLabel="질문지 만들러 가기"
         onDone={() => {
           saveClinic({ setupAt: c.setupAt || today() });

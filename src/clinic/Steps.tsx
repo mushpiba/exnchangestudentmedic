@@ -1,7 +1,9 @@
 // 한 화면에 한 가지씩 넘기는 틀. 의원이 처음 하는 일(설정, 질문지, 점검, 교육)은 모두 이것으로 보여 준다.
 // 긴 페이지 하나에 다 펼치면 바쁜 접수대에서는 어디까지 했는지 잃어버린다.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { href } from "../app/router";
+import { useFlowMode } from "../components/Flow";
 
 export type Step = {
   /** 화면 제목. 질문이나 할 일 하나. */
@@ -25,13 +27,17 @@ export function Steps({
   doneLabel = "끝내기",
   start = 0,
   onStep,
+  exit = href("clinic"),
 }: {
   steps: Step[];
   onDone: () => void;
   doneLabel?: string;
   start?: number;
   onStep?: (i: number) => void;
+  /** 닫기(X)로 갈 주소. 이 흐름 동안 위쪽 줄은 숨는다. null이면 위쪽 줄을 그대로 둔다(로그인·첫 설정처럼 다른 출구가 없는 곳). */
+  exit?: string | null;
 }) {
+  useFlowMode(exit !== null);
   const [at, setAt] = useState(Math.min(start, steps.length - 1));
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
   const title = useRef<HTMLHeadingElement>(null);
@@ -52,21 +58,28 @@ export function Steps({
 
   return (
     <div className="steps">
-      <div
-        className="steps-bar"
-        role="progressbar"
-        aria-label="진행"
-        aria-valuemin={1}
-        aria-valuemax={steps.length}
-        aria-valuenow={i + 1}
-      >
-        {steps.map((_, j) => (
-          <span key={j} className={j < i ? "done" : j === i ? "now" : ""} />
-        ))}
+      <div className="steps-top">
+        {exit !== null && (
+          <a className="flow-icon" href={exit} aria-label="닫기" title="닫기">
+            <X size={22} aria-hidden />
+          </a>
+        )}
+        <div
+          className="steps-bar"
+          role="progressbar"
+          aria-label="진행"
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-valuenow={i + 1}
+        >
+          {steps.map((_, j) => (
+            <span key={j} className={j < i ? "done" : j === i ? "now" : ""} />
+          ))}
+        </div>
+        <p className="steps-count">
+          {i + 1} / {steps.length}
+        </p>
       </div>
-      <p className="steps-count">
-        {i + 1} / {steps.length}
-      </p>
       <section className={"steps-card " + dir} key={i}>
         <h1 ref={title} tabIndex={-1}>
           {step.title}
@@ -131,7 +144,13 @@ export function Choice({
   role?: "radio" | "checkbox";
 }) {
   return (
-    <button type="button" role={role} aria-checked={on} className={"choice" + (on ? " on" : "")} onClick={onClick}>
+    <button
+      type="button"
+      role={role}
+      aria-checked={on}
+      className={"choice" + (on ? " on" : "")}
+      onClick={onClick}
+    >
       {icon && <span className="choice-icon">{icon}</span>}
       <span className="choice-text">
         <strong>{title}</strong>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, BookOpen, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, MessageCircleMore, Siren } from "lucide-react";
+import { AlertTriangle, BookOpen, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, MessageCircleMore, ShieldAlert, ShieldCheck, Siren } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { href } from "../app/router";
 import { CONDITIONS, FLAGS, careKey, flagKey, otcKey, summaryKey } from "../content/conditions";
@@ -188,6 +188,30 @@ export function Info({ id }: { id?: string }) {
     <section className="info">
       <PageHead title={t("guide.title")} intro={t("guide.intro")} icon={<BookOpen />} />
       <ToolRows />
+      <Section title={t("info.life")}>
+        <div className="primary-actions grouped">
+          <a className="action2" href={href("info", "allergy")}>
+            <span className="icon-box">
+              <ShieldAlert size={20} aria-hidden />
+            </span>
+            <span className="a2-text">
+              <span className="a2-title">{t("allergy.title")}</span>
+              <span className="a2-sub">{t("allergy.rowSub")}</span>
+            </span>
+            <ChevronRight className="flip chev" size={20} aria-hidden />
+          </a>
+          <a className="action2" href={href("info", "arrival")}>
+            <span className="icon-box">
+              <ShieldCheck size={20} aria-hidden />
+            </span>
+            <span className="a2-text">
+              <span className="a2-title">{t("cont.arrivalTitle")}</span>
+              <span className="a2-sub">{t("arrival.rowSub")}</span>
+            </span>
+            <ChevronRight className="flip chev" size={20} aria-hidden />
+          </a>
+        </div>
+      </Section>
       <GuideHome />
       <FirstVisit />
       <Section title={t("info.redFlags")} id="flags">

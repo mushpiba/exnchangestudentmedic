@@ -1,6 +1,7 @@
 // In-app map of clinics, hospitals and pharmacies near campus.
 // Facility pins come from the HIRA snapshot and earlier OpenStreetMap records.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BottomSheet } from "./BottomSheet";
 import { CalendarOff, Languages, LocateFixed, Navigation, Phone, Star } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { nativeName, type Locale } from "../i18n/locales";
@@ -281,10 +282,11 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
         </p>
       )}
 
+      {/* 장소를 고르면 지도 위로 시트가 올라온다(2026-12-07). 지도는 어두워진 뒤쪽에 그대로 보인다. */}
       {selected && (
-        <article className="place-card" aria-live="polite">
+        <BottomSheet title={<span lang="ko">{selected.name}</span>} onClose={() => setSelected(null)} key={selected.id}>
+        <article className="place-card">
           <div className="place-card-head">
-            <strong lang="ko">{selected.name}</strong>
             {selected.nameEn && <span>{selected.nameEn}</span>}
             {selected.address && <span lang="ko">{selected.address}</span>}
             <span className="place-kind">
@@ -324,6 +326,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
             <FavButton place={selected} on={favs.has(selected.id)} />
           </div>
         </article>
+        </BottomSheet>
       )}
 
       {!preview && (

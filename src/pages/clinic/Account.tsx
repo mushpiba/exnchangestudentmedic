@@ -216,6 +216,7 @@ export function AgreePage() {
         </p>
       )}
       <Steps
+        exit={null}
         steps={steps}
         doneLabel="동의하고 시작"
         onDone={async () => {

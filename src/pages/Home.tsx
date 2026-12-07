@@ -13,6 +13,8 @@ import { campusAuth, community, type Board, type PostSummary } from "../campus/a
 import { useSchoolInfo } from "../state/prefs";
 import { NowPlaces } from "../components/NowPlaces";
 import { ToolRows } from "../components/ToolRows";
+import { HomeHead } from "../components/HomeHead";
+import { ContinueCard } from "../components/ContinueCard";
 
 
 type Shortcut = { label: MessageKey; Icon: typeof MapPin; to: string; external?: boolean };
@@ -51,10 +53,8 @@ export function Home() {
 
   return (
     <div className="home">
-      <section className="hello">
-        <h1>{t("home.hello")}</h1>
-        <p>{t("home.helloSub")}</p>
-      </section>
+      <HomeHead />
+      <ContinueCard />
 
       <ToolRows />
 

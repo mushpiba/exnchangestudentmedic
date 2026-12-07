@@ -334,9 +334,6 @@ dialog::backdrop { background: rgb(38 37 35 / 0.55); }
 }
 
 /* ---------- Home ---------- */
-.hello { padding-top: 24px; }
-.hello h1 { margin: 0; }
-.hello p { margin: 8px 0 0; color: var(--ink-2); text-wrap: pretty; }
 .primary-actions { display: grid; gap: 12px; margin-top: 16px; }
 /* Home: the map comes first, framed in the brand green */
 .map-panel { margin-top: 24px; padding: 16px; border-radius: 20px; background: var(--brand); color: #fff; }
@@ -698,7 +695,8 @@ dialog.phrase {
   width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0;
   border-radius: 0; background: var(--surface);
 }
-dialog.phrase[open] { animation: fade 0.2s var(--ease); }
+dialog.phrase[open] { animation: sheet-up 0.3s var(--ease); }
+dialog.phrase::backdrop { animation: fade 0.2s ease-out; }
 .ov-inner { display: flex; flex-direction: column; min-height: 100%; max-width: 560px; margin: 0 auto; padding: 8px 20px max(24px, env(safe-area-inset-bottom)); }
 .ov-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
 .ov-note { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-2); }
@@ -1703,8 +1701,6 @@ main .test-bar { margin: 12px 0 0; padding: 8px 12px; border: 1px dashed var(--c
 .test-button { border-color: var(--control); border-style: dashed; }
 
 /* 내 정보(2026-12-02) */
-.me-button { width: 48px; padding: 0; flex: none; color: var(--ink-2); }
-.me-button[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
 /* 사람 아이콘이 들어오면서 375px의 위쪽 줄이 꽉 찬다(우즈베크어 언어 이름 기준). 좁은 화면에서는 사이 간격과 언어 단추 안쪽을 줄인다. */
 @media (max-width: 400px) {
   .topbar, .topbar .top-actions { gap: 4px; }
@@ -1734,3 +1730,154 @@ main .test-bar { margin: 12px 0 0; padding: 8px 12px; border: 1px dashed var(--c
   display: inline-flex; align-items: center; gap: 4px; justify-self: start; width: fit-content;
   padding: 2px 8px; border-radius: 6px; background: var(--warn-soft); color: var(--warn-ink); font-size: 14px; font-weight: 500;
 }
+
+/* ---------- Flow mode, sheets, motion (2026-12-07) ----------
+   codex/uiux-research-2026-12-06/03_인터랙션_명세.md. Inside a one-line flow (symptom card, clinic steps) the
+   app's own top bar and tabs step aside; one bar with back, progress and close takes their place. */
+.in-flow body { --tab-h: 0px; }
+.in-flow .topbar, .in-flow .tabbar, .in-flow main > .page-back, .in-flow .update-bar { display: none; }
+.in-flow main { padding-bottom: 24px; }
+.flow-top {
+  position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 4px;
+  height: 56px; margin: 0 calc(-1 * var(--gutter)); padding: 0 8px;
+  background: var(--bg); border-bottom: 1px solid var(--hair);
+}
+.flow-icon {
+  flex: none; display: inline-grid; place-items: center; width: 48px; height: 48px; padding: 0;
+  border: 0; border-radius: 12px; background: transparent; color: var(--ink); text-decoration: none;
+}
+.flow-icon:hover { background: var(--tonal); }
+.flow-mid { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.flow-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(38, 37, 35, 0.12); overflow: hidden; }
+.flow-bar span { display: block; height: 100%; border-radius: 3px; background: var(--brand); transition: width 0.3s var(--ease); }
+.flow-count { flex: none; color: var(--ink-3); font: 500 15px/1 var(--f-num); font-variant-numeric: tabular-nums; }
+.flow-sos {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 10px;
+  border-radius: 10px; background: var(--sos-soft); color: var(--sos); font-weight: 500; text-decoration: none;
+}
+/* The main action of a flow screen stays in reach at the foot of the screen while the options scroll. */
+.in-flow .ix-next, .in-flow .ix-ask > .primary.wide {
+  position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2;
+  box-shadow: 0 6px 20px rgb(38 37 35 / 0.18);
+}
+.in-flow .ix-chips { top: 56px; }
+
+/* Clinic step screens: close and progress share the top row. */
+.steps-top { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; margin: 0 calc(-1 * var(--gutter)); padding: 4px 8px; background: var(--bg); }
+.steps-top .steps-bar { flex: 1; margin: 0; }
+.steps-top .steps-count { margin: 0; padding-inline-end: 8px; }
+.steps-top + .steps-card { margin-top: 16px; }
+
+/* Bottom sheet: as tall as its content, at most 85% of the screen, scrolling inside. */
+dialog.bsheet {
+  position: fixed; inset: auto 0 0 0; width: min(100%, var(--page)); max-width: 100%; max-height: 85dvh;
+  margin: 0 auto; padding: 0; border-radius: 24px 24px 0 0; background: var(--bg);
+  flex-direction: column; overflow: hidden;
+}
+dialog.bsheet[open] { display: flex; animation: sheet-up 0.3s var(--ease); }
+dialog.bsheet::backdrop { background: rgb(0 0 0 / 0.28); animation: fade 0.2s ease-out; }
+dialog.bsheet.is-closing { animation: sheet-down 0.22s cubic-bezier(0.4, 0, 1, 1) forwards; }
+dialog.bsheet.is-closing::backdrop { animation: fade-out 0.22s ease-in forwards; }
+html:has(dialog.bsheet[open]) { overflow: hidden; }
+.bsheet-grab { flex: none; padding: 8px 12px 4px 24px; touch-action: none; cursor: grab; }
+[dir="rtl"] .bsheet-grab { padding: 8px 24px 4px 12px; }
+.bsheet-handle { display: block; width: 40px; height: 4px; margin: 0 auto 4px; border-radius: 2px; background: var(--hair-2); }
+.bsheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bsheet-head h2 { margin: 0; font-size: 20px; line-height: 28px; }
+.bsheet-x { flex: none; width: 48px; padding: 0; border: 0; background: var(--raised); border-radius: 12px; }
+.bsheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 8px 24px calc(24px + env(safe-area-inset-bottom)); }
+.bsheet-body > :first-child { margin-top: 0; }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-down { from { transform: translateY(var(--drag, 0px)); } to { transform: translateY(100%); } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* Press: rows answer with their background only (scaling a grey row shakes its text); cards and big
+   choices sink a little. The browser's :active follows the finger and lets go when the finger scrolls. */
+button:active, .button:active { transform: none; }
+.item:active, .action2:active, .now-row:active, .ix-trail button:active, .ix-row:active, .langs button:active { background: var(--tonal-2); }
+.primary:active, .tile:active, .choice:active, .ix-way:active, .ans:active, .ix-seg button:active {
+  transform: scale(0.985); transition-duration: 0.08s;
+}
+.primary:active { background: var(--brand-ink); }
+.bsheet .place-card { margin: 0; padding: 0; border: 0; background: none; }
+.bsheet .place-actions { position: sticky; bottom: 0; padding-top: 8px; background: var(--bg); }
+
+/* Home head (2026-12-07): greeting on the left, notifications and "me" on the right. */
+.home-head { display: flex; align-items: center; gap: 8px; padding-top: 20px; }
+.home-greet { flex: 1; min-width: 0; }
+.home-greet p { margin: 0; color: var(--ink-2); }
+.home-greet h1 { margin: 2px 0 0; font-size: 24px; line-height: 32px; overflow-wrap: anywhere; }
+.home-round {
+  position: relative; flex: none; display: inline-grid; place-items: center; width: 48px; height: 48px; padding: 0;
+  border: 1px solid var(--hair-2); border-radius: 50%; background: var(--surface); color: var(--ink); text-decoration: none;
+}
+.home-me { background: var(--brand-soft); border-color: transparent; color: var(--brand-ink); font-size: 18px; font-weight: 500; }
+.home-dot {
+  position: absolute; top: -2px; inset-inline-end: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  background: var(--brand); color: #fff; font: 500 13px/20px var(--f-num); text-align: center;
+}
+.bell-empty { display: grid; justify-items: center; gap: 6px; padding: 12px 0 8px; text-align: center; color: var(--ink-2); }
+.bell-empty strong { color: var(--ink); font-size: 18px; }
+.bell-empty p { margin: 0; }
+
+/* Continue card: whatever the student was in the middle of, one tap away. */
+.continue {
+  position: relative; display: grid; gap: 4px; margin-top: 16px; padding: 18px 56px 18px 20px; border-radius: 20px;
+  background: var(--ink); color: #fff; text-decoration: none;
+}
+[dir="rtl"] .continue { padding: 18px 20px 18px 56px; }
+.continue-label { display: inline-flex; align-items: center; gap: 6px; color: rgb(255 255 255 / 0.72); font-size: 15px; }
+.continue-title { font-size: 20px; line-height: 28px; font-weight: 500; }
+.continue-sub { color: rgb(255 255 255 / 0.8); }
+.continue-bar { display: block; height: 6px; margin-top: 10px; border-radius: 3px; background: rgb(255 255 255 / 0.18); overflow: hidden; }
+.continue-bar span { display: block; height: 100%; border-radius: 3px; background: var(--brand-soft); transition: width 0.3s var(--ease); }
+.continue-go { position: absolute; inset-inline-end: 18px; top: 50%; translate: 0 -50%; }
+.continue:active { transform: scale(0.985); transition: transform 0.08s; }
+
+/* Allergy card (2026-12-07). */
+.allergy-group { margin: 16px 0 8px; font-size: 17px; }
+.allergy-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.allergy-chip { gap: 8px; min-height: 48px; padding: 8px 14px 8px 10px; background: var(--surface); border-color: var(--hair-2); font-weight: 400; text-align: start; }
+.allergy-chip .chip-box {
+  display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 5px;
+  border: 1.5px solid var(--ink-3); background: var(--surface); color: #fff;
+}
+.allergy-chip.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-ink); font-weight: 500; }
+.allergy-chip.on .chip-box { background: var(--brand); border-color: var(--brand); }
+.allergy-other { display: grid; gap: 6px; margin-top: 16px; font-weight: 500; }
+.allergy-other input { min-height: 48px; padding: 10px 12px; border: 1px solid var(--hair-2); border-radius: 10px; background: var(--surface); font: inherit; font-weight: 400; }
+.allergy-toggle { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 17px; }
+.allergy-toggle input { flex: none; width: 24px; height: 24px; accent-color: var(--brand); }
+.allergy-actions { position: sticky; bottom: calc(var(--tab-h) + 8px); z-index: 2; display: grid; gap: 8px; margin: 8px 0 24px; padding: 12px 0; background: var(--bg); }
+.allergy-actions button { min-height: 56px; font-size: 17px; }
+.allergy-actions .muted { margin: 0; text-align: center; }
+dialog.bsheet.bsheet-full { height: 100dvh; max-height: 100dvh; border-radius: 0; }
+.allergy-card { display: grid; gap: 18px; padding-bottom: 16px; }
+.allergy-line { display: grid; gap: 6px; }
+.allergy-ko { margin: 0; font-family: var(--f-ko); font-size: 24px; line-height: 34px; font-weight: 500; color: var(--ink); text-wrap: pretty; }
+.allergy-ko.small { font-size: 18px; line-height: 26px; color: var(--ink-2); }
+.allergy-line.is-call .allergy-ko { color: var(--sos); }
+.allergy-mine { margin: 0; color: var(--ink-2); font-size: 16px; line-height: 24px; }
+.allergy-list { display: grid; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.allergy-list li { display: grid; gap: 2px; padding: 12px 16px; border-radius: 12px; background: var(--brand-soft); }
+.allergy-list strong { font-family: var(--f-ko); font-size: 26px; line-height: 34px; font-weight: 600; color: var(--brand-ink); }
+.allergy-list span { color: var(--ink-2); }
+.allergy-list small { color: var(--ink-2); font-family: var(--f-ko); }
+
+/* First weeks checklist. */
+.arrival-progress { display: grid; gap: 8px; margin-bottom: 16px; color: var(--ink-2); }
+.arrival-progress .continue-bar { margin: 0; background: var(--tonal); }
+.arrival-progress .continue-bar span { background: var(--brand); }
+.arrival-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.arrival-list li { display: flex; gap: 12px; padding: 16px; border: 1px solid var(--hair-2); border-radius: 16px; background: var(--surface); }
+.arrival-list li.done { background: var(--paper); }
+.arrival-list li.done strong { color: var(--ink-2); text-decoration: line-through; }
+.arrival-tick { flex: none; width: 48px; height: 48px; padding: 0; border: 2px solid var(--ink-3); border-radius: 12px; background: var(--surface); color: #fff; }
+.arrival-tick[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); }
+.arrival-text { display: grid; gap: 4px; min-width: 0; }
+.arrival-text strong { font-size: 18px; line-height: 26px; }
+.arrival-text p { margin: 0; color: var(--ink-2); line-height: 1.6; }
+.arrival-tag { justify-self: start; padding: 2px 8px; border-radius: 6px; background: var(--tonal); color: var(--ink-2); font-size: 14px; font-weight: 500; }
+.arrival-tag.must { background: var(--warn-soft); color: var(--warn-ink); }
+.arrival-src { font-size: 15px; color: var(--ink-3) !important; overflow-wrap: anywhere; }
+.allergy-chip.on .chip-box svg { opacity: 1; color: #fff; }

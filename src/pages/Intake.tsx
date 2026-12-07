@@ -9,6 +9,9 @@ import { useCard, type Card, type Value } from "../state/card";
 import { Tick } from "../components/ui";
 import { Dictate } from "../components/Dictate";
 import { ConditionList } from "./Info";
+import { FlowTop, useFlowMode } from "../components/Flow";
+import { BottomSheet } from "../components/BottomSheet";
+import { enter } from "../lib/motion";
 import { ALLERGY_KINDS, CATEGORIES, ONSETS, PREGNANCY, categoryKey, symptom, symptomKey } from "../content/symptoms";
 import { hear, type Speech } from "../intake/speech";
 import { DETAILS, detailKey, optionKey } from "../content/details";
@@ -113,12 +116,23 @@ function Flow({ x, start }: { x: IntakeText; start?: string }) {
     );
 
   const step = currentStep(bank, flow);
+  const prev = step ? previousStep(bank, flow, step.key) : null;
   return (
     <section className="ix">
+      {step && (
+        <FlowTop
+          onBack={() => (prev ? update(E.edit(flow, prev.key)) : setPicking(true))}
+          backLabel={prev ? x.it("ui.back") : t("intake.back")}
+          progress={[answeredSteps(bank, flow) + 1, sequence(bank, flow).length]}
+          progressLabel={t("intake.progress", { n: answeredSteps(bank, flow) + 1, total: sequence(bank, flow).length })}
+          close={href("home")}
+          closeLabel={t("nav.home")}
+        />
+      )}
       <Alerts ctx={ctx} onChange={() => rerender((n) => n + 1)} />
       <Chips ctx={ctx} onAdd={() => setSheet(true)} onChangeMain={() => setPicking(true)} />
       {step ? (
-        <StepScreen ctx={ctx} step={step} onBack={() => setPicking(true)} />
+        <StepScreen ctx={ctx} step={step} />
       ) : (
         <Summary ctx={ctx} onAdd={() => setSheet(true)} />
       )}
@@ -157,6 +171,7 @@ function Restart() {
 // ---------------------------------------------------------------- the opening screens
 
 type Stage = "intro" | "sex" | "age" | "way" | "speak" | "heard" | "pick";
+const STAGES: Stage[] = ["intro", "sex", "age", "way", "speak", "heard", "pick"];
 
 /** Before any question: what the card is, then the two facts every intake starts from, then the symptom.
  *  One thing per screen with a way back, so the start of the intake has the same shape as the rest of it. */
@@ -182,14 +197,23 @@ function Start({
   useEffect(() => {
     if (prefill) setStage("pick");
   }, [prefill]);
+  // Past the opening page the card is a flow: the app's top bar and tabs step aside.
+  useFlowMode(stage !== "intro");
+  const lastStage = useRef(stage);
+  useEffect(() => {
+    const order = STAGES.indexOf(stage) - STAGES.indexOf(lastStage.current);
+    lastStage.current = stage;
+    if (order) enter(document.querySelector("main .ix"), order > 0 ? "fwd" : "back", 16);
+  }, [stage]);
 
   /** `to` is the screen behind this one; with none, the back button leaves the picker as it was. */
   const bar = (to: Stage | null) => (
-    <div className="ix-bar">
-      <button type="button" className="ix-back" disabled={!to && !onCancel} onClick={() => (to ? setStage(to) : onCancel?.())}>
-        <ArrowLeft className="flip" size={18} aria-hidden /> {t("intake.back")}
-      </button>
-    </div>
+    <FlowTop
+      onBack={to ? () => setStage(to) : onCancel}
+      backLabel={t("intake.back")}
+      close={href("home")}
+      closeLabel={t("nav.home")}
+    />
   );
 
   if (stage === "intro")
@@ -481,49 +505,38 @@ function AddSheet({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
   const { x, flow, update } = ctx;
   const { bank } = x;
   const [query, setQuery] = useState("");
-  const ref = useRef<HTMLDivElement>(null);
   const assoc = E.plan(bank, flow).associated;
   const list = (query.trim() ? x.search(query).slice(0, 30) : E.suggestions(bank, flow)).filter(
     (s) => s !== flow.main && E.sexOk(flow.sex, bank.symptoms[s]),
   );
-  useEffect(() => {
-    ref.current?.querySelector<HTMLElement>("input")?.focus();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, []);
   return (
-    <div className="ix-sheet-back" onClick={onClose}>
-      <div className="ix-sheet" role="dialog" aria-modal="true" aria-labelledby="ix-add-title" ref={ref} onClick={(e) => e.stopPropagation()}>
-        <div className="ix-sheet-head">
-          <h2 id="ix-add-title">{x.it("ui.addTitle")}</h2>
-          <button type="button" className="ix-icon" aria-label={x.it("ui.close")} onClick={onClose}>
-            <X size={22} aria-hidden />
+    <BottomSheet title={x.it("ui.addTitle")} onClose={onClose} className="ix-add-sheet">
+      {(close) => (
+        <div className="ix-sheet">
+          <p className="ix-hint">{x.it("ui.addHint")}</p>
+          <label className="search">
+            <Search size={18} aria-hidden />
+            <input type="search" dir="auto" value={query} placeholder={searchLabel(x.it("ui.search")).placeholder} aria-label={x.it("ui.search")} onChange={(e) => setQuery(e.target.value)} />
+            {query && (
+              <button type="button" className="clear" aria-label={t("common.clear")} onClick={() => setQuery("")}>
+                <X size={20} aria-hidden />
+              </button>
+            )}
+          </label>
+          {!query.trim() && <h3 className="ix-sub">{x.it("ui.suggested")}</h3>}
+          <div className="ix-options">
+            {list.map((sid) => (
+              <Choice key={sid} on={assoc.includes(sid)} onClick={() => update(E.toggleSymptom(bank, flow, sid))}>
+                {x.sn(sid)}
+              </Choice>
+            ))}
+          </div>
+          <button type="button" className="primary wide ix-sheet-done" onClick={close}>
+            {x.it("ui.next")}
           </button>
         </div>
-        <p className="ix-hint">{x.it("ui.addHint")}</p>
-        <label className="search">
-          <Search size={18} aria-hidden />
-          <input type="search" dir="auto" value={query} placeholder={searchLabel(x.it("ui.search")).placeholder} aria-label={x.it("ui.search")} onChange={(e) => setQuery(e.target.value)} />
-          {query && (
-            <button type="button" className="clear" aria-label={t("common.clear")} onClick={() => setQuery("")}>
-              <X size={20} aria-hidden />
-            </button>
-          )}
-        </label>
-        {!query.trim() && <h3 className="ix-sub">{x.it("ui.suggested")}</h3>}
-        <div className="ix-options">
-          {list.map((sid) => (
-            <Choice key={sid} on={assoc.includes(sid)} onClick={() => update(E.toggleSymptom(bank, flow, sid))}>
-              {x.sn(sid)}
-            </Choice>
-          ))}
-        </div>
-        <button type="button" className="primary wide" onClick={onClose}>
-          {x.it("ui.next")}
-        </button>
-      </div>
-    </div>
+      )}
+    </BottomSheet>
   );
 }
 
@@ -577,20 +590,25 @@ function Alerts({ ctx, onChange }: { ctx: Ctx; onChange: () => void }) {
 
 // ---------------------------------------------------------------- one question
 
-function StepScreen({ ctx, step, onBack }: { ctx: Ctx; step: E.Step; onBack: () => void }) {
+function StepScreen({ ctx, step }: { ctx: Ctx; step: E.Step }) {
   const { x, flow, update, t } = ctx;
   const { bank } = x;
   const head = useRef<HTMLHeadingElement>(null);
-  const prev = previousStep(bank, flow, step.key);
   const count = answeredSteps(bank, flow);
-  const total = sequence(bank, flow).length;
   // Skipping a symptom means answering its remaining questions with "skipped", so the card says so.
   const rest = step.owner ? stepsAbout(bank, flow, step.owner) : [];
   const editing = !!flow.cursor && !!flow.answers[step.key];
+  useFlowMode();
+  // Only the question moves between questions, 16px toward where it comes from; the bars above stay put.
+  const card = useRef<HTMLElement>(null);
+  const at = sequence(bank, flow).findIndex((s) => s.key === step.key);
+  const lastAt = useRef(at);
 
   useEffect(() => {
     head.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
+    if (at !== lastAt.current) enter(card.current, at > lastAt.current ? "fwd" : "back", 16);
+    lastAt.current = at;
   }, [step.key]);
 
   const done = (a: E.Answer) => update(E.answer(bank, { ...flow, cursor: null }, step.key, a));
@@ -599,16 +617,8 @@ function StepScreen({ ctx, step, onBack }: { ctx: Ctx; step: E.Step; onBack: () 
 
   return (
     <>
-      <div className="ix-bar">
-        <button type="button" className="ix-back" onClick={() => (prev ? update(E.edit(flow, prev.key)) : onBack())}>
-          <ArrowLeft className="flip" size={18} aria-hidden /> {prev ? x.it("ui.back") : t("intake.back")}
-        </button>
-        <span className="ix-progress" aria-live="polite">
-          {t("intake.progress", { n: count + 1, total })}
-        </span>
-      </div>
       <Trail ctx={ctx} step={step} />
-      <article className="ix-q" key={step.key} aria-labelledby={"q-" + step.key}>
+      <article className="ix-q" key={step.key} ref={card} aria-labelledby={"q-" + step.key}>
         <p className="ix-about">{about}</p>
         <h1 id={"q-" + step.key} ref={head} tabIndex={-1}>
           {title}

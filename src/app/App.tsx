@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ComponentType } from "react";
-import { ArrowLeft, BookOpen, Check, Globe, GraduationCap, House, MapPin, MessagesSquare, Phone, RefreshCw, RotateCcw, UserRound, X } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentType, type RefObject } from "react";
+import { ArrowLeft, BookOpen, Check, Globe, GraduationCap, House, MapPin, MessagesSquare, Phone, RefreshCw, RotateCcw } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { LOCALES } from "../i18n/locales";
 import { go, href, useRoute } from "./router";
@@ -36,6 +36,8 @@ import { Visit } from "../pages/Visit";
 import { Privacy } from "../pages/Privacy";
 import { Me } from "../pages/Me";
 import { Bring } from "../pages/Bring";
+import { Allergy } from "../pages/Allergy";
+import { Arrival } from "../pages/Arrival";
 import { TEST_CLINIC } from "../lib/testMode";
 import { endClinicTest, restartClinicTest } from "../clinic/testSeed";
 import { AgreePage, ClinicSettings, SignInPage } from "../pages/clinic/Account";
@@ -68,6 +70,8 @@ import { NaruMark } from "../components/art";
 import { useAudience, useSchool } from "../state/prefs";
 import { useCard } from "../state/card";
 import { applyUpdate, useUpdateReady } from "../lib/update";
+import { BottomSheet } from "../components/BottomSheet";
+import { enter, navDirection } from "../lib/motion";
 
 const NAV: { to: string; key: MessageKey; Icon: typeof House }[] = [
   { to: "home", key: "nav.home", Icon: House },
@@ -78,37 +82,45 @@ const NAV: { to: string; key: MessageKey; Icon: typeof House }[] = [
 
 function LanguageDialog({ onClose }: { onClose: () => void }) {
   const { t, locale, setLocale } = useI18n();
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
   return (
-    <dialog ref={ref} className="sheet" onClose={onClose} onCancel={onClose} aria-labelledby="lang-title">
-      <div className="sheet-head">
-        <h2 id="lang-title">{t("lang.title")}</h2>
-        <button type="button" onClick={() => ref.current?.close()} aria-label={t("common.close")}>
-          <X />
-        </button>
-      </div>
-      <div className="langs">
-        {LOCALES.map((l) => (
-          <button
-            key={l.code}
-            type="button"
-            lang={l.code}
-            dir={l.rtl ? "rtl" : "ltr"}
-            aria-pressed={l.code === locale}
-            onClick={async () => {
-              await setLocale(l.code);
-              ref.current?.close();
-            }}
-          >
-            {l.native}
-            {l.code === locale && <Check size={16} aria-hidden />}
-          </button>
-        ))}
-      </div>
-      <p className="muted">{t("lang.note")}</p>
-    </dialog>
+    <BottomSheet title={t("lang.title")} onClose={onClose}>
+      {(close) => (
+        <>
+          <div className="langs">
+            {LOCALES.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                lang={l.code}
+                dir={l.rtl ? "rtl" : "ltr"}
+                aria-pressed={l.code === locale}
+                onClick={async () => {
+                  await setLocale(l.code);
+                  close();
+                }}
+              >
+                {l.native}
+                {l.code === locale && <Check size={16} aria-hidden />}
+              </button>
+            ))}
+          </div>
+          <p className="muted">{t("lang.note")}</p>
+        </>
+      )}
+    </BottomSheet>
   );
+}
+
+/** Slides the new screen in from the side it comes from, once per address change. */
+function useScreenMotion(route: string[], main: RefObject<HTMLElement | null>) {
+  const last = useRef<string[] | null>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+    const from = last.current;
+    last.current = route;
+    if (from) enter(main.current, navDirection(from, route));
+  }, [route.join("/")]);
 }
 
 /** The screen one step up, and the name to put on the link back to it. A tab's own screen returns null:
@@ -146,6 +158,8 @@ function Page({ route, hasSchool }: { route: string[]; hasSchool: boolean }) {
       if (rest[0] === "guide" && rest[1]) return <GuideColumn id={rest[1]} />;
       if (rest[0] === "compare") return <GuideCompare />;
       if (rest[0] === "bring") return <Bring />;
+      if (rest[0] === "allergy") return <Allergy />;
+      if (rest[0] === "arrival") return <Arrival />;
       return <Info id={rest[0]} />;
     case "community":
       return <Community route={rest} hasSchool={hasSchool} />;
@@ -176,10 +190,7 @@ function ClinicGate({ page }: { page?: string }) {
 
 function ClinicShell({ route }: { route: string[] }) {
   const main = useRef<HTMLElement>(null);
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    main.current?.focus({ preventScroll: true });
-  }, [route.join("/")]);
+  useScreenMotion(route, main);
   const page = route[1];
   const account = useAccount();
   const device = useClinic();
@@ -245,10 +256,7 @@ export function App() {
     if (updateReady && !cardInProgress) applyUpdate();
   }, [updateReady, cardInProgress]);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    main.current?.focus({ preventScroll: true });
-  }, [route.join("/")]);
+  useScreenMotion(route, main);
 
   // Sticky step buttons sit right above the tab bar, whose height depends on the language.
   useEffect(() => {
@@ -355,10 +363,7 @@ export function App() {
             <RotateCcw size={16} aria-hidden />
             <span>처음</span>
           </a>
-          {/* 내 정보(2026-12-02). 탭은 네 개(홈, 병원·약국, 학교, 의료 안내)로 두고 내 정보는 위쪽에 둔다. */}
-          <a className="button me-button" href={href("me")} aria-label={t("me.title")} title={t("me.title")} aria-current={route[0] === "me" ? "page" : undefined}>
-            <UserRound size={20} aria-hidden />
-          </a>
+          {/* 내 정보와 알림은 홈 맨 위 인사 옆에 있다(2026-12-07). */}
           <button type="button" className="lang-button" onClick={() => setLanguageOpen(true)}>
             <Globe size={18} aria-hidden />
             <span lang={locale}>{LOCALES.find((l) => l.code === locale)?.native}</span>

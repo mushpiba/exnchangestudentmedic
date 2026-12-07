@@ -94,7 +94,7 @@
 .ix-trail svg { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--ink-3); }
 
 /* ---------- the question ---------- */
-.ix-q { display: grid; gap: 12px; padding: 18px 16px; background: var(--surface); border: 1px solid var(--hair); border-radius: 16px; animation: ix-rise 0.2s var(--ease) both; }
+.ix-q { display: grid; gap: 12px; padding: 18px 16px; background: var(--surface); border: 1px solid var(--hair); border-radius: 16px; }
 /* Which symptom this question is about. Two symptoms often ask something very similar, and without this
    the second one reads as the app repeating itself, so it is a chip rather than a caption. */
 .ix-about {
@@ -127,13 +127,9 @@
 .ix-alert.is-small .ix-alert-body strong { font-size: 16px; }
 
 /* ---------- add sheet ---------- */
-.ix-sheet-back { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(38, 37, 35, 0.4); }
-.ix-sheet {
-  display: grid; gap: 12px; width: min(100%, var(--page)); max-height: 88vh; overflow-y: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
-  background: var(--bg); border-radius: 18px 18px 0 0; animation: ix-rise 0.2s var(--ease) both;
-}
-.ix-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ix-sheet-head h2 { margin: 0; }
+/* Lives in a BottomSheet; "next" stays at the sheet's foot while the list scrolls. */
+.ix-sheet { display: grid; gap: 12px; }
+.ix-sheet-done { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 12px var(--bg), 0 36px 0 12px var(--bg); }
 .ix-icon { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: transparent; }
 
 /* ---------- summary ---------- */
@@ -168,7 +164,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ix-q, .ix-alert, .ix-sheet { animation: none; }
+  .ix-alert { animation: none; }
   .ix-opt { transition: none; }
   .ix-opt:active { transform: none; }
 }
