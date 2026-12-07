@@ -112,6 +112,8 @@ export function FromHome() {
         <Search size={18} aria-hidden />
         <input
           type="search"
+          name="home-medicine"
+          autoComplete="off"
           dir="auto"
           value={query}
           placeholder={t("hm.example")}
@@ -141,7 +143,7 @@ export function FromHome() {
 
       {!query.trim() && (
         <Section title={t("hm.common")}>
-          <div className="choices">
+          <div className="choices ingredient-choices">
             {COMMON.filter((id) => INGREDIENTS[id]).map((id) => (
               <Chip key={id} on={chip === id} onClick={() => { reset(); setChip(chip === id ? null : id); }}>
                 {t(ingredientKey(id))}

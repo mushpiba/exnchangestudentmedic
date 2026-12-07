@@ -1,29 +1,39 @@
-import { useState } from "react";
-import { ArrowLeft, ArrowRight, GraduationCap, MinusCircle, Stethoscope, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ChevronRight, GraduationCap, MinusCircle, Stethoscope, Users } from "lucide-react";
 import { useI18n } from "../i18n";
-import { LOCALES, koreanName } from "../i18n/locales";
-import { SCHOOLS, schoolById } from "../content/school";
+import { LOCALES } from "../i18n/locales";
+import { SCHOOLS } from "../content/school";
 import { setAudience, setSchool, useAudience, useSchool, type Audience, type SchoolChoice } from "../state/prefs";
 import { Tick } from "../components/ui";
 import { NaruMark } from "../components/art";
+import { enter } from "../lib/motion";
 
 /**
- * First run: who is holding the phone, then a language, then a school. The paper slip at the top fills in
- * as the student chooses — the same slip that staff later read — so the first thing the app shows is what
- * it is for. The desk answers the first question and leaves: its screens are Korean and have no school.
+ * First run: an explicit navigation choice, then language and school selections.
+ * The desk leaves after the first question; its screens are Korean and have no school.
  *
  * The three names on the first screen are written in Korean and English rather than the catalogue, so a
  * new audience costs no translation. The rest of the screen is already in the student's language.
  */
 export function Welcome({ onDone, start = 1 }: { onDone: (audience: Audience) => void; start?: 1 | 3 }) {
-  const { t, tk, locale, rtl, setLocale } = useI18n();
+  const { t, locale, rtl, setLocale } = useI18n();
   const saved = useSchool();
   const savedAudience = useAudience();
   const [step, setStep] = useState<1 | 2 | 3>(start);
   const [who, setWho] = useState<Audience | null>(savedAudience);
   const [school, setChoice] = useState<SchoolChoice | null>(saved);
   const mine = { lang: locale, dir: rtl ? "rtl" : "ltr" } as const;
-  const total = who === "student" ? 3 : 2;
+  const total = step === 1 || who === "student" ? 3 : 2;
+  const content = useRef<HTMLDivElement>(null);
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current !== step) {
+      enter(content.current, step > previousStep.current ? "fwd" : "back");
+      content.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+    previousStep.current = step;
+  }, [step]);
 
   const pickWho = (choice: Audience) => {
     setWho(choice);
@@ -54,27 +64,13 @@ export function Welcome({ onDone, start = 1 }: { onDone: (audience: Audience) =>
         </span>
       </header>
 
-      <div className="slip welcome-slip" lang="ko" dir="ltr" aria-hidden>
-        <div className="slip-stub">
-          <span className="ws-title">NARU · 나루</span>
-        </div>
-        <div className="slip-body">
-          <span className="ws-row">
-            <span>{tk("card.language")}</span>
-            <strong>{step === 1 ? "" : koreanName(locale)}</strong>
-          </span>
-          {who === "student" && (
-            <span className="ws-row">
-              <span>{tk("welcome.slipSchool")}</span>
-              <strong>{schoolById(school) ? tk(schoolById(school)!.name) : school === "none" ? "—" : ""}</strong>
-            </span>
-          )}
-        </div>
+      <div className="welcome-progress" aria-hidden="true">
+        {Array.from({ length: step === 1 ? 3 : total }, (_, i) => <span key={i} className={i < step ? "complete" : ""} />)}
       </div>
-
+      <div ref={content} className="welcome-content">
       {step === 1 ? (
         <section aria-labelledby="welcome-title">
-          <h1 id="welcome-title" lang="ko" dir="ltr">
+          <h1 id="welcome-title" lang="ko" dir="ltr" tabIndex={-1}>
             누구신가요?
           </h1>
           <p className="muted" lang="en" dir="ltr">
@@ -91,11 +87,9 @@ export function Welcome({ onDone, start = 1 }: { onDone: (audience: Audience) =>
               <button
                 key={id}
                 type="button"
-                className="chip school-option"
-                aria-pressed={who === id}
+                className="audience-option"
                 onClick={() => pickWho(id)}
               >
-                <Tick />
                 <span className="icon-box">
                   <Icon size={22} aria-hidden />
                 </span>
@@ -107,13 +101,14 @@ export function Welcome({ onDone, start = 1 }: { onDone: (audience: Audience) =>
                   </span>
                   <small lang="en">{en}</small>
                 </span>
+                <ChevronRight className="flip chev" size={20} aria-hidden />
               </button>
             ))}
           </div>
         </section>
       ) : step === 2 ? (
         <section aria-labelledby="welcome-title">
-          <h1 id="welcome-title">{t("welcome.langTitle")}</h1>
+          <h1 id="welcome-title" tabIndex={-1}>{t("welcome.langTitle")}</h1>
           <p className="muted">{t("welcome.langSub")}</p>
           <div className="choices welcome-langs" role="group" aria-labelledby="welcome-title">
             {LOCALES.map((l) => (
@@ -150,7 +145,7 @@ export function Welcome({ onDone, start = 1 }: { onDone: (audience: Audience) =>
         </section>
       ) : (
         <section aria-labelledby="welcome-title">
-          <h1 id="welcome-title">{t("welcome.schoolTitle")}</h1>
+          <h1 id="welcome-title" tabIndex={-1}>{t("welcome.schoolTitle")}</h1>
           <p className="muted">{t("welcome.schoolSub")}</p>
           <div className="welcome-schools" role="group" aria-labelledby="welcome-title">
             {SCHOOLS.map((s) => (
@@ -193,6 +188,7 @@ export function Welcome({ onDone, start = 1 }: { onDone: (audience: Audience) =>
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 }

@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "Пайдаланушы және университет баптаулары",
+  "places.showList": "Тізім",
+  "places.showMap": "Карта",
   "places.search": "Мекеме атауы немесе мекенжайы бойынша іздеу",
   "places.hiraSource": "HIRA мекемелер деректері ({date})",
   "places.osmOnly": "Бұрынғы карта жазбасы · HIRA-мен сәйкестігі расталмаған",

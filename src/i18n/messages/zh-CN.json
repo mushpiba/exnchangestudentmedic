@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "用户和学校设置",
+  "places.showList": "列表",
+  "places.showMap": "地图",
   "places.search": "按机构名称或地址搜索",
   "places.hiraSource": "韩国健康保险审查评价院机构资料（截至 {date}）",
   "places.osmOnly": "旧地图记录 · 未确认与官方资料匹配",

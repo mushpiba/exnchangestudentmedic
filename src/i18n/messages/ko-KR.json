@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "사용자·학교 설정",
+  "places.showList": "목록",
+  "places.showMap": "지도",
   "app.tagline": "{lang}로 준비하고, 한국어로 보여주는 의료생활",
   "app.notice": "시제품 · 의료 번역 검수 전 · 진단이 아닙니다",
   "app.updateReady": "새 버전이 있어요 · 업데이트하면 지금 카드는 지워져요",

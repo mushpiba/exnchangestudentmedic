@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "Настройки пользователя и университета",
+  "places.showList": "Список",
+  "places.showMap": "Карта",
   "places.search": "Поиск по названию или адресу",
   "places.hiraSource": "Данные HIRA об учреждениях ({date})",
   "places.osmOnly": "Старая запись карты · Совпадение с HIRA не подтверждено",

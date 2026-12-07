@@ -2,12 +2,12 @@
 // Facility pins come from the HIRA snapshot and earlier OpenStreetMap records.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BottomSheet } from "./BottomSheet";
-import { CalendarOff, Languages, LocateFixed, Navigation, Phone, Star } from "lucide-react";
+import { CalendarOff, Languages, List, LocateFixed, Map as MapIcon, Navigation, Phone, Star } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { nativeName, type Locale } from "../i18n/locales";
 import data from "../content/osm-places.json";
 import hira from "../content/hira-places.json";
-import { EXAMPLE_IDS, PLACE_LANGUAGE_CODES, checkedAt, exampleAt, languagesAt } from "../content/place-languages";
+import { PLACE_LANGUAGE_CODES, checkedAt, languagesAt } from "../content/place-languages";
 import { SCHOOL } from "../content/school";
 import { askHere, askHereIfAllowed, useHere } from "../state/here";
 import { useSchoolInfo } from "../state/prefs";
@@ -27,8 +27,6 @@ const filterKey = (f: Filter) => ("places.kind." + f) as MessageKey;
 const hiraPlaces = hira.places as Place[];
 const hiraIds = new Set(hiraPlaces.map((p) => p.id));
 const facilities = [...hiraPlaces, ...(data.places as Place[]).filter((p) => !hiraIds.has(p.id))];
-// 예시 데이터(place-languages.ts의 EXAMPLES). 화면에는 첫 언어만 '예시'로 보인다.
-const exampleLanguages: Record<string, Locale> = Object.fromEntries(EXAMPLE_IDS.map((id) => [id, exampleAt(id).languages[0]]));
 const searchable = (value: string) => value.toLowerCase().normalize("NFKC").replace(/\s+/g, "");
 
 /** Fill colours by kind; red only for emergency rooms. */
@@ -47,10 +45,6 @@ function Langs({ id, all = false, showUnknown = false }: { id: string; all?: boo
   const { t } = useI18n();
   const langs = languagesAt(id);
   if (!langs.length) {
-    const example = exampleLanguages[id];
-    if (example) {
-      return <span className="place-langs"><span className="lang-badge unknown">{t("places.example")} · <bdi lang={example}>{nativeName(example)}</bdi></span></span>;
-    }
     return showUnknown ? <span className="place-langs"><span className="lang-badge unknown">{t("places.languageUnknown")}</span></span> : null;
   }
   const shown = all ? langs : langs.slice(0, 2);
@@ -108,18 +102,18 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
 }
 
 /** `preview`: the home screen's map. It stays still so a swipe scrolls the page, and shows dots only (no filters or list). */
-export default function PlaceMap({ preview = false }: { preview?: boolean }) {
+export default function PlaceMap({ preview = false, initialPlaceId }: { preview?: boolean; initialPlaceId?: string }) {
   const { t, locale } = useI18n();
   const school = useSchoolInfo();
   // A student who picked a school is placed at its campus. Everyone else stands where they stand, and
   // until they let the phone say where that is, at the area this list was collected around.
   const { spot, state } = useHere();
-  const here = school?.location ?? spot ?? SCHOOL.location;
+  const here = spot ?? school?.location ?? SCHOOL.location;
   /** How far a place is, said from whatever we are standing at. */
   const far = (d: number) => {
     const km = d.toFixed(1);
-    if (school) return t("places.fromSchool", { km });
-    return spot ? t("places.fromHere", { km }) : t("places.km", { km });
+    if (spot) return t("places.fromHere", { km });
+    return t("places.fromSchool", { km });
   };
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Awaited<ReturnType<typeof createMapCanvas>>>(null);
@@ -127,8 +121,12 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [lang, setLang] = useState<Locale | "">("");
   const [query, setQuery] = useState("");
+  const [mapVisible, setMapVisible] = useState(preview);
   const [limit, setLimit] = useState(15);
   const [selected, setSelected] = useState<Place | null>(null);
+  useEffect(() => {
+    if (initialPlaceId) setSelected(facilities.find((p) => p.id === initialPlaceId) ?? null);
+  }, [initialPlaceId]);
   const selectedCheckedAt = selected ? checkedAt(selected.id) : undefined;
   const me = useMe();
   const favs = useMemo(() => new Set(me.row?.data.places.map((p) => p.id) ?? []), [me.row]);
@@ -175,9 +173,9 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
     if (!school) askHereIfAllowed();
   }, [school]);
 
-  // Create the map once.
+  // Create the map only while visible; release it when the user returns to the list.
   useEffect(() => {
-    if (!box.current) return;
+    if (!box.current || !mapVisible) { setMap(null); return; }
     const abort = new AbortController();
     let canvas: typeof map = null;
     void createMapCanvas(box.current, here, preview, abort.signal).then((created) => {
@@ -192,7 +190,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
       abort.abort();
       canvas?.destroy();
     };
-  }, [preview]);
+  }, [preview, mapVisible]);
 
   // The position arrives a moment after the map is drawn. When it does, the map moves there and frames
   // the places around it again.
@@ -226,8 +224,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
 
   const select = (p: Place) => {
     setSelected(p);
-    map?.setView(p, 17);
-    box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (mapVisible) map?.setView(p, 17);
   };
 
   return (
@@ -243,7 +240,7 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
       {!preview && (
         <>
           <label className="search">
-            <input type="search" aria-label={t("places.search")} placeholder={t("places.search")} value={query}
+            <input type="search" name="place-search" autoComplete="off" aria-label={t("places.search")} placeholder={t("places.search")} value={query}
               onChange={(e) => { setQuery(e.target.value); setLimit(15); setSelected(null); }} />
           </label>
           <div className="map-cats" role="group" aria-label={t("places.mapTitle")}>
@@ -268,13 +265,18 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
                 </button>
               ))}
             </div>
-          ) : (
-            <p className="map-note">{t("places.languagesUnconfirmed")}</p>
-          )}
+          ) : null}
+          <div className="map-results-head">
+            <span className="muted">{spot ? t("places.here") : t((school ?? SCHOOL).name)}</span>
+            <div className="map-view-switch" role="group" aria-label={t("places.title")}>
+              <button type="button" aria-pressed={!mapVisible} onClick={() => setMapVisible(false)}><List size={17} aria-hidden />{t("places.showList")}</button>
+              <button type="button" aria-pressed={mapVisible} onClick={() => setMapVisible(true)}><MapIcon size={17} aria-hidden />{t("places.showMap")}</button>
+            </div>
+          </div>
         </>
       )}
-      <div className={preview ? "place-map preview" : "place-map"} ref={box} role="application" aria-label={t("places.mapTitle")} data-map-provider={map?.provider} />
-      {(!preview || map?.provider === "naver") && (
+      <div hidden={!mapVisible} className={preview ? "place-map preview" : "place-map"} ref={box} role="region" aria-label={t("places.mapTitle")} data-map-provider={map?.provider} />
+      {mapVisible && (!preview || map?.provider === "naver") && (
         <p className="map-note map-source">
           <a href="https://www.data.go.kr/data/15051059/fileData.do" target="_blank" rel="noreferrer">{t("places.hiraSource", { date: hira.asOf })}</a>
           {" · "}
@@ -299,7 +301,6 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
               </span>
             )}
             <Langs id={selected.id} all showUnknown={selected.kind !== "school"} />
-            {!selectedCheckedAt && exampleAt(selected.id)?.checked && <span className="place-checked"><CrownMark /> {t("places.crownExample")}</span>}
             {selectedCheckedAt && (
               <span className="place-checked">
                 <CrownMark /> {t("places.checked")}
@@ -329,13 +330,6 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
         </BottomSheet>
       )}
 
-      {!preview && (
-        <details className="map-verification">
-          <summary>{t("places.verificationTitle")}</summary>
-          <p>{t("places.verificationLegend")}</p>
-          <p>{t("places.examplesNote")}</p>
-        </details>
-      )}
       {!preview && <ul className="rows place-list">
         {shown.slice(0, limit).map((p) => (
           <li key={p.id}>
@@ -348,7 +342,6 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
                 <span className="item-title" lang="ko">
                   {p.name}
                 </span>
-                {!checkedAt(p.id) && exampleAt(p.id)?.checked && <span className="place-checked"><CrownMark /> {t("places.crownExample")}</span>}
                 {checkedAt(p.id) && <span className="sr-only">{t("places.checked")}</span>}
                 {favs.has(p.id) && <span className="sr-only">{t("places.fav")}</span>}
                 <span className="item-sub">
@@ -366,6 +359,11 @@ export default function PlaceMap({ preview = false }: { preview?: boolean }) {
       </ul>}
       {!preview && shown.length > limit && <button type="button" onClick={() => setLimit(limit + 15)}>{t("common.more")}</button>}
       {!preview && shown.length === 0 && <p className="muted">{t(lang ? "places.langEmpty" : "common.none")}</p>}
+      {!preview && <details className="map-verification">
+        <summary>{t("places.verificationTitle")}</summary>
+        <p>{t("places.verificationLegend")}</p>
+        <p>{t("places.languagesUnconfirmed")}</p>
+      </details>}
       {!preview && map?.provider === "osm" && <p className="map-note">{t("places.mapNote", { date: data.fetchedAt })}</p>}
     </div>
   );

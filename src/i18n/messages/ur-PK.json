@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "صارف اور یونیورسٹی کی ترتیبات",
+  "places.showList": "فہرست",
+  "places.showMap": "نقشہ",
   "places.search": "ادارے کے نام یا پتے سے تلاش کریں",
   "places.hiraSource": "HIRA کے اداروں کا ڈیٹا ({date})",
   "places.osmOnly": "نقشے کا پرانا ریکارڈ · HIRA سے مطابقت کی تصدیق نہیں ہوئی",

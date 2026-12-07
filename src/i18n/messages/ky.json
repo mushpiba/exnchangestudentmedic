@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "Колдонуучу жана университет жөндөөлөрү",
+  "places.showList": "Тизме",
+  "places.showMap": "Карта",
   "places.search": "Мекеменин аталышы же дареги боюнча издөө",
   "places.hiraSource": "HIRA мекемелеринин маалыматы ({date})",
   "places.osmOnly": "Мурунку картадагы жазуу · HIRA менен дал келиши ырасталган жок",

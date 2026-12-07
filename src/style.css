@@ -1,41 +1,36 @@
-/* NARU styles.
-   Direction chosen with /design-compare (2026-11-30): the "tastev2" pass — a warm stone ground, one muted
-   olive, and only two shapes of button: grey tonal, and olive filled for the one thing to do now. Whatever
-   is chosen is filled olive too, so nothing else on a screen is louder than the red emergency box.
-   A few fixes come from that round's "unslop" pass, on the clinic home, the step frame and the question
-   sheet: no sparkle on the setup banner, olive kept off icon boxes, a 16px floor for every label there.
-   Kept from the 2026-11-18 round: the paper slip (ticket notch + perforation) for Korean written for staff
-   inside a patient's screen. Red only for emergencies (119, warning signs, "go to the ER"). */
+/* NARU mobile refresh, 2026-12-07: cool neutral surfaces, teal primary actions,
+   legible type hierarchy and light selected states. Korean cards shown to staff retain
+   their paper treatment. Red is reserved for emergencies. */
 
 :root {
-  --bg: #f6f5f1;
+  --bg: #f6f8fa;
   --bg-show: #efede6;
   --surface: #ffffff;
-  --raised: #ebe9e2;
-  --hover: #f7f6f2;
-  /* tastev2: the plain button, and the band the Korean original sits on under a patient's sentence */
-  --tonal: #dddcda;
-  --tonal-2: #d0cfcc;
+  --raised: #edf1f4;
+  --hover: #f0f5f5;
+  /* Plain controls and the band holding the Korean original. */
+  --tonal: #edf1f4;
+  --tonal-2: #e0e8ec;
   --ko-band: #efede6;
 
-  --ink: #262523;
-  --ink-2: #4f4c47;
-  --ink-3: #67635d;
-  --hair: rgba(38, 37, 35, 0.12);
-  --hair-2: rgba(38, 37, 35, 0.18);
+  --ink: #192b32;
+  --ink-2: #4d626c;
+  --ink-3: #61757e;
+  --hair: #e7edef;
+  --hair-2: #dce5e8;
   --hair-3: rgba(38, 37, 35, 0.26);
   --control: #8a857e;
 
-  --brand: #5c6b54;
-  --brand-press: #4b5a44;
-  --brand-ink: #4b5a44;
-  --brand-soft: #e5e9de;
+  --brand: #087f73;
+  --brand-press: #08685f;
+  --brand-ink: #08685f;
+  --brand-soft: #e5f4f0;
 
   --paper: #fdfcf8;
   --paper-rule: #e9e6dd;
   --perf: #cbc6ba;
 
-  /* "chosen" and "answered": olive, the same as the filled button */
+  /* Selection and answered-state accent. */
   --mark: var(--brand);
 
   --warn-soft: #fff4e0;
@@ -53,7 +48,7 @@
 
   --tab-h: 84px;
   --gutter: 20px;
-  --page: 760px;
+  --page: 640px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Noto Sans carries Latin, Cyrillic, Vietnamese and Devanagari; Instrument Sans only the NARU word and counts. */
@@ -88,11 +83,10 @@ body { margin: 0; overflow-x: hidden; }
 :lang(uz) { font-size-adjust: 0.5; }
 :not(:lang(uz)) { font-size-adjust: none; }
 h1, h2, h3 { margin: 0 0 0.5em; overflow-wrap: anywhere; text-wrap: balance; }
-h1 { font-size: 28px; line-height: 36px; font-weight: 500; }
-h2 { font-size: 18px; line-height: 26px; font-weight: 500; }
+h1 { font-size: 28px; line-height: 1.35; font-weight: 700; letter-spacing: -0.035em; }
+h2 { font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: -0.025em; }
 h3 { font-size: 18px; line-height: 26px; font-weight: 500; }
-/* tastev2 sets emphasis at 500, not the browser's 700. */
-b, strong { font-weight: 500; }
+b, strong { font-weight: 700; }
 p { margin: 0 0 0.75em; }
 a { color: var(--brand-ink); }
 ul, ol { padding: 0; margin: 0; list-style: none; }
@@ -118,7 +112,7 @@ small { font-size: 16px; }
 button, .button, .upload {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 48px; padding: 12px 16px;
-  border: 1px solid transparent; border-radius: 8px; background: var(--tonal); color: var(--ink);
+  border: 1px solid transparent; border-radius: 14px; background: var(--tonal); color: var(--ink);
   font-weight: 500; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer;
   transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease), transform 0.15s var(--ease);
 }
@@ -177,11 +171,11 @@ legend { font-weight: 500; margin-bottom: 6px; }
   font-weight: 500; line-height: 24px; text-align: start;
 }
 .chip[aria-pressed="true"], .chip[aria-checked="true"], .chip.on {
-  background: var(--brand); border-color: var(--brand); color: #fff;
+  background: var(--brand-soft); border-color: var(--brand); color: var(--brand-ink);
 }
-.chip[aria-pressed="true"]:hover, .chip[aria-checked="true"]:hover, .chip.on:hover { background: var(--brand-press); border-color: var(--brand-press); }
-.chip[aria-pressed="true"] small, .chip[aria-checked="true"] small, .chip.on small { color: rgba(255, 255, 255, 0.9); }
-.chip[aria-pressed="true"] .icon-box { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.chip[aria-pressed="true"]:hover, .chip[aria-checked="true"]:hover, .chip.on:hover { background: #d6eee7; border-color: var(--brand-press); }
+.chip[aria-pressed="true"] small, .chip[aria-checked="true"] small, .chip.on small { color: var(--brand-ink); }
+.chip[aria-pressed="true"] .icon-box { background: #cce8df; color: var(--brand-ink); }
 .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 16px; }
 .choices.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .choices.three .chip { flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -191,26 +185,16 @@ legend { font-weight: 500; margin-bottom: 6px; }
   position: sticky; top: 0; z-index: 4;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: 64px; padding: 8px max(var(--gutter), calc((100% - var(--page)) / 2));
-  background: var(--bg); border-bottom: 1px solid var(--hair);
+  background: var(--surface); border-bottom: 1px solid var(--hair);
 }
 .brand { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; color: var(--ink); text-decoration: none; direction: ltr; }
 /* tastev2: the mark is drawn in ink, not set on a green tile. */
 .logo { display: grid; place-items: center; width: 28px; height: 28px; color: var(--ink); }
 .logo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.brand-word { font: 500 18px/1 var(--f-num); letter-spacing: 0.05em; }
+.brand-word { font: 500 20px/1 var(--f-num); letter-spacing: -0.025em; }
 .brand .badge { padding: 2px 8px; border-radius: 6px; background: var(--brand-soft); color: var(--brand-ink); font: 500 16px/1.4 var(--f-ko); }
 .top-actions { display: flex; align-items: center; gap: 8px; }
-.lang-button { padding: 0 12px; }
-/* 테스트 단계 전용 '처음' 버튼. 점선은 출시 전에만 있는 것이라는 표시다. */
-.test-restart {
-  display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 10px; flex: none;
-  border: 1px dashed var(--control); border-radius: 12px; color: var(--ink-2);
-  font-size: 15px; font-weight: 500; white-space: nowrap; text-decoration: none;
-}
-.test-restart:hover { background: var(--hover); }
-/* 좁은 휴대폰에서는 이 버튼 자리만큼 로고 글자를, 더 좁으면 버튼 글자를 접는다(언어 이름이 긴 우즈베크어 기준). */
-@media (max-width: 430px) { .topbar:has(.test-restart) .brand-word { display: none; } }
-@media (max-width: 380px) { .test-restart span { display: none; } }
+.lang-button { padding: 0 12px; background: transparent; border-radius: 24px; }
 .lang-button svg { color: var(--ink-3); }
 .sos {
   display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px;
@@ -500,24 +484,16 @@ dialog::backdrop { background: rgb(38 37 35 / 0.55); }
 .lang-filter button { flex: none; white-space: nowrap; min-height: 48px; padding: 8px 14px; border-radius: 8px; }
 .lang-filter button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
 
-/* Welcome (first run): language, then school. The slip fills in as the student chooses. */
+/* First run: audience, language, then school. */
 .welcome-main { width: 100%; padding: 0; min-height: 100dvh; }
-.welcome { max-width: 520px; margin: 0 auto; padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
+.welcome { max-width: 520px; margin: 0 auto; padding: 12px 24px calc(112px + env(safe-area-inset-bottom)); }
 .welcome-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
 .welcome-top .step-count { color: var(--ink-2); }
-.welcome-slip { margin: 16px 0 28px; }
-.welcome-slip .slip-stub { padding: 14px 20px; }
-.welcome-slip .slip-body { padding: 8px 20px 16px; }
-.ws-title { display: block; font: 500 16px/24px var(--f-latin); letter-spacing: 0.04em; color: var(--ink-2); }
-.ws-row { display: flex; align-items: baseline; gap: 12px; min-height: 44px; padding: 8px 0; }
-.ws-row + .ws-row { border-top: 1px solid var(--paper-rule); }
-.ws-row > span { flex: none; width: 72px; color: var(--ink-2); }
-.ws-row strong { flex: 1; min-width: 0; font-size: 24px; line-height: 32px; font-weight: 500; transition: opacity 0.2s var(--ease); }
-.welcome h1 { margin: 0 0 8px; font-size: 24px; line-height: 32px; }
-.welcome h1 + .muted { margin-bottom: 16px; }
-.welcome-langs { margin-top: 0; }
+.welcome h1 { margin: 0 0 12px; font-size: 30px; line-height: 1.35; }
+.welcome h1 + .muted { margin-bottom: 28px; line-height: 1.6; }
+.welcome-langs { margin-top: 0; gap: 10px; }
 .welcome-schools { display: grid; gap: 12px; }
-.school-option { align-items: center; min-height: 72px; padding: 14px 16px; }
+.school-option { align-items: center; min-height: 88px; padding: 18px 16px; background: var(--surface); border-color: var(--hair-2); }
 .school-option .icon-box { flex: none; }
 .option-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .option-text small { color: var(--ink-2); font-weight: 400; }
@@ -525,9 +501,21 @@ dialog::backdrop { background: rgb(38 37 35 / 0.55); }
 .welcome-actions {
   position: fixed; inset: auto 0 0; z-index: 3; display: flex; gap: 8px;
   padding: 12px max(var(--gutter), calc((100% - 520px) / 2 + var(--gutter))) max(12px, env(safe-area-inset-bottom));
-  background: var(--bg); border-top: 1px solid var(--hair);
+  background: var(--surface); border-top: 1px solid var(--hair);
 }
 .welcome-actions > button { flex: 1; min-height: 56px; }
+.welcome-actions > button:first-child { flex: 0 1 100px; background: transparent; }
+.welcome-progress { display: flex; gap: 6px; margin: 20px 0 36px; }
+.welcome-progress span { height: 4px; flex: 1; border-radius: 4px; background: var(--hair-2); }
+.welcome-progress .complete { background: var(--brand); }
+.welcome-langs .chip { min-height: 58px; background: var(--surface); border-color: var(--hair-2); }
+.welcome-langs .chip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); }
+.audience-option { display: flex; gap: 16px; width: 100%; min-height: 104px; padding: 20px; text-align: start; background: var(--surface); border-color: var(--hair-2); border-radius: 20px; }
+.audience-option .icon-box { width: 48px; height: 48px; color: var(--brand); background: var(--brand-soft); border-radius: 16px; }
+.audience-option .hl { font-size: 18px; font-weight: 700; }
+.audience-option small { display: block; margin-top: 6px; line-height: 1.5; }
+.audience-option:active { background: var(--brand-soft); border-color: var(--brand); }
+.welcome h1:focus { outline: none; }
 
 /* ---------- Posts (community) ---------- */
 .post-list li { border-bottom: 1px solid var(--hair); }
@@ -1803,13 +1791,13 @@ button:active, .button:active { transform: none; }
 .bsheet .place-actions { position: sticky; bottom: 0; padding-top: 8px; background: var(--bg); }
 
 /* Home head (2026-12-07): greeting on the left, notifications and "me" on the right. */
-.home-head { display: flex; align-items: center; gap: 8px; padding-top: 20px; }
+.home-head { display: grid; grid-template-columns: 1fr 48px 48px; align-items: start; gap: 8px; padding-top: 24px; }
 .home-greet { flex: 1; min-width: 0; }
 .home-greet p { margin: 0; color: var(--ink-2); }
-.home-greet h1 { margin: 2px 0 0; font-size: 24px; line-height: 32px; overflow-wrap: anywhere; }
+.home-greet h1 { margin: 6px 0 0; font-size: 27px; line-height: 1.35; text-wrap: pretty; overflow-wrap: break-word; }
 .home-round {
   position: relative; flex: none; display: inline-grid; place-items: center; width: 48px; height: 48px; padding: 0;
-  border: 1px solid var(--hair-2); border-radius: 50%; background: var(--surface); color: var(--ink); text-decoration: none;
+  border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); text-decoration: none;
 }
 .home-me { background: var(--brand-soft); border-color: transparent; color: var(--brand-ink); font-size: 18px; font-weight: 500; }
 .home-dot {
@@ -1823,14 +1811,14 @@ button:active, .button:active { transform: none; }
 /* Continue card: whatever the student was in the middle of, one tap away. */
 .continue {
   position: relative; display: grid; gap: 4px; margin-top: 16px; padding: 18px 56px 18px 20px; border-radius: 20px;
-  background: var(--ink); color: #fff; text-decoration: none;
+  background: var(--surface); color: var(--ink); text-decoration: none; border: 1px solid var(--hair);
 }
 [dir="rtl"] .continue { padding: 18px 20px 18px 56px; }
-.continue-label { display: inline-flex; align-items: center; gap: 6px; color: rgb(255 255 255 / 0.72); font-size: 15px; }
-.continue-title { font-size: 20px; line-height: 28px; font-weight: 500; }
-.continue-sub { color: rgb(255 255 255 / 0.8); }
-.continue-bar { display: block; height: 6px; margin-top: 10px; border-radius: 3px; background: rgb(255 255 255 / 0.18); overflow: hidden; }
-.continue-bar span { display: block; height: 100%; border-radius: 3px; background: var(--brand-soft); transition: width 0.3s var(--ease); }
+.continue-label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 14px; }
+.continue-title { font-size: 18px; line-height: 26px; font-weight: 700; }
+.continue-sub { color: var(--ink-2); font-size: 14px; }
+.continue-bar { display: block; height: 4px; margin-top: 10px; border-radius: 3px; background: var(--hair); overflow: hidden; }
+.continue-bar span { display: block; height: 100%; border-radius: 3px; background: var(--brand); }
 .continue-go { position: absolute; inset-inline-end: 18px; top: 50%; translate: 0 -50%; }
 .continue:active { transform: scale(0.985); transition: transform 0.08s; }
 
@@ -1881,3 +1869,64 @@ dialog.bsheet.bsheet-full { height: 100dvh; max-height: 100dvh; border-radius: 0
 .arrival-tag.must { background: var(--warn-soft); color: var(--warn-ink); }
 .arrival-src { font-size: 15px; color: var(--ink-3) !important; overflow-wrap: anywhere; }
 .allergy-chip.on .chip-box svg { opacity: 1; color: #fff; }
+
+/* Mobile care tasks: one primary task, a full-width nearby-care entry and two medicine tools. */
+.care-tools { display: grid; gap: 12px; margin-top: 24px; }
+.care-primary { display: flex; align-items: center; gap: 14px; padding: 22px 20px; border-radius: 24px; background: var(--brand); color: white; text-decoration: none; transition: background-color 160ms, transform 160ms var(--ease); }
+.care-primary:hover { background: var(--brand-press); }
+.care-primary:active { transform: scale(.985); }
+.care-primary-icon { display: grid; place-items: center; flex: none; width: 48px; height: 56px; border: 1px solid #ffffff59; border-radius: 14px; }
+.care-primary .a2-title { font-size: 21px; font-weight: 700; line-height: 1.4; }
+.care-primary .a2-sub { color: #fff; font-size: 15px; line-height: 1.55; }
+.care-primary > svg { flex: none; }
+.care-find { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--hair); border-radius: 18px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.care-find strong { flex: 1; font-size: 18px; }
+.care-find .icon-box { background: var(--brand-soft); color: var(--brand-ink); }
+.care-find:active { background: var(--brand-soft); }
+.medicine-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.medicine-tools .action2 { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px 16px; border: 1px solid var(--hair); border-radius: 20px; }
+.medicine-tools .action2 .icon-box { color: #3868a8; background: #eaf1fc; }
+.medicine-tools .action2:nth-child(2) .icon-box { color: #866134; background: #fbf0de; }
+.medicine-tools .a2-title { font-size: 16px; font-weight: 700; line-height: 1.5; }
+.medicine-tools .a2-sub { font-size: 14px; line-height: 1.55; }
+.medicine-tools .chev { position: absolute; top: 22px; inset-inline-end: 16px; color: var(--ink-3); }
+.ingredient-choices { display: flex; flex-wrap: wrap; }
+.ingredient-choices .chip { flex: 1 1 max-content; max-width: 100%; background: var(--surface); border-color: var(--hair); }
+.ingredient-choices .chip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); }
+.facility-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--tonal); color: var(--ink-2); }
+.now-name { font-size: 16px; font-weight: 700; }
+.now-meta, .now-sub, .now-example { font-size: 14px; line-height: 1.6; }
+.section-head a { gap: 4px; font-size: 14px; text-decoration: none; }
+.now-places { margin-top: 28px; }
+.now-list { border-color: var(--hair); border-radius: 20px; }
+.now-list li + li { border-color: var(--hair); }
+.now-row { padding: 16px; }
+.pagehead-icon { background: var(--brand-soft); color: var(--brand); }
+.places > .section:first-of-type { margin-top: 20px; }
+.places > .section:first-of-type > h2 { display: none; }
+.places .place-map { height: 260px; border-radius: 20px; }
+.map-loading { display: grid; place-items: center; min-height: 240px; background: var(--raised); border-radius: 20px; }
+.map-results-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; font-size: 14px; }
+.map-view-switch { display: flex; padding: 3px; border-radius: 14px; background: var(--raised); }
+.map-view-switch button { min-height: 44px; padding: 8px 12px; border: 0; background: transparent; font-size: 14px; }
+.map-view-switch button[aria-pressed="true"] { background: var(--surface); color: var(--brand-ink); font-weight: 700; box-shadow: 0 1px 4px #192b3212; }
+.place-list { border: 1px solid var(--hair); border-radius: 20px; background: var(--surface); overflow: hidden; }
+.place-list .item { padding: 18px 16px; flex-wrap: wrap; }
+.place-list .item-title { font-weight: 700; }
+.place-list .item-text { flex: 1; min-width: 130px; }
+.place-list .item-sub, .place-list .lang-badge { font-size: 14px; }
+.place-depts .chip { min-height: 52px; background: var(--surface); border-color: var(--hair); }
+.place-depts .chip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); }
+.bsheet { --bg: #fff; }
+.tabbar a { font-size: var(--tab-fs, 13px); }
+.tabbar a[aria-current="page"] { font-weight: 700; }
+.home .emergency-strip { background: var(--sos-soft); color: var(--sos); }
+@media (max-width: 359px) {
+  .medicine-tools { grid-template-columns: 1fr; }
+  .home-head { grid-template-columns: 1fr 44px 44px; }
+  .home-round { width: 44px; height: 44px; }
+  .care-primary { padding: 20px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

@@ -54,9 +54,8 @@ export function Home() {
   return (
     <div className="home">
       <HomeHead />
-      <ContinueCard />
-
       <ToolRows />
+      <ContinueCard />
 
       <NowPlaces />
 

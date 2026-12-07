@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "प्रयोगकर्ता र विद्यालय सेटिङहरू",
+  "places.showList": "सूची",
+  "places.showMap": "नक्सा",
   "places.search": "संस्थाको नाम वा ठेगानाबाट खोज्नुहोस्",
   "places.hiraSource": "HIRA का संस्था विवरण ({date})",
   "places.osmOnly": "पुरानो नक्सा अभिलेख · HIRA सँग मेल पुष्टि भएको छैन",

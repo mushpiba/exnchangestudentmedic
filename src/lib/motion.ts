@@ -32,6 +32,8 @@ const tabAt = (route: string[]) => (route.length === 1 ? TABS.findIndex((names) 
 const trail: string[] = [];
 
 export function navDirection(from: string[], to: string[]): Direction {
+  // Include the starting screen so the very first browser Back has an inverse transition.
+  if (trail.length === 0) trail.push(from.join("/"));
   const key = to.join("/");
   const back = trail.length > 1 && trail[trail.length - 2] === key;
   if (back) trail.pop();

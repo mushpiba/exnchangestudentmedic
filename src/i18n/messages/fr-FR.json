@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "Paramètres utilisateur et université",
+  "places.showList": "Liste",
+  "places.showMap": "Carte",
   "places.search": "Rechercher par nom ou adresse",
   "places.hiraSource": "Données des établissements de HIRA ({date})",
   "places.osmOnly": "Ancienne entrée de la carte · Correspondance HIRA à confirmer",

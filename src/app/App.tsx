@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType, type RefObject } from "react";
-import { ArrowLeft, BookOpen, Check, Globe, GraduationCap, House, MapPin, MessagesSquare, Phone, RefreshCw, RotateCcw } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, Globe, GraduationCap, House, MapPin, MessagesSquare, Phone, RefreshCw } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { LOCALES } from "../i18n/locales";
 import { go, href, useRoute } from "./router";
@@ -105,6 +105,7 @@ function LanguageDialog({ onClose }: { onClose: () => void }) {
             ))}
           </div>
           <p className="muted">{t("lang.note")}</p>
+          <a className="button quiet wide" href={href("welcome")} onClick={onClose}>{t("welcome.setup")}</a>
         </>
       )}
     </BottomSheet>
@@ -357,12 +358,6 @@ export function App() {
           </span>
         </a>
         <div className="top-actions">
-          {/* 테스트 단계 전용: 처음 화면(누가 쓰나요)으로 돌아가 의원 화면도 열어 볼 수 있게 한다.
-              환자를 고르면 의원 화면으로 갈 길이 없어서 둔 것이다. 공개 출시 때 지운다(README 남은 일). */}
-          <a className="test-restart" href={href("welcome")} lang="ko" title="처음 화면으로 (테스트용)" aria-label="처음 화면으로 (테스트용)">
-            <RotateCcw size={16} aria-hidden />
-            <span>처음</span>
-          </a>
           {/* 내 정보와 알림은 홈 맨 위 인사 옆에 있다(2026-12-07). */}
           <button type="button" className="lang-button" onClick={() => setLanguageOpen(true)}>
             <Globe size={18} aria-hidden />

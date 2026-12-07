@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "利用者・学校の設定",
+  "places.showList": "リスト",
+  "places.showMap": "地図",
   "places.search": "施設名または住所で検索",
   "places.hiraSource": "健康保険審査評価院の施設データ（{date}現在）",
   "places.osmOnly": "旧地図の情報 · 公的データとの一致は未確認",

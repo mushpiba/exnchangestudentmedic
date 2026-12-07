@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "Configuración de usuario y universidad",
+  "places.showList": "Lista",
+  "places.showMap": "Mapa",
   "places.search": "Buscar por nombre o dirección",
   "places.hiraSource": "Datos de centros de HIRA ({date})",
   "places.osmOnly": "Registro anterior del mapa · Sin coincidencia confirmada en HIRA",

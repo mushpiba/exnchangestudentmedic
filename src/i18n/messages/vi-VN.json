@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "Cài đặt người dùng và trường học",
+  "places.showList": "Danh sách",
+  "places.showMap": "Bản đồ",
   "places.search": "Tìm theo tên hoặc địa chỉ cơ sở",
   "places.hiraSource": "Dữ liệu cơ sở của HIRA (ngày {date})",
   "places.osmOnly": "Dữ liệu bản đồ cũ · Chưa xác nhận trùng với hồ sơ HIRA",

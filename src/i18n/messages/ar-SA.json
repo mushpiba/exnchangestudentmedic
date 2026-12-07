@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "إعدادات المستخدم والجامعة",
+  "places.showList": "قائمة",
+  "places.showMap": "خريطة",
   "places.search": "ابحث باسم المنشأة أو عنوانها",
   "places.hiraSource": "بيانات منشآت HIRA ({date})",
   "places.osmOnly": "سجل خريطة سابق · لم يُؤكَّد تطابقه مع بيانات HIRA",

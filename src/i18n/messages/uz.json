@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "Foydalanuvchi va universitet sozlamalari",
+  "places.showList": "Ro‘yxat",
+  "places.showMap": "Xarita",
   "places.search": "Muassasa nomi yoki manzili bo‘yicha qidirish",
   "places.hiraSource": "HIRA muassasalar maʼlumoti ({date})",
   "places.osmOnly": "Avvalgi xarita yozuvi · HIRA bilan mosligi tasdiqlanmagan",

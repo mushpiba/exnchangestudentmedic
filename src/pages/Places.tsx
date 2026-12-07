@@ -2,7 +2,7 @@ import { Suspense, lazy, useState } from "react";
 import { Building2, MapPin, MessagesSquare, Moon, Phone, Siren } from "lucide-react";
 import { useI18n } from "../i18n";
 import { nativeName } from "../i18n/locales";
-import { href } from "../app/router";
+import { href, useRoute } from "../app/router";
 import { deptKey } from "../content/symptoms";
 import { LINKS, OFFICIAL, QUICK_DEPTS, mapSearch, type Facility } from "../content/facilities";
 import { SCHOOL } from "../content/school";
@@ -51,9 +51,10 @@ function FacilityRow({ f }: { f: Facility }) {
 
 export function Places() {
   const { t, tk } = useI18n();
+  const route = useRoute();
   const school = useSchoolInfo();
   const { spot } = useHere();
-  const at = school?.location ?? spot ?? SCHOOL.location;
+  const at = spot ?? school?.location ?? SCHOOL.location;
   const [dept, setDept] = useState("JIM");
   const deptName = t(deptKey(dept));
   const googleQuery = school || !spot ? t((school ?? SCHOOL).name) + " " + deptName : deptName;
@@ -62,8 +63,8 @@ export function Places() {
       <PageHead title={t("places.title")} icon={<Building2 />} />
 
       <Section title={t("places.mapTitle")}>
-        <Suspense fallback={<div className="place-map" aria-busy="true" />}>
-          <PlaceMap />
+        <Suspense fallback={<div className="map-loading" role="status">{t("common.loading")}</div>}>
+          <PlaceMap initialPlaceId={route[1]} />
         </Suspense>
       </Section>
 

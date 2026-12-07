@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "User and school settings",
+  "places.showList": "List",
+  "places.showMap": "Map",
   "app.tagline": "Prepare in {lang}, show it in Korean: health care in Korea, made easier",
   "app.notice": "Prototype · Medical translations not yet reviewed · Not a diagnosis",
   "app.updateReady": "A new version is ready · updating clears your current card",

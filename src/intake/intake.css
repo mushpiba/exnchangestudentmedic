@@ -1,8 +1,8 @@
-/* Conversational intake (src/pages/Intake.tsx). Builds on style.css tokens: a chosen option fills olive (tastev2),
+/* Conversational intake (src/pages/Intake.tsx). Builds on style.css tokens: teal marks selected options,
    red only for emergencies, 48px touch targets, 16px minimum text. */
 
 .ix { display: grid; gap: 12px; }
-.ix h1 { font-size: 24px; line-height: 32px; margin: 0; }
+.ix h1 { font-size: 28px; line-height: 1.4; margin: 0; }
 .ix h1:focus { outline: none; }
 .ix h1:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .ix-hint { margin: 0; color: var(--ink-2); }
@@ -10,7 +10,7 @@
 
 /* ---------- the opening screens: what the card is, then sex, then age ---------- */
 /* One question to a screen, the same shape the symptom questions have, so nothing jumps when they start. */
-.ix-ask { gap: 14px; align-content: start; }
+.ix-ask { gap: 20px; align-content: start; }
 .ix-steps { display: grid; gap: 10px; margin: 4px 0 8px; padding-inline-start: 26px; color: var(--ink-2); }
 .ix-steps li::marker { color: var(--ink-3); font-weight: 500; }
 .ix-age { display: flex; align-items: baseline; gap: 10px; }
@@ -29,7 +29,7 @@
 }
 .ix-way svg { flex: none; margin-top: 2px; color: var(--brand-ink); }
 .ix-way span { display: grid; gap: 4px; }
-.ix-way strong { font-size: 17px; font-weight: 500; }
+.ix-way strong { font-size: 18px; font-weight: 700; }
 .ix-way small { color: var(--ink-2); font-size: 15px; line-height: 21px; }
 
 /* ---------- picker ---------- */
@@ -45,12 +45,12 @@
 .ix-options.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ix-opt {
   display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 56px; padding: 12px 14px;
-  text-align: start; background: var(--tonal); border: 1px solid transparent; border-radius: 8px;
+  text-align: start; background: var(--surface); border: 1px solid var(--hair-2); border-radius: 16px;
   transition: transform 0.12s var(--ease), border-color 0.15s var(--ease), background-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
 }
 .ix-opt:active { transform: scale(0.97); }
 .ix-opt:hover { background: var(--tonal-2); }
-.ix-opt[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: #fff; }
+.ix-opt[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-ink); }
 .ix-opt img { width: 56px; height: 56px; object-fit: contain; flex: none; border-radius: 8px; background: var(--paper); }
 .ix-opt-label { min-width: 0; overflow-wrap: anywhere; font-size: 17px; line-height: 24px; }
 .ix-add-mark { vertical-align: -2px; margin-inline-end: 4px; color: var(--brand); }
@@ -59,7 +59,7 @@
 .ix-escape { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
 .ix-escape button { min-height: 48px; background: transparent; border-style: dashed; color: var(--ink-2); }
 .ix-escape button[aria-pressed="true"] { border-style: solid; border-color: var(--brand); color: #fff; background: var(--brand); }
-.ix-next { min-height: 52px; margin-top: 4px; }
+.ix-next { min-height: 56px; margin-top: 8px; }
 .ix-sub-block { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--hair); border-radius: 12px; background: var(--paper); }
 .ix-sub-block h2 { margin: 0; font-size: 16px; }
 

@@ -1,4 +1,7 @@
 {
+  "welcome.setup": "使用者與學校設定",
+  "places.showList": "列表",
+  "places.showMap": "地圖",
   "places.search": "按機構名稱或地址搜尋",
   "places.hiraSource": "韓國健康保險審查評價院機構資料（截至 {date}）",
   "places.osmOnly": "舊地圖紀錄 · 未確認與官方資料相符",
