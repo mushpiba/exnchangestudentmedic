@@ -19,17 +19,20 @@ const EXAMPLES: Record<string, { languages: Locale[]; checked: boolean }> = {
 
 export const EXAMPLE_IDS = Object.keys(EXAMPLES);
 
-export function placeMetadata(id: string, examples = false) {
+export type ReviewedLanguages = Record<string, Locale[]>;
+
+export function placeMetadata(id: string, examples = false, reviewed: ReviewedLanguages = {}) {
   const record = VERIFIED[id];
   const sample = examples ? EXAMPLES[id] : undefined;
-  const languageExample = !!sample && !record?.languageDate;
+  const verified = [...new Set([...(record?.languageDate ? record.languages ?? [] : []), ...(reviewed[id] ?? [])])];
+  const languageExample = !!sample && !record?.languageDate && !verified.length;
   const checkedExample = !!sample?.checked && !record?.visitDate;
-  const languages = record?.languageDate ? record.languages ?? [] : sample?.languages ?? [];
+  const languages = languageExample ? sample!.languages : verified;
   return { languages, date: record?.visitDate, checked: !!record?.visitDate || checkedExample, languageExample, checkedExample };
 }
 
-export function languageCodes(examples = false) {
+export function languageCodes(examples = false, reviewed: ReviewedLanguages = {}) {
   const ids = examples ? [...Object.keys(VERIFIED), ...EXAMPLE_IDS] : Object.keys(VERIFIED);
-  const codes = new Set(ids.flatMap((id) => placeMetadata(id, examples).languages));
+  const codes = new Set([...ids, ...Object.keys(reviewed)].flatMap((id) => placeMetadata(id, examples, reviewed).languages));
   return LOCALES.map((locale) => locale.code).filter((code) => codes.has(code));
 }

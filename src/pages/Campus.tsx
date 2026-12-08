@@ -3,16 +3,17 @@ import { CalendarClock, ChevronRight, ExternalLink, GraduationCap, HandHeart, He
 import { useI18n, type MessageKey } from "../i18n";
 import { LINKS } from "../content/facilities";
 import { type SchoolContact } from "../content/school";
+import { PreviewNotice } from "../components/PreviewNotice";
 import { SchoolHead } from "../components/SchoolHead";
 import { useSchoolInfo } from "../state/prefs";
-import { href } from "../app/router";
+import { go, href } from "../app/router";
 import { buddy as loadBuddy, HELP, type BuddyAction, type BuddyApi, type BuddyRequest, type Help, type Member, type OpenRequest } from "../campus/api";
 import { LOCALES, nativeName, type Locale } from "../i18n/locales";
 import { HOME_COUNTRIES } from "../content/guide/figures";
 import { Gate } from "../campus/Gate";
 import { CallButton, Chip, Out, Section } from "../components/ui";
 
-function BuddyRequests({ member }: { member: Member | null }) {
+function BuddyRequests({ member, view }: { member: Member | null; view: string }) {
   const { t, locale } = useI18n();
   const [api, setApi] = useState<BuddyApi | null>(null);
   const [list, setList] = useState<BuddyRequest[]>([]);
@@ -27,6 +28,7 @@ function BuddyRequests({ member }: { member: Member | null }) {
   const [help, setHelp] = useState<Help[]>(["move", "reception"]);
   // A buddy is picked for the student, so the two things that decide who fits come from the form itself.
   const [speak, setSpeak] = useState(locale);
+  const [anonymous, setAnonymous] = useState(true);
   const [country, setCountry] = useState("");
   const countryName = useMemo(() => {
     try {
@@ -39,23 +41,32 @@ function BuddyRequests({ member }: { member: Member | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const operator = member?.role === "operator";
-  const others = board.filter((r) => !r.mine);
+  const [loading, setLoading] = useState(true);
   // How the student finds out that someone answered: the count is on the screen they already open.
   const waiting = list.reduce((n, r) => n + (r.status === "requested" ? r.offers.length : 0), 0);
 
   const refresh = async (a = api) => {
-    if (!a) return;
-    setList(await a.list());
-    setBoard(await a.open());
+    if (!a || view === "buddy-new") return;
+    if (view === "buddy-mine") {
+      const [personal, open, available] = await Promise.all([a.list(), a.open(), operator ? a.buddies() : []]);
+      setList(personal);
+      setBoard(open);
+      setBuddies(available);
+    } else {
+      setBoard(await a.open());
+      // The board is usable even if the private activity count is unavailable.
+      void a.list().then(setList).catch(() => {});
+    }
     setOffering("");
-    if (operator) setBuddies(await a.buddies());
   };
   useEffect(() => {
+    setLoading(true);
+    setError("");
     loadBuddy().then((a) => {
       setApi(a);
-      refresh(a);
-    });
-  }, [member?.id]);
+      return refresh(a);
+    }).catch(() => setError(t("auth.error"))).finally(() => setLoading(false));
+  }, [member?.id, view]);
 
   async function act(fn: () => Promise<void>) {
     setBusy(true);
@@ -79,17 +90,28 @@ function BuddyRequests({ member }: { member: Member | null }) {
 
   return (
     <>
-      <form
+      <nav className="buddy-nav" aria-label={t("buddy.board")}>
+        {([["buddy","buddy.board"], ["buddy-new","school.buddyStart"], ["buddy-mine","buddy.myActivity"]] as const).map(([path,label]) =>
+          <a key={path} href={href("school",path)} aria-current={view === path ? "page" : undefined}>{t(label)}{path === "buddy-mine" && waiting > 0 && <span className="buddy-offer-count" aria-label={t("buddy.newOffers", { n: waiting })}>{waiting}</span>}</a>
+        )}
+      </nav>
+      {error && <p role="alert">{error}</p>}
+      {loading && <p role="status">{t("common.loading")}</p>}
+      {view === "buddy-new" && <form
         className="card-box"
         onSubmit={(e) => {
           e.preventDefault();
-          act(() => api!.request({ startsAt: new Date(when).toISOString(), place: place.trim(), help, locale: speak, country }));
-          setPlace("");
+          void act(async () => {
+            await api!.request({ startsAt: new Date(when).toISOString(), place: place.trim(), help, locale: speak, country, anonymous });
+            setAnonymous(true);
+            setPlace("");
+            go("school", "buddy-mine");
+          });
         }}
       >
         <label>
           {t("buddy.when")}
-          <input type="datetime-local" required value={when} onChange={(e) => setWhen(e.target.value)} />
+          <input type="datetime-local" min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 60000).toISOString().slice(0, 16)} required value={when} onChange={(e) => setWhen(e.target.value)} />
         </label>
         <label>
           {t("buddy.place")}
@@ -126,12 +148,13 @@ function BuddyRequests({ member }: { member: Member | null }) {
             ))}
           </div>
         </fieldset>
-        <button className="primary" disabled={busy || !api}>
+        <label className="check"><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />{t("community.anonymous")}</label>
+        <button className="primary" disabled={busy || !api || !help.length}>
           {t("buddy.submit")}
         </button>
-        {api?.mode === "preview" && <p className="muted small">{t("buddy.previewNote")}</p>}
-        {error && <p role="alert">{error}</p>}
-      </form>
+        <p className="muted small">{t("buddy.boardNote")}</p>
+      </form>}
+      {view === "buddy-mine" && !loading && !error && <>
 
       {operator && (
         <label>
@@ -153,7 +176,14 @@ function BuddyRequests({ member }: { member: Member | null }) {
         </p>
       )}
 
-      {list.length === 0 ? (
+      {board.some((r) => r.offered) && <ul className="requests">
+        {board.filter((r) => r.offered).map((r) => <li key={r.id}>
+          <div><strong>{new Date(r.day + "T00:00:00").toLocaleDateString(locale)}</strong>
+            <span>{r.help.map((h) => t(("buddy.help." + h) as MessageKey)).join(" · ")} · {nativeName(r.locale)}</span></div>
+          <button disabled={busy} onClick={() => act(() => api!.withdrawOffer(r.id))}>{t("buddy.withdraw")}</button>
+        </li>)}
+      </ul>}
+      {list.length === 0 ? (!board.some((r) => r.offered) &&
         <p className="muted">{t("buddy.none")}</p>
       ) : (
         <ul className="requests">
@@ -177,11 +207,8 @@ function BuddyRequests({ member }: { member: Member | null }) {
                   <ul className="offers">
                     {r.offers.map((o) => (
                       <li key={o.member}>
-                        <span dir="auto">
-                          {o.name || "—"}
-                          {o.note && " · " + o.note}
-                        </span>
-                        {r.status === "requested" && (
+                        <span dir="auto"><b>{o.name || t("community.anonymous")}</b>{o.note && <span dir="auto">{o.note}</span>}</span>
+                        {r.mine && r.status === "requested" && (
                           <button type="button" disabled={busy} onClick={() => act(() => api!.pick(r.id, o.member))}>
                             {t("buddy.pick")}
                           </button>
@@ -208,31 +235,30 @@ function BuddyRequests({ member }: { member: Member | null }) {
         </ul>
       )}
 
-      <h3 className="buddy-board-h">{t("buddy.board")}</h3>
-      <p className="muted small">{t("buddy.boardNote")}</p>
-      {others.length === 0 ? (
+      </>}
+      {view === "buddy" && !loading && !error && <>
+      {board.length === 0 ? (
         <p className="muted">{t("buddy.boardNone")}</p>
       ) : (
         <ul className="requests">
-          {others.map((r) => (
+          {board.map((r) => (
             <li key={r.id}>
               <div>
-                <strong>
-                  <CalendarClock size={16} aria-hidden /> {new Date(r.day + "T00:00:00").toLocaleDateString(locale)}
-                </strong>
-                <span>{r.help.map((h) => t(("buddy.help." + h) as MessageKey)).join(" · ")}</span>
+                <strong>{r.help.map((h) => t(("buddy.help." + h) as MessageKey)).join(" · ")}</strong>
+                <span>{new Date(r.day + "T00:00:00").toLocaleDateString(locale, { month: "long", day: "numeric", weekday: "short" })}</span>
                 <span className="muted">
                   {nativeName(r.locale)}
                   {r.country && " · " + countryName(r.country)}
                 </span>
-                {r.offers > 0 && <span className="muted">{t("buddy.offers", { n: r.offers })}</span>}
+                <span className="muted"><bdi>{r.authorName || t("community.anonymous")}</bdi> · {t("buddy.offers", { n: r.offers })}</span>
               </div>
-              {offering === r.id ? (
+              {r.mine ? <a className="button" href={href("school","buddy-mine")}>{t("buddy.myActivity")}</a> : offering === r.id ? (
                 <div className="row offer-note">
                   <input
                     dir="auto"
                     maxLength={300}
                     value={note}
+                    aria-label={t("buddy.offerNote")}
                     placeholder={t("buddy.offerNote")}
                     onChange={(e) => setNote(e.target.value)}
                   />
@@ -264,6 +290,8 @@ function BuddyRequests({ member }: { member: Member | null }) {
           ))}
         </ul>
       )}
+      </>}
+      {api?.mode === "preview" && <PreviewNotice />}
     </>
   );
 }
@@ -278,7 +306,7 @@ export function Campus({ focus }: { focus?: string }) {
 
   return (
     <section className="campus">
-      <SchoolHead current="support" />
+      <SchoolHead current={focus?.startsWith("buddy") ? "buddy" : "support"} />
 
       {!school ? (
         <div className="buddy-card">
@@ -297,7 +325,7 @@ export function Campus({ focus }: { focus?: string }) {
           <UsersRound size={22} aria-hidden /> {t("buddy.title")}
         </h2>
         <a className="button primary wide" href={href("school", "buddy")}>
-          {t("school.buddyStart")}
+          {t("buddy.board")}
         </a>
         <a className="button wide" href={href("community", "buddy")}>
           <MessagesSquare size={18} aria-hidden /> {t("buddy.reviews")}
@@ -362,10 +390,10 @@ export function Campus({ focus }: { focus?: string }) {
         <CallButton number="1345" label={t("emergency.call1345")} />
       </Section>}
 
-      {school && focus === "buddy" && (
-        <Section title={t("buddy.title")} id="buddy-form">
-          <Gate>{(member) => <BuddyRequests member={member} />}</Gate>
-        </Section>
+      {school && focus && ["buddy","buddy-new","buddy-mine"].includes(focus) && (
+        <section id="buddy-form" aria-label={t("buddy.title")}>
+          <Gate previewNotice={false}>{(member) => <BuddyRequests key={`${member?.id ?? "preview"}/${focus}`} member={member} view={focus} />}</Gate>
+        </section>
       )}
     </section>
   );

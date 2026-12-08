@@ -112,10 +112,10 @@ const localDay = (iso: string) => {
 const inDays = (d: number) => localDay(new Date(Date.now() + d * 86400_000).toISOString());
 
 let posts = seed();
-let requests: BuddyRequest[] = [];
+let requests: (BuddyRequest & { anonymous?: boolean })[] = [];
 /** Two requests from other students, so the board and raising a hand can be tried out in preview. */
 let board: OpenRequest[] = [
-  { id: "ob1", day: inDays(2), help: ["move", "reception"], locale: "vi-VN", country: "VN", offers: 1, mine: false, offered: false },
+  { id: "ob1", authorName: "Minh", day: inDays(2), help: ["move", "reception"], locale: "vi-VN", country: "VN", offers: 1, mine: false, offered: false },
   { id: "ob2", day: inDays(4), help: ["payment", "pharmacy"], locale: "ru-RU", country: "UZ", offers: 0, mine: false, offered: false },
 ];
 let counter = 0;
@@ -206,8 +206,12 @@ export function createPreview() {
       ];
     },
     async act(requestId, action) {
-      if (action !== "cancel") return;
-      requests = requests.map((r) => (r.id === requestId && r.mine ? { ...r, status: "cancelled" } : r));
+      requests = requests.map((r) => {
+        if (r.id !== requestId || !r.mine) return r;
+        if (action === "cancel") return { ...r, status: "cancelled" };
+        if (action === "finish" && r.status === "accepted") return { ...r, status: "done" };
+        return r;
+      });
     },
     async buddies() {
       return [];
@@ -218,6 +222,7 @@ export function createPreview() {
         .map((r) => ({
           id: r.id,
           day: localDay(r.startsAt),
+          authorName: r.anonymous === false ? "Sample" : null,
           help: r.help,
           locale: r.locale,
           country: r.country,

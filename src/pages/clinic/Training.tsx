@@ -1,9 +1,8 @@
 // 새 직원 10분 교육과 접수대 요약표(세 쪽 합본 9번). 아는 직원 한 명이 그만두면 도구가 죽는다.
-// 상황 문제를 하나씩 풀고, 끝나면 이 기기에 교육 기록(이름은 이니셜이어도 된다)을 남긴다. 월간 리포트가 그 날짜를 쓴다.
 import { useState } from "react";
 import { CircleCheck, CircleX, Printer } from "lucide-react";
 import { href } from "../../app/router";
-import { saveClinic, today, useClinic } from "../../clinic/profile";
+import { useClinic } from "../../clinic/profile";
 import { Choice, Steps, type Step } from "../../clinic/Steps";
 
 type Quiz = { title: string; lead: string; options: string[]; right: number; why: string };
@@ -76,8 +75,6 @@ const QUIZ: Quiz[] = [
 export function ClinicTraining() {
   const clinic = useClinic();
   const [picked, setPicked] = useState<(number | null)[]>(() => QUIZ.map(() => null));
-  const [name, setName] = useState("");
-  const [saved, setSaved] = useState(false);
   const score = picked.filter((p, i) => p === QUIZ[i].right).length;
 
   const quizStep = (q: Quiz, i: number): Step => {
@@ -137,35 +134,10 @@ export function ClinicTraining() {
             ...QUIZ.map(quizStep),
             {
               title: `${QUIZ.length}문제 중 ${score}개를 맞혔습니다`,
-              lead: "교육한 날을 이 기기에 남겨 두면 월간 리포트에 나옵니다. 이름 대신 이니셜을 적어도 됩니다.",
               body: (
-                <>
-                  <label className="field">
-                    <span>교육받은 직원</span>
-                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 접수 김OO" />
-                  </label>
-                  <div className="row">
-                    <button
-                      type="button"
-                      className="primary"
-                      disabled={saved}
-                      onClick={() => {
-                        saveClinic({ trained: [...clinic.trained, { name: name.trim() || "이름 없음", at: today() }] });
-                        setSaved(true);
-                      }}
-                    >
-                      {saved ? "기록했습니다" : "교육 기록 남기기"}
-                    </button>
-                    <button type="button" onClick={() => window.print()}>
-                      <Printer size={18} aria-hidden /> 접수대 요약표 인쇄
-                    </button>
-                  </div>
-                  {clinic.trained.length > 0 && (
-                    <p className="muted small">
-                      지금까지 교육: {clinic.trained.map((t) => `${t.name}(${t.at})`).join(", ")}
-                    </p>
-                  )}
-                </>
+                <button type="button" onClick={() => window.print()}>
+                  <Printer size={18} aria-hidden /> 접수대 요약표 인쇄
+                </button>
               ),
             },
           ]}

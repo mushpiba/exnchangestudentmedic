@@ -448,6 +448,11 @@ dialog::backdrop { background: rgb(38 37 35 / 0.55); }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--raised); }
 .seg a { display: grid; place-items: center; min-height: 48px; border-radius: 10px; color: var(--ink-2); text-decoration: none; font-weight: 500; }
 .seg a[aria-current] { background: var(--surface); color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px rgba(38, 37, 35, 0.12); }
+.school-head .seg { grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+.buddy-nav { display: flex; flex-wrap: wrap; gap: 4px 16px; border-bottom: 1px solid var(--hair); margin-bottom: 16px; }
+.buddy-nav a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 6px; color: var(--ink-2); text-decoration: none; }
+.buddy-nav a[aria-current] { color: var(--brand); box-shadow: inset 0 -2px var(--brand); font-weight: 600; }
+.buddy-offer-count { margin-inline-start: 4px; padding: 0 6px; border-radius: 12px; background: var(--brand); color: white; font-size: 13px; }
 .buddy-card { margin-top: 20px; padding: 20px; border-radius: 20px; background: var(--brand-soft); color: var(--brand-ink); }
 .buddy-card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 500; }
 .buddy-card p { margin: 0 0 16px; }
@@ -953,8 +958,9 @@ dialog.phrase::backdrop { animation: fade 0.2s ease-out; }
 .num { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 500; }
 .say { min-height: 48px; padding: 8px 14px; }
 .signed-in { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0; color: var(--ink-2); }
-.requests li { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--hair); }
-.requests li > div:first-child { display: grid; gap: 2px; }
+.requests > li { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--hair); }
+.requests > li > div:first-child { display: grid; gap: 4px; }
+.offers li > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .status { font-weight: 500; color: var(--brand-ink); }
 
 /* ---------- Community ---------- */
@@ -1266,10 +1272,11 @@ html:has(.write) .community { padding-top: 0; }
 /* Picking several (진료과, 응대 언어, 소개문 언어): two columns, a box that takes the tick, olive when chosen. */
 .chips, .lang-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .chips .chip, .lang-chip {
-  display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 12px; word-break: keep-all; overflow-wrap: anywhere;
   min-height: 56px; padding: 8px 12px; border-radius: 8px; font-weight: 500; text-align: start;
 }
 .chips .chip:last-child:nth-child(odd), .lang-chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.chips .chip:has(> .chip-box), .lang-chip { grid-template-columns: 22px minmax(0, 1fr); }
 .lang-chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
 .lang-chip.on:hover { background: var(--brand-press); border-color: var(--brand-press); }
 .lang-chip b { display: block; font-weight: 500; line-height: 22px; }
@@ -1470,6 +1477,14 @@ input.fee-name { width: auto; }
 
 /* Kit: paper sheets */
 .kit-picks { display: grid; gap: 6px; margin: 12px 0; }
+.kit-pages { container-type: inline-size; width: 100%; max-width: 640px; margin-inline: auto; }
+.cert, .report, .consent-result, .msg-item.kind-consent { container-type: inline-size; }
+@media screen {
+  .kit-pages .kit-page[data-preview="false"], .cert-paper[data-preview="false"] { display: none; }
+  .kit-preview-select { margin-top: 20px; }
+  .report-paper h1 { font-size: clamp(18px, 4.2cqw, 28px); }
+  .report-paper h2 { font-size: clamp(16px, 3cqw, 22px); }
+}
 .kit-page {
   container-type: inline-size; width: 100%; max-width: 640px; aspect-ratio: 210 / 297; margin: 24px auto; padding: 6cqw;
   overflow: hidden; background: #fff; color: #111; border: 1px solid var(--hair-2); border-radius: 6px;
@@ -1532,6 +1547,9 @@ input.fee-name { width: auto; }
   main { width: 100%; padding: 0; }
   .kit-page, .cert-paper, .report-paper, .consent-paper { margin: 0; border: 0; border-radius: 0; max-width: none; box-shadow: none; }
   .kit-page { width: 100%; break-after: page; break-inside: avoid; }
+  .kit-pages { max-width: none; }
+  .test-bar, .review-tools { display: none !important; }
+  .kit-page:last-child { break-after: auto; }
   .cheat table { width: 100%; border-collapse: collapse; font-size: 13pt; }
   .cheat th, .cheat td { border: 1px solid #999; padding: 8px 10px; text-align: start; vertical-align: top; }
   .cheat th { width: 22%; background: #f3f3f3; }

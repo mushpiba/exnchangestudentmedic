@@ -93,7 +93,7 @@ export function createLive() {
     mode: "live",
     list: () => call<BuddyRequest[]>("list_buddy_requests"),
     request: (r) =>
-      call("request_buddy", { p_starts_at: r.startsAt, p_place: r.place, p_help: r.help, p_locale: r.locale, p_country: r.country }),
+      call(r.anonymous === false ? "request_named_buddy" : "request_buddy", { p_starts_at: r.startsAt, p_place: r.place, p_help: r.help, p_locale: r.locale, p_country: r.country }),
     act: (id, action, assignee) => call("change_buddy", { request_id: id, action, assignee: assignee ?? null }),
     open: () => call<OpenRequest[]>("open_buddy_requests"),
     offer: (id, note) => call("offer_buddy", { p_request: id, p_note: note }),

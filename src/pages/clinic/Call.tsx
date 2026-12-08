@@ -6,7 +6,6 @@ import { BellRing, Minus, Plus, Volume2, X } from "lucide-react";
 import { KO } from "../../i18n";
 import { format } from "../../i18n";
 import { koreanName, LOCALES, nativeName, type Locale } from "../../i18n/locales";
-import { useClinic } from "../../clinic/profile";
 import { speak, textIn, useDicts, useVoices, voiceFor } from "../../clinic/lang";
 import { LangGrid } from "../../clinic/LangPick";
 
@@ -14,13 +13,12 @@ type Called = { n: number; locale: Locale; room: boolean };
 const rtl = (l: Locale) => LOCALES.find((x) => x.code === l)?.rtl ?? false;
 
 export function ClinicCall() {
-  const clinic = useClinic();
   const [n, setN] = useState(1);
-  const [locale, setLocale] = useState<Locale | null>(clinic.speaks[0] ?? null);
+  const [locale, setLocale] = useState<Locale | null>(null);
   const [room, setRoom] = useState(false);
   const [shown, setShown] = useState<Called | null>(null);
   const [log, setLog] = useState<Called[]>([]);
-  const dicts = useDicts(locale ? [locale, "en-US"] : ["en-US"]);
+  const dicts = useDicts([...new Set([shown?.locale ?? locale ?? "en-US", "en-US" as const])]);
   useVoices();
 
   const key = (c: Called): "call.room" | "call.come" => (c.room ? "call.room" : "call.come");
@@ -106,7 +104,7 @@ export function ClinicCall() {
       </section>
 
       <h2>환자 언어</h2>
-      <LangGrid value={locale} onChange={setLocale} first={clinic.speaks} />
+      <LangGrid value={locale} onChange={setLocale} />
 
       <div className="call-go">
         <button type="button" className="primary" disabled={!locale} onClick={call}>
@@ -131,10 +129,6 @@ export function ClinicCall() {
           </ul>
         </section>
       )}
-      <p className="muted small">
-        서버를 붙이면 환자 휴대폰에 직접 띄울 수 있습니다(README 남은 일). 지금은 이 화면과 기기 음성만 씁니다. 환자
-        이름은 넣지 않습니다.
-      </p>
     </div>
   );
 }

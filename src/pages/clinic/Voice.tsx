@@ -6,7 +6,6 @@ import { useState } from "react";
 import { Volume2, X } from "lucide-react";
 import { KO, type MessageKey } from "../../i18n";
 import { koreanName, LOCALES, type Locale } from "../../i18n/locales";
-import { useClinic } from "../../clinic/profile";
 import { speak, textIn, useDicts, useVoices, voiceFor } from "../../clinic/lang";
 import { LangGrid } from "../../clinic/LangPick";
 
@@ -60,8 +59,7 @@ export const ROOMS: { id: string; title: string; keys: MessageKey[] }[] = [
 const rtl = (l: Locale) => LOCALES.find((x) => x.code === l)?.rtl ?? false;
 
 export function ClinicVoice() {
-  const clinic = useClinic();
-  const [locale, setLocale] = useState<Locale | null>(clinic.speaks[0] ?? null);
+  const [locale, setLocale] = useState<Locale | null>(null);
   const [room, setRoom] = useState(ROOMS[0].id);
   const [open, setOpen] = useState<MessageKey | null>(null);
   const [picking, setPicking] = useState(!locale);
@@ -79,14 +77,13 @@ export function ClinicVoice() {
     return (
       <div className="clinic">
         <h1>환자 언어를 고르세요</h1>
-        <p className="muted">환자에게 직접 고르게 해도 됩니다. 고른 뒤 버튼을 누르면 그 언어로 띄우고 읽어 줍니다.</p>
+        <p className="muted">환자가 읽을 언어를 선택하세요.</p>
         <LangGrid
           value={locale}
           onChange={(l) => {
             setLocale(l);
             setPicking(false);
           }}
-          first={clinic.speaks}
         />
       </div>
     );

@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from "react";
 import {
   BookOpen,
-  CalendarOff,
+  Languages,
   ChartColumn,
   Check,
   ClipboardCheck,
@@ -22,9 +22,9 @@ import { createClinic, useAccount } from "../../clinic/account";
 import { appBase, readReadyDone, useClinic } from "../../clinic/profile";
 import { KEEP_DAYS } from "../../clinic/server";
 import { endClinicTest, startClinicTest } from "../../clinic/testSeed";
-import { closedOn, koDay } from "./Closed";
+import { koDay } from "./Closed";
+import { seoulDay } from "../../clinic/server";
 import { Steps, type Step } from "../../clinic/Steps";
-import { nativeName } from "../../i18n/locales";
 import { READY_COUNT } from "../../content/ready";
 
 function SignIn() {
@@ -96,8 +96,7 @@ function SignIn() {
         </button>
       )}
       <p className="muted small">
-        접수 직원이 함께 쓰는 의원 이메일 하나로 들어오세요. 처음 쓰는 이메일이면 그대로 가입됩니다. 접수대 PC는 로그인해
-        두면 계속 유지됩니다. 여러 사람이 쓰는 PC라면 일이 끝나면 로그아웃하세요.
+        처음 쓰는 의원 이메일로도 가입할 수 있습니다. 공용 PC에서는 사용 후 로그아웃하세요.
       </p>
     </section>
   );
@@ -108,9 +107,6 @@ export function SignInPage() {
   return (
     <div className="clinic">
       <h1>병·의원용 NARU</h1>
-      <p className="muted">
-        의원 이메일로 로그인하세요.
-      </p>
       <SignIn />
       {/* 테스트 단계 전용(2026-12-02): 로그인하지 않고 견본 데이터가 든 테스트 의원으로 들어간다. 공개 출시 때 지운다. */}
       <section className="test-entry">
@@ -186,7 +182,7 @@ export function AgreePage() {
     })),
     {
       title: "위 내용에 동의하나요?",
-      lead: "동의하면 의원 계정이 만들어지고, 이어서 의원 이름과 응대 언어를 정합니다.",
+      lead: "동의하면 의원 계정이 만들어지고, 이어서 의원 정보를 입력합니다.",
       canNext: checked,
       body: (
         <>
@@ -261,45 +257,20 @@ export function ClinicSettings() {
   const qr = appBase() + href("c", row.code);
   const listing = row.listingAt
     ? `${new Date(row.listingAt).toLocaleDateString("ko-KR")}에 NARU에 맡겼습니다${row.listingStatus === "done" ? " · 등록 끝남" : row.listingStatus === "doing" ? " · 진행 중" : ""}.`
-    : "지도에 올릴 다국어 소개문을 만들고, 직접 올리거나 NARU에 맡깁니다.";
+    : "지도 소개문 작성 · 등록 요청";
   return (
     <div className="clinic clinic-settings">
       <h1>설정과 준비</h1>
 
-      <div className="clinic-status">
-        <div>
-          <small>직원이 말하는 언어</small>
-          <strong>{c.speaks.length ? c.speaks.map(nativeName).join(", ") : "없음 · 화면과 전화로"}</strong>
-        </div>
-        <div>
-          <small>기본 질문지</small>
-          <strong>{c.sheetAt || "아직"}</strong>
-        </div>
-        <div>
-          <small>점검</small>
-          <strong>
-            {ready} / {READY_COUNT}
-          </strong>
-        </div>
-        <div>
-          <small>교육한 직원(이 기기)</small>
-          <strong>{c.trained.length}명</strong>
-        </div>
-      </div>
-
+      {c.closedFrom && c.closedUntil >= seoulDay() && <p><a href={href("clinic","closed")}>{koDay(c.closedUntil)}까지 등록된 휴진 표시 해제</a></p>}
       <details className="settings-group settings-fold" open>
         <summary>우리 의원</summary>
         <Tiles
           tools={[
-            { to: ["clinic", "start"], icon: <Settings />, title: "의원 정보 고치기", note: "이름 · 진료과 · 응대 언어" },
-            { to: ["clinic", "sheet"], icon: <QrCode />, title: "QR과 기본 질문지", note: "접수용 QR과 첫 질문" },
+            { to: ["clinic", "start"], icon: <Settings />, title: "의원 정보 고치기", note: "이름 · 연락처 · 진료과" },
+            { to: ["clinic", "sheet"], icon: <QrCode />, title: "QR과 기본 질문지", note: c.sheetAt ? `마지막 수정 ${c.sheetAt}` : "접수용 QR 만들기" },
             { to: ["clinic", "kit"], icon: <Signpost />, title: "원내 표식 키트", note: "안내문과 통역 카드 인쇄" },
-            {
-              to: ["clinic", "closed"],
-              icon: <CalendarOff />,
-              title: "임시 휴진",
-              note: closedOn(c) ? `${koDay(c.closedUntil)}까지 휴진으로 표시 중입니다.` : "환자 지도에 휴진일 표시",
-            },
+            { to: ["clinic", "languages"], icon: <Languages />, title: "직원 응대 언어", note: "검수 내역 · 언어 추가 신청" },
           ]}
         />
       </details>
@@ -313,10 +284,10 @@ export function ClinicSettings() {
         <summary>준비와 교육</summary>
         <Tiles
           tools={[
-            { to: ["clinic", "ready"], icon: <ClipboardCheck />, title: "받을 수 있는 상태 점검", note: `한 장씩 넘기며 ${READY_COUNT}가지를 확인합니다.` },
-            { to: ["clinic", "training"], icon: <GraduationCap />, title: "새 직원 10분 교육", note: "상황 문제 다섯 개와 접수대에 붙일 요약표." },
-            { to: ["clinic", "guide"], icon: <BookOpen />, title: "외국인 환자 행정 안내", note: "여권만 가져온 환자, 자격 조회, 이름 표기, 유치등록이 필요한지 1분 자가진단." },
-            { to: ["clinic", "report"], icon: <ChartColumn />, title: "월간 준비 상태 리포트", note: "응대 언어, 인쇄물·질문지·교육 날짜, 다음 달 할 일. 환자 수는 담지 않습니다." },
+            { to: ["clinic", "ready"], icon: <ClipboardCheck />, title: "외국어 환자 응대 점검표", note: ready ? `${READY_COUNT}개 중 ${ready}개 확인` : "접수대에서 필요할 때 확인" },
+            { to: ["clinic", "training"], icon: <GraduationCap />, title: "새 직원 10분 교육", note: "상황 문제 6개 · 접수대 요약표" },
+            { to: ["clinic", "guide"], icon: <BookOpen />, title: "외국인 환자 행정 안내", note: "접수 서류 · 보험 자격 · 유치등록" },
+            { to: ["clinic", "report"], icon: <ChartColumn />, title: "의원 준비 현황", note: "언어 · 질문지 · 인쇄물" },
           ]}
         />
       </details>
@@ -333,7 +304,6 @@ export function ClinicSettings() {
           <p className="clinic-url">
             <QrCode size={14} aria-hidden /> {qr}
           </p>
-          <p className="muted small">교육한 직원 이름은 이 기기에만 저장됩니다.</p>
           {live && (
             <button type="button" onClick={() => server.signOut().then(refresh)}>
               <LogOut size={18} aria-hidden /> 로그아웃

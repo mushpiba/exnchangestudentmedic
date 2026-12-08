@@ -38,7 +38,7 @@ export function ClinicConsent() {
     { ko: "", won: 0, on: false },
     { ko: "", won: 0, on: false },
   ]);
-  const [locale, setLocale] = useState<Locale | null>(clinic.speaks[0] ?? null);
+  const [locale, setLocale] = useState<Locale | null>(null);
   const [phase, setPhase] = useState<"staff" | "patient" | "back" | "result">("staff");
   const [patient, setPatient] = useState("");
   const [sign, setSign] = useState("");
@@ -265,9 +265,8 @@ export function ClinicConsent() {
           },
           {
             title: "환자가 읽을 언어를 고르세요",
-            lead: "환자에게 직접 고르게 해도 됩니다. 국적으로 짐작하지 마세요.",
             canNext: Boolean(locale),
-            body: <LangGrid value={locale} onChange={setLocale} first={clinic.speaks} />,
+            body: <LangGrid value={locale} onChange={setLocale} />,
           },
           {
             title: "이제 기기를 환자에게 건네세요",

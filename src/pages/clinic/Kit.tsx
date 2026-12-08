@@ -2,6 +2,7 @@
 // 없으면 쓰이지 않는다. 응대 수준을 ‘직원이 말함 / 화면 문답 / 전화 통역’ 세 단계로 나눠 보여 준다.
 // 할인·이벤트 같은 유인 문구는 넣지 않는다(내지 않기로 한 것).
 // 모든 크기는 종이 너비(cqw) 기준이라, 화면 미리보기와 A4 인쇄가 같은 비율로 나온다.
+import { useClinicLanguages } from "../../clinic/reviewedLanguages";
 import { useEffect, useState } from "react";
 import { MessagesSquare, Monitor, Phone, Printer } from "lucide-react";
 import QRCode from "qrcode";
@@ -18,7 +19,7 @@ const PAGES = [
   { id: "levels", title: "응대 수준 표식", note: "A4 1장. 직원이 말함 / 화면 문답 / 전화 통역." },
   { id: "door", title: "출입문 스티커", note: "A4에 2장. 문이나 창에 붙입니다." },
   { id: "signs", title: "방향 표지", note: "A4에 6장. 접수·수납·진료실·주사실·엑스레이실·화장실." },
-  { id: "phone", title: "전화 통역 카드", note: "A4 1장. 직원용 사용법과 환자에게 보여 줄 줄." },
+  { id: "phone", title: "전화 통역 카드", note: "A4 1장. 통역 연결 방법과 다국어 안내." },
 ] as const;
 
 const SIGNS: MessageKey[] = ["sign.reception", "sign.payment", "sign.exam", "sign.injection", "sign.xray", "sign.toilet"];
@@ -26,10 +27,14 @@ const rtl = (l: Locale) => LOCALES.find((x) => x.code === l)?.rtl ?? false;
 
 export function ClinicKit() {
   const clinic = useClinic();
+  const spokenLanguages = useClinicLanguages();
   const dicts = useDicts(PATIENT_LOCALES);
   const [pick, setPick] = useState<string[]>(() =>
     PAGES.map((p) => p.id).filter((id) => id !== "phone" || clinic.phoneInterp),
   );
+  const [preview, setPreview] = useState("");
+  const sheets = PAGES.filter((p) => pick.includes(p.id));
+  const shown = sheets.find((p) => p.id === preview) ?? sheets[0];
   const [qr, setQr] = useState("");
 
   const account = useAccount();
@@ -53,7 +58,7 @@ export function ClinicKit() {
   }, [url]);
 
   // 직원이 말하는 언어를 앞에, 그다음 나머지. 표지처럼 칸이 좁은 곳은 앞의 몇 개만 쓴다.
-  const order = [...clinic.speaks, ...PATIENT_LOCALES.filter((l) => !clinic.speaks.includes(l))];
+  const order = [...spokenLanguages, ...PATIENT_LOCALES.filter((l) => !spokenLanguages.includes(l))];
   const line = (l: Locale, key: MessageKey, params?: Record<string, string | number>) => textIn(dicts[l], l, key, params);
   const loaded = Object.keys(dicts).length > 0;
   const name = clinic.name || "우리 의원";
@@ -62,11 +67,7 @@ export function ClinicKit() {
     <div className="clinic kit">
       <div className="no-print">
         <h1>원내 표식 키트</h1>
-        <p className="muted">
-          문과 접수대에 붙일 것을 한 번에 인쇄합니다. 직원이 말하는 언어({clinic.speaks.length ? clinic.speaks.map(nativeName).join(", ") : "없음"})와
-          전화 통역 여부는 <a href={href("clinic", "start")}>첫 설정</a>에서 바꿉니다.
-        </p>
-        {!clinic.sheet && (
+        {!url && (
           <p className="clinic-answer">
             아직 접수 질문지가 없어서 QR 자리가 비어 있습니다. <a href={href("clinic", "sheet")}>질문지를 먼저 만드세요.</a>
           </p>
@@ -104,13 +105,19 @@ export function ClinicKit() {
           {clinic.kitAt && <span className="muted small">마지막 인쇄 {clinic.kitAt}</span>}
         </div>
         <p className="muted small">
-          환자에게 보이는 외국어 문장은 LLM 번역 초안이며 원어민 검수 전입니다. 인쇄 설정에서 ‘배경 그래픽’을 켜면
-          테두리가 더 또렷합니다.
+          외국어 문구는 원어민 검수 전입니다.
         </p>
+        {shown && <label className="field kit-preview-select">
+          <span>인쇄 미리보기</span>
+          <select value={shown.id} onChange={(e) => setPreview(e.target.value)}>
+            {sheets.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+          </select>
+        </label>}
       </div>
 
+      <div className="kit-pages">
       {pick.includes("poster") && (
-        <article className="kit-page poster">
+        <article className="kit-page poster" data-preview={shown?.id === "poster"}>
           <header>
             <p className="kp-clinic">{name}</p>
             <h2 lang="ko">외국어로 접수하려면 이 QR을 찍으세요</h2>
@@ -132,7 +139,7 @@ export function ClinicKit() {
       )}
 
       {pick.includes("levels") && (
-        <article className="kit-page levels">
+        <article className="kit-page levels" data-preview={shown?.id === "levels"}>
           <header>
             <p className="kp-clinic">{name}</p>
             <h2 lang="ko">이 의원에서 받을 수 있는 도움</h2>
@@ -141,12 +148,12 @@ export function ClinicKit() {
             </p>
           </header>
           <div className="kp-levels">
-            <section className={"kp-level" + (clinic.speaks.length ? "" : " off")}>
+            <section className={"kp-level" + (spokenLanguages.length ? "" : " off")}>
               <MessagesSquare aria-hidden />
               <div>
                 <strong lang="ko">{KO["kit.speak"]}</strong>
                 <span lang="en">{line("en-US", "kit.speak")}</span>
-                <em>{clinic.speaks.length ? clinic.speaks.map(nativeName).join(" · ") : "—"}</em>
+                <em>{spokenLanguages.length ? spokenLanguages.map(nativeName).join(" · ") : "—"}</em>
               </div>
             </section>
             <section className="kp-level">
@@ -186,7 +193,7 @@ export function ClinicKit() {
       )}
 
       {pick.includes("door") && (
-        <article className="kit-page door">
+        <article className="kit-page door" data-preview={shown?.id === "door"}>
           {[0, 1].map((n) => (
             <section className="kp-door" key={n}>
               <p className="kp-door-title" lang="en">
@@ -196,9 +203,9 @@ export function ClinicKit() {
                 외국어 응대 · 16개 언어 접수 질문지
               </p>
               <div className="kp-door-icons">
-                <span className={clinic.speaks.length ? "" : "off"}>
+                <span className={spokenLanguages.length ? "" : "off"}>
                   <MessagesSquare aria-hidden />
-                  {clinic.speaks.length ? clinic.speaks.map(nativeName).join(" · ") : "Staff"}
+                  {spokenLanguages.length ? spokenLanguages.map(nativeName).join(" · ") : "Staff"}
                 </span>
                 <span>
                   <Monitor aria-hidden /> On screen · QR
@@ -214,7 +221,7 @@ export function ClinicKit() {
       )}
 
       {pick.includes("signs") && (
-        <article className="kit-page signs">
+        <article className="kit-page signs" data-preview={shown?.id === "signs"}>
           {SIGNS.map((k) => (
             <section className="kp-sign" key={k}>
               <strong lang="ko">{KO[k]}</strong>
@@ -235,7 +242,7 @@ export function ClinicKit() {
       )}
 
       {pick.includes("phone") && (
-        <article className="kit-page phone">
+        <article className="kit-page phone" data-preview={shown?.id === "phone"}>
           <header>
             <p className="kp-clinic">직원용 · 접수대에 붙여 두세요</p>
             <h2 lang="ko">말이 막히면 전화 통역</h2>
@@ -255,12 +262,13 @@ export function ClinicKit() {
           <ul className="kp-grid kp-phone-lines">
             {order.map((l) => (
               <li key={l} lang={l} dir={rtl(l) ? "rtl" : "ltr"}>
-                <b>{nativeName(l)}</b> {line(l, "phone.free")} · 1588-5644
+                <b>{nativeName(l)}</b> {line(l, "phone.free")} · <bdi dir="ltr">1588-5644</bdi>
               </li>
             ))}
           </ul>
         </article>
       )}
+      </div>
     </div>
   );
 }

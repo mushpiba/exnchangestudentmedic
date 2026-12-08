@@ -12,12 +12,11 @@ const ITEMS = READY_GROUPS.flatMap((g) => g.items.map((item) => ({ ...item, grou
 
 function useDone() {
   const [done, setDone] = useState<string[]>(readReadyDone);
-  const set = (id: string, on: boolean) =>
-    setDone((prev) => {
-      const next = on ? [...new Set([...prev, id])] : prev.filter((x) => x !== id);
-      saveClinic({ ready: next });
-      return next;
-    });
+  const set = (id: string, on: boolean) => {
+    const next = on ? [...new Set([...done, id])] : done.filter((x) => x !== id);
+    setDone(next);
+    saveClinic({ ready: next });
+  };
   return [done, set] as const;
 }
 
@@ -30,14 +29,14 @@ export function ClinicReady() {
   const finished = at >= ITEMS.length;
 
   const answer = (yes: boolean) => {
-    if (item) set(item.id, yes || done.includes(item.id));
+    if (item) set(item.id, yes);
     setAt((n) => n + 1);
   };
 
   return (
     <div className="clinic">
       <div className="clinic-head-row">
-        <h1>받을 수 있는 상태 점검</h1>
+        <h1>외국어 환자 응대 점검표</h1>
         <div className="seg2" role="group" aria-label="보는 방식">
           <button type="button" aria-pressed={mode === "cards"} onClick={() => setMode("cards")}>
             <SquareStack size={16} aria-hidden /> 한 장씩
@@ -60,18 +59,18 @@ export function ClinicReady() {
             <h2>한 바퀴 다 봤습니다</h2>
             <p>
               {READY_COUNT - done.length
-                ? `아직 ${READY_COUNT - done.length}가지가 남았습니다. 남은 것은 월간 리포트의 ‘다음 달 할 일’에도 나옵니다.`
-                : "모두 확인했습니다. 월간 리포트에서 준비 상태를 인쇄할 수 있습니다."}
+                ? `${READY_COUNT - done.length}개 항목이 남았습니다.`
+                : "모두 확인했습니다."}
             </p>
             <div className="row">
-              <button type="button" onClick={() => setAt(Math.max(0, ITEMS.findIndex((i) => !done.includes(i.id))))}>
-                남은 것만 다시 보기
-              </button>
+              {done.length < READY_COUNT && <button type="button" onClick={() => setAt(ITEMS.findIndex((i) => !done.includes(i.id)))}>
+                남은 항목부터 보기
+              </button>}
               <button type="button" onClick={() => setMode("list")}>
                 목록으로 보기
               </button>
               <a className="row-link" href={href("clinic", "report")}>
-                월간 리포트 →
+                의원 준비 현황 →
               </a>
             </div>
           </section>

@@ -3,6 +3,7 @@
 // 한 기기의 두 탭(환자 탭, 접수대 탭)으로 흐름 전체를 시험하고 보여 줄 수 있다.
 // 게시판·버디(src/campus)는 VITE_CAMPUS_*로 따로 켠다 — 그쪽은 6자리 코드 메일이 있어야 해서다.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Locale } from "../i18n/locales";
 import type { OwnLine } from "../content/desk";
 import { TEST_CLINIC } from "../lib/testMode";
 
@@ -74,6 +75,8 @@ export type ClinicRow = {
 };
 
 /** 오늘 휴진인 의원의 지도 자리와 휴진이 끝나는 날(YYYY-MM-DD). */
+export type LanguageRequest = { locale: Locale; status: "pending" | "approved" | "declined" };
+export type PlaceLanguages = { place: string; languages: Locale[] };
 export type Closure = { place: string; until: string };
 
 export type Inbox = {
@@ -113,6 +116,9 @@ export interface Server {
   /** 구글·네이버 다국어 등록 대행을 NARU에 맡긴다. 보낸 시각을 돌려준다. */
   sendListing(body: Record<string, unknown>): Promise<string>;
   /** 오늘 휴진인 의원들(계정 없이). 환자 지도가 쓴다. */
+  languageRequests(): Promise<LanguageRequest[]>;
+  requestLanguage(locale: Locale): Promise<void>;
+  mapLanguages(): Promise<PlaceLanguages[]>;
   closures(): Promise<Closure[]>;
   // 환자 쪽(계정 없음)
   clinicSheet(code: string): Promise<{ name: string; nameEn: string; sheet: ServerSheet; accepts: boolean } | null>;
@@ -181,6 +187,9 @@ async function createLive(): Promise<Server> {
     remove: (visit) => call("delete_visit", { p_visit: visit }),
     meds: (visit) => call<Meds>("clinic_meds", { p_visit: visit }),
     sendListing: (body) => call<string>("send_listing", { p_body: body }),
+    languageRequests: () => call("my_language_requests"),
+    requestLanguage: (locale) => call("request_clinic_language", { p_locale: locale }),
+    mapLanguages: () => call("map_languages"),
     closures: () => call<Closure[]>("map_closures"),
     clinicSheet: (code) => call("clinic_sheet", { p_code: code }),
     async submit(p) {
@@ -209,6 +218,7 @@ export type PreviewStore = {
   clinic: (ClinicRow & { updatedAt: string }) | null;
   visits: (Omit<VisitDetail, "open" | "unseen" | "messages" | "medPhotos" | "medFound"> & { token: string; meds?: Meds })[];
   messages: (Msg & { visit: string })[];
+  languageRequests?: LanguageRequest[];
   listings?: { at: string; body: Record<string, unknown> }[];
 };
 const STORE = "naru-preview-server";
@@ -344,6 +354,22 @@ export function createPreview(store = STORE): Server {
       if (s.clinic) Object.assign(s.clinic, { listingAt: at, listingStatus: "new" });
       keep(s);
       return at;
+    },
+    languageRequests: async () => load().languageRequests ?? [],
+    async requestLanguage(locale) {
+      const s = load();
+      if (!s.clinic?.agreedAt) throw new Error("agreement required");
+      const requests = s.languageRequests ?? [];
+      const existing = requests.find((r) => r.locale === locale);
+      if (existing && existing.status !== "declined") return;
+      s.languageRequests = [...requests.filter((r) => r.locale !== locale), { locale, status: "pending" }];
+      keep(s);
+    },
+    async mapLanguages() {
+      const s = load();
+      const place = s.clinic?.mapPlace;
+      const languages = (s.languageRequests ?? []).filter((r) => r.status === "approved").map((r) => r.locale);
+      return place && languages.length ? [{ place, languages }] : [];
     },
     async closures() {
       const c = load().clinic;

@@ -80,13 +80,10 @@ export function ClinicGuide() {
   return (
     <div className="clinic">
       <h1>외국인 환자 행정 안내</h1>
-      <p className="muted">
-        외국인 환자를 망설이게 하는 것은 말보다 접수·보험·청구일 때가 많습니다. 자주 막히는 일곱 가지를 모았습니다.
-      </p>
       <a className="clinic-hero" href={href("clinic", "guide", "check")}>
         <span>
           <strong>유치의료기관 등록이 필요한지 1분 자가진단</strong>
-          <small>질문 세 개에 답하면 법 조문이 무엇을 말하는지 보여 드립니다.</small>
+          <small>질문 3개</small>
         </span>
       </a>
       {ARTICLES.map((a) => (

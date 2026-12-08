@@ -113,7 +113,7 @@ export function ClinicSheet() {
       title: group.title,
       lead: (
         <>
-          {group.note} 쓰지 않는 문항은 체크를 끄고, 문구를 바꾸려면 연필을 누르세요.{" "}
+          {group.note}{" "}
           <strong className="steps-tally">{n} / {group.keys.length} 고름</strong>
           {ownFull && <span className="steps-note"> 고친 줄·직접 적은 줄이 {ownMax}줄로 다 차서 더 고칠 수 없습니다.</span>}
         </>
@@ -227,7 +227,7 @@ export function ClinicSheet() {
     },
     {
       title: "이렇게 보입니다",
-      lead: `QR을 찍고 등록한 환자는 이 ${lines}줄을 자기 언어로 받고, 직원은 같은 줄의 답을 한국어로 봅니다. 묶음 옆 연필을 누르면 그 묶음만 고치고 이 화면으로 돌아옵니다. 숨·가슴·피 질문에 ‘예’가 있으면 직원 화면 맨 위에 먼저 보입니다. 검사·검진·예진·수납·복약 질문은 환자 목록에서 그 환자에게 보냅니다.`,
+      lead: `환자가 접수할 때 받는 기본 질문 ${lines}줄입니다.`,
       canNext: lines > 0,
       next: "QR 만들기",
       body: (go) => (
@@ -305,7 +305,7 @@ export function ClinicSheet() {
     {
       title: "인쇄해서 접수대에 두세요",
       lead: accountCode
-        ? "의원 계정의 QR입니다. 환자가 찍으면 이름과 동의로 '오늘 온 환자'에 등록되고, 이 기본 질문지가 환자 휴대폰으로 갑니다. 질문지를 고쳐도 주소가 그대로라 다시 인쇄하지 않아도 됩니다."
+        ? "환자가 QR로 접수하면 오늘 온 환자에 표시됩니다. 질문지를 고쳐도 같은 QR을 씁니다."
         : "고른 질문이 QR 주소 안에 들어 있습니다. 질문을 바꾸면 주소가 바뀌므로 다시 인쇄해야 합니다.",
       body: (
         <section className="clinic-out">
@@ -337,8 +337,7 @@ export function ClinicSheet() {
             <LinkIcon size={14} aria-hidden /> {url}
           </p>
           <p className="muted small">
-            직접 적은 줄이 길어지면 QR이 촘촘해지니, 인쇄한 뒤 휴대폰으로 한 번 찍어 보세요. 첫 의원이 인쇄하기 전에
-            서비스 주소를 정해 두어야 합니다 — 주소를 옮기면 붙여 둔 QR이 열리지 않습니다.
+            인쇄한 QR을 휴대폰으로 한 번 확인해 주세요.
           </p>
         </section>
       ),

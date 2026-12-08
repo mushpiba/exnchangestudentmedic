@@ -3,7 +3,7 @@
 // 환자 정보는 이 화면(메모리)에만 있고 저장하지 않는다. 발급은 의사가 내용을 확인하고 서명·날인한 뒤에 한다.
 // 환자 한 명 화면에서 열면(#/clinic/cert/v/<방문>) 그 환자의 이름과 온 날을 미리 채운다.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Plus, Printer, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { findKcd, type Kcd } from "../../content/kcd";
 import { saveClinic, today, useClinic } from "../../clinic/profile";
 import { useAccount } from "../../clinic/account";
@@ -24,6 +24,7 @@ const en = (iso: string) =>
 
 export function ClinicCert() {
   const clinic = useClinic();
+  const [step, setStep] = useState(0);
   const [kind, setKind] = useState<Kind>("cert");
   const [p, setP] = useState({ name: "", sex: "", dob: "", nation: "", id: "" });
   const [dx, setDx] = useState<(Kcd & { final: boolean })[]>([]);
@@ -95,6 +96,7 @@ export function ClinicCert() {
     <div className="clinic cert">
       <div className="no-print">
         <Steps
+          onStep={setStep}
           doneLabel="인쇄"
           onDone={() => window.print()}
           steps={[
@@ -133,7 +135,7 @@ export function ClinicCert() {
             },
             {
               title: kind === "visit" ? "상병(선택)" : "상병을 고르세요",
-              lead: "코드·한국어·영어로 찾습니다. 목록은 흔한 외래 상병 55개(시제품)입니다. 차트의 상병코드와 대조하세요.",
+              lead: "코드·한국어·영어로 검색하세요. 선택한 코드는 차트와 대조해 주세요.",
               body: (
                 <>
                   <input className="search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="예: J06, 위염, gastritis" />
@@ -259,17 +261,12 @@ export function ClinicCert() {
             {
               title: "미리 보고 인쇄하세요",
               lead: "인쇄한 뒤 의사가 내용을 확인하고 서명·날인합니다. 진단서는 의료법상 의사가 발급하는 서류입니다.",
-              body: (
-                <button type="button" className="primary" onClick={() => window.print()}>
-                  <Printer size={18} aria-hidden /> 인쇄
-                </button>
-              ),
-            },
+            }
           ]}
         />
       </div>
 
-      <article className="cert-paper">
+      <article className="cert-paper" data-preview={step === 5}>
         <h1>{k.en}</h1>
         <table className="cert-table">
           <tbody>

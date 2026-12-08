@@ -470,6 +470,7 @@ export function Community({ route, hasSchool }: { route: string[]; hasSchool: bo
               {audience === "student" && <a className="school-change" href={href("welcome", "school")}>{t("school.change")}</a>}
             </div>
           )}
+          {!hasSchool && audience === "student" && <a className="button" href={href("school", "buddy")}>{t("buddy.board")}</a>}
         </>
       )}
       <Gate previewNotice={head !== "write"}>

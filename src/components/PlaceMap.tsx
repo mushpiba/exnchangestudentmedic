@@ -7,6 +7,7 @@ import { useI18n, type MessageKey } from "../i18n";
 import { nativeName, type Locale } from "../i18n/locales";
 import data from "../content/osm-places.json";
 import hira from "../content/hira-places.json";
+import { useReviewedLanguages } from "../clinic/reviewedLanguages";
 import { languageCodes, placeMetadata } from "../content/place-languages";
 import { usePlaceExamples } from "../state/placeExamples";
 import { SCHOOL } from "../content/school";
@@ -126,12 +127,13 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
   const [mapVisible, setMapVisible] = useState(preview);
   const [limit, setLimit] = useState(5);
   const [examples, setExamples] = usePlaceExamples();
-  const codes = useMemo(() => languageCodes(examples), [examples]);
+  const reviewed = useReviewedLanguages();
+  const codes = useMemo(() => languageCodes(examples, reviewed), [examples, reviewed]);
   const [selected, setSelected] = useState<Place | null>(null);
   useEffect(() => {
     if (initialPlaceId) setSelected(facilities.find((p) => p.id === initialPlaceId) ?? null);
   }, [initialPlaceId]);
-  const selectedMeta = selected && placeMetadata(selected.id, examples);
+  const selectedMeta = selected && placeMetadata(selected.id, examples, reviewed);
   const me = useMe();
   const favs = useMemo(() => new Set(me.row?.data.places.map((p) => p.id) ?? []), [me.row]);
   // 의원이 NARU에 알린 임시 휴진(2026-12-02, clinic_v3.sql). 오늘 휴진인 자리만 온다. 못 가져오면 아무것도 표시하지 않는다.
@@ -165,10 +167,10 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
   const shown = useMemo(() => {
     const list = places
       .filter((p) => (filter === "all" ? true : filter === "er" ? p.emergency : p.kind === filter))
-      .filter((p) => !lang || placeMetadata(p.id, examples).languages.includes(lang))
+      .filter((p) => !lang || placeMetadata(p.id, examples, reviewed).languages.includes(lang))
       .filter((p) => !query.trim() || [p.name, p.alias, p.nameEn, p.address].some((value) => value && searchable(value).includes(searchable(query))));
     return list.map((p) => ({ ...p, distance: km(here, p) })).sort((a, b) => a.distance - b.distance);
-  }, [places, filter, lang, here, query, examples]);
+  }, [places, filter, lang, here, query, examples, reviewed]);
   const previewPins = preview ? shown.slice(0, 30) : shown;
 
   // No school means no campus to stand at, so ask the phone. Only those who already said yes are asked
@@ -334,7 +336,7 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
 
       {!preview && !mapVisible && <ul className="rows place-list">
         {shown.slice(0, limit).map((p) => {
-          const meta = placeMetadata(p.id, examples);
+          const meta = placeMetadata(p.id, examples, reviewed);
           return (
           <li key={p.id}>
             <button type="button" className="item" onClick={() => select(p)} aria-pressed={selected?.id === p.id}>

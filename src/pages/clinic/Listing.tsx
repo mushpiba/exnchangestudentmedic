@@ -3,6 +3,7 @@
 // 소개문에는 할인·최고·이벤트 같은 유인 문구를 넣지 않는다(내지 않기로 한 것). 메뉴 이름은 서비스가 바꿀 수 있다.
 // 맡길 때는 입력한 정보를 NARU로 보낸다(2026-12-01, supabase/clinic_v2.sql의 listing_requests). 운영자가 대시보드에서
 // 보고 의원에 연락해 관리자 초대를 받은 뒤 올린다. 예전에는 대행 신청서를 인쇄해 건네는 방식이었다.
+import { useClinicLanguages } from "../../clinic/reviewedLanguages";
 import { useState } from "react";
 import { Check, Copy, Printer, Send } from "lucide-react";
 import { LOCALES, koreanName, nativeName, type Locale } from "../../i18n/locales";
@@ -16,8 +17,9 @@ const rtl = (l: Locale) => LOCALES.find((x) => x.code === l)?.rtl ?? false;
 
 export function ClinicListing() {
   const c = useClinic();
+  const spokenLanguages = useClinicLanguages();
   const [langs, setLangs] = useState<Locale[]>(() => [
-    ...new Set<Locale>(["en-US", ...c.speaks, "ru-RU", "zh-CN", "vi-VN"]),
+    ...new Set<Locale>(["en-US", ...spokenLanguages, "ru-RU", "zh-CN", "vi-VN"]),
   ]);
   const [copied, setCopied] = useState("");
   const [where, setWhere] = useState({ google: true, naver: true });
@@ -25,15 +27,15 @@ export function ClinicListing() {
   const [sendError, setSendError] = useState("");
   const { server, clinic: row } = useAccount();
   const dicts = useDicts(PATIENT_LOCALES);
-  const spoken = c.speaks.map(nativeName).join(", ");
+  const spoken = spokenLanguages.map(nativeName).join(", ");
   const keys: MessageKey[] = [
-    ...(c.speaks.length ? (["listing.speaks"] as MessageKey[]) : []),
+    ...(spokenLanguages.length ? (["listing.speaks"] as MessageKey[]) : []),
     "listing.qr",
     ...(c.phoneInterp ? (["listing.phone"] as MessageKey[]) : []),
     "listing.bring",
   ];
   // 한국어 소개문에는 언어 이름도 한국어로(영어, 러시아어), 다른 언어 소개문에는 그 언어로 쓴 이름을 둔다.
-  const ko = keys.map((k) => format(KO[k], { langs: c.speaks.map(koreanName).join(", ") })).join(" ");
+  const ko = keys.map((k) => format(KO[k], { langs: spokenLanguages.map(koreanName).join(", ") })).join(" ");
   const textFor = (l: Locale) => keys.map((k) => textIn(dicts[l], l, k, { langs: spoken })).join(" ");
   const copy = (id: string, text: string) =>
     navigator.clipboard?.writeText(text).then(
@@ -51,7 +53,7 @@ export function ClinicListing() {
         addressEn: c.addressEn,
         phone: c.phone,
         hours: c.hours,
-        speaks: c.speaks,
+        speaks: spokenLanguages,
         langs,
         google: where.google,
         naver: where.naver,
@@ -182,7 +184,7 @@ export function ClinicListing() {
             },
             {
               title: "직접 하기 어렵다면 NARU에 맡기세요",
-              lead: "앞에서 적은 의원 정보와 소개문을 NARU로 보냅니다. NARU 운영자가 확인하고 의원 전화로 연락드린 뒤, 의원 계정에 관리자로 초대받아 올립니다. 비밀번호는 받지 않고, 의원은 언제든 권한을 거둘 수 있습니다. 올리기 전에 의원이 내용을 확인합니다.",
+              lead: "NARU가 의원 전화로 연락드립니다. 소개문을 확인한 뒤 지도 계정에 관리자로 초대해 주세요.",
               body: (
                 <>
                   <div className="chips" role="group" aria-label="올릴 곳">
@@ -205,20 +207,7 @@ export function ClinicListing() {
                       </button>
                     ))}
                   </div>
-                  <ul className="steps-points">
-                    <li>
-                      <Check size={18} aria-hidden />
-                      <span>계정은 의원의 것입니다. 운영자는 관리자로 추가될 뿐입니다.</span>
-                    </li>
-                    <li>
-                      <Check size={18} aria-hidden />
-                      <span>할인·이벤트·‘최고’ 같은 유인 문구는 넣지 않습니다.</span>
-                    </li>
-                    <li>
-                      <Check size={18} aria-hidden />
-                      <span>대행 비용은 환자 수나 방문 건수와 연동되지 않습니다.</span>
-                    </li>
-                  </ul>
+                  <p className="muted small">지도 계정의 관리 권한은 언제든 회수할 수 있습니다.</p>
                   <div className="row">
                     <button type="button" className="primary" disabled={!c.name.trim() || !c.phone.trim() || (!where.google && !where.naver)} onClick={sendToNaru}>
                       <Send size={18} aria-hidden /> NARU에 맡기기

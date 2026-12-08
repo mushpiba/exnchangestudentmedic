@@ -105,8 +105,8 @@ export function DayList({ server, day, heading = "h1" }: { server: Server; day: 
       {list?.length === 0 && (
         <p className="muted">
           {day === today
-            ? "아직 없습니다. 환자가 접수대 QR을 찍고 등록하면 여기에 바로 쌓입니다."
-            : "이날은 NARU로 온 환자가 없습니다."}
+            ? "아직 접수한 환자가 없습니다."
+            : "등록된 환자가 없습니다."}
         </p>
       )}
       {list && list.length > 0 && (
@@ -226,7 +226,7 @@ function Calendar({ server, month }: { server: Server; month: string }) {
 
 // ─── 보내기 ───────────────────────────────────────────────────────────────────────────────
 
-type SendFn = (kind: MsgKind, body: object) => Promise<void>;
+type SendFn = (kind: MsgKind, body: object) => Promise<boolean>;
 
 function CallSend({ send }: { send: SendFn }) {
   const [room, setRoom] = useState("");
@@ -260,7 +260,7 @@ function LinePick({ kind, send }: { kind: "ask"; send: SendFn }) {
             <h3>{g.title}</h3>
             {g.keys.map((k) => (
               <button key={k} type="button" className="send-line" onClick={() => send(kind, { line: deskIndex(k) } satisfies LineBody)}>
-                <Send size={16} aria-hidden /> 바로 보내기 · {KO[k]}
+                <Send size={16} aria-hidden /> {KO[k]}
               </button>
             ))}
           </section>
@@ -268,7 +268,7 @@ function LinePick({ kind, send }: { kind: "ask"; send: SendFn }) {
       </div>
       <div className="send-inline">
         <input type="text" value={own} maxLength={60} placeholder="목록에 없으면 직접 적기 (기계 번역)" onChange={(e) => setOwn(e.target.value)} aria-label="직접 적는 질문" />
-        <button type="button" disabled={!own.trim()} onClick={() => send(kind, { ko: own.trim() } satisfies LineBody).then(() => setOwn(""))}>
+        <button type="button" disabled={!own.trim()} onClick={() => send(kind, { ko: own.trim() } satisfies LineBody).then((sent) => sent && setOwn(""))}>
           직접 적은 질문 보내기
         </button>
       </div>
@@ -293,7 +293,7 @@ function VoiceSend({ send }: { send: SendFn }) {
       <div className="send-lines">
         {keys.map((k) => (
           <button key={k} type="button" className="send-line" onClick={() => send("tell", { k } satisfies LineBody)}>
-            <Send size={16} aria-hidden /> 바로 보내기 · {KO[k]}
+            <Send size={16} aria-hidden /> {KO[k]}
           </button>
         ))}
       </div>
@@ -340,12 +340,12 @@ function FormSend({ send }: { send: SendFn }) {
               );
             })}
           </div>
-          <button type="button" className="primary" disabled={!picked.length} onClick={() => send("form", { title: group.title, picked, own: [] } satisfies FormBody).then(() => setOpen(null))}>
+          <button type="button" className="primary" disabled={!picked.length} onClick={() => send("form", { title: group.title, picked, own: [] } satisfies FormBody).then((sent) => sent && setOpen(null))}>
             <ClipboardList size={18} aria-hidden /> {group.title} 보내기 · {picked.length}줄
           </button>
         </>
       )}
-      <p className="muted small">환자가 자기 언어로 채워 보내면 아래 기록에 한국어 답으로 나옵니다. 한 문장만 물을 때는 '질문 열기'를 누르세요.</p>
+      <p className="muted small">환자가 답하면 아래 기록에 한국어로 표시됩니다.</p>
     </div>
   );
 }
@@ -446,11 +446,12 @@ function printOne(id: string) {
 }
 
 function History({ v, clinicName }: { v: VisitDetail; clinicName: string }) {
+  const [limit, setLimit] = useState(5);
   const msgs = [...v.messages].reverse();
   if (!msgs.length) return <p className="muted">아직 보낸 것이 없습니다.</p>;
   return (
-    <ol className="msg-history">
-      {msgs.map((m: Msg) => {
+    <><ol className="msg-history">
+      {msgs.slice(0, limit).map((m: Msg) => {
         const seen = m.seenAt ? "휴대폰에 도착" : "아직 안 열림";
         const a = m.answer as Record<string, unknown> | null;
         return (
@@ -530,6 +531,7 @@ function History({ v, clinicName }: { v: VisitDetail; clinicName: string }) {
         );
       })}
     </ol>
+    {msgs.length > limit && <button onClick={() => setLimit(limit + 10)}>이전 기록 더 보기 · {msgs.length - limit}건</button>}</>
   );
 }
 
@@ -584,6 +586,7 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
   const [open, setOpen] = useState<MsgKind | "voice" | null>(null);
   const [flash, setFlash] = useState("");
   const [askDelete, setAskDelete] = useState(false);
+  const [manageError, setManageError] = useState("");
   usePoll(
     async () => {
       try {
@@ -602,12 +605,14 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
   const send: SendFn = async (kind, body) => {
     try {
       await server.send(id, kind, body);
-      setFlash("보냈습니다");
-      setV(await server.visit(id));
-    } catch (e) {
-      setFlash("보내지 못했습니다: " + String((e as Error).message));
+    } catch {
+      setFlash("보내지 못했습니다. 연결을 확인하고 다시 시도하세요.");
+      return false;
     }
-    setTimeout(() => setFlash(""), 2500);
+    setFlash("보냈습니다");
+    await server.visit(id).then(setV).catch(() => {});
+    setTimeout(() => setFlash((text) => text === "보냈습니다" ? "" : text), 2500);
+    return true;
   };
 
   if (gone)
@@ -636,8 +641,8 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
         <h2>환자 휴대폰으로 보내기</h2>
         <div className="send-kinds">
           {SENDERS.map((s) => (
-            <button key={s.kind} type="button" aria-expanded={open === s.kind} onClick={() => setOpen(open === s.kind ? null : s.kind)}>
-              <s.icon size={18} aria-hidden /> {s.title} {open === s.kind ? "닫기" : "열기"}
+            <button key={s.kind} type="button" aria-label={`${s.title} ${open === s.kind ? "닫기" : "열기"}`} aria-expanded={open === s.kind} onClick={() => setOpen(open === s.kind ? null : s.kind)}>
+              <s.icon size={18} aria-hidden /> {s.title}
             </button>
           ))}
         </div>
@@ -681,7 +686,16 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
       </section>
 
       <section className="patient-end">
-        <button type="button" onClick={async () => setV((await server.finish(id, !v.doneAt), await server.visit(id)))}>
+        {manageError && <p role="alert">{manageError}</p>}
+        <button type="button" onClick={async () => {
+          setManageError("");
+          try {
+            await server.finish(id, !v.doneAt);
+            setV(await server.visit(id));
+          } catch {
+            setManageError("진료 상태를 확인하지 못했습니다. 다시 확인해 주세요.");
+          }
+        }}>
           <Check size={18} aria-hidden /> {v.doneAt ? "끝남 표시 지우기" : "진료 끝남으로 표시"}
         </button>
         {askDelete ? (
@@ -694,8 +708,13 @@ function Detail({ server, id, clinicName }: { server: Server; id: string; clinic
               type="button"
               className="danger"
               onClick={async () => {
-                await server.remove(id);
-                location.hash = backDay;
+                setManageError("");
+                try {
+                  await server.remove(id);
+                  location.hash = backDay;
+                } catch {
+                  setManageError("기록을 지우지 못했습니다. 다시 시도해 주세요.");
+                }
               }}
             >
               <Trash2 size={18} aria-hidden /> 지우기

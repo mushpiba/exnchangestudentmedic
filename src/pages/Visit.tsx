@@ -112,7 +112,7 @@ const lineSpeech = (body: LineBody, t: (k: MessageKey) => string) => {
   return k ? t(k) : "";
 };
 
-type Reply = (msg: Msg, answer: object) => Promise<void>;
+type Reply = (msg: Msg, answer: object) => Promise<boolean>;
 
 function AskCard({ msg, reply }: { msg: Msg; reply: Reply }) {
   const { t } = useI18n();
@@ -329,6 +329,7 @@ export function Visit({ id }: { id: string }) {
   const [staff, setStaff] = useState(false);
   const [ack, setAck] = useState<string[]>(readAck);
   const [asking, setAsking] = useState(false);
+  const [actionFailed, setActionFailed] = useState(false);
   const [forgotten, setForgotten] = useState(false);
   const [editing, setEditing] = useState(false);
   const dir = rtl ? "rtl" : "ltr";
@@ -346,10 +347,17 @@ export function Visit({ id }: { id: string }) {
   usePoll(refresh, 3000, [id]);
 
   const reply: Reply = async (msg, answer) => {
-    if (!mine) return;
-    const server = await getServer();
-    await server.answer(mine.id, mine.token, msg.id, answer);
-    await refresh();
+    if (!mine) return false;
+    setActionFailed(false);
+    try {
+      const server = await getServer();
+      await server.answer(mine.id, mine.token, msg.id, answer);
+    } catch {
+      setActionFailed(true);
+      return false;
+    }
+    await refresh().catch(() => {});
+    return true;
   };
 
   const calls = (inbox?.messages ?? []).filter((m) => m.kind === "call");
@@ -364,10 +372,10 @@ export function Visit({ id }: { id: string }) {
   }, [ringingId]);
 
   const answerCall = async (msg: Msg) => {
+    if (!await reply(msg, { a: "coming" })) return;
     const next = [...ack, msg.id];
     setAck(next);
     writeAck(next);
-    await reply(msg, { a: "coming" }).catch(() => undefined);
   };
 
   const rows = useRows(inbox?.sheet.picked ?? [], inbox?.sheet.own ?? []);
@@ -414,6 +422,7 @@ export function Visit({ id }: { id: string }) {
   return (
     <div className="sheetpage visitpage" lang={locale} dir={dir}>
       <SheetTop />
+      {actionFailed && !ringing && <p role="alert">{t("auth.error")}</p>}
       {ringing && (
         <div className="visit-call" role="alertdialog" aria-labelledby="visit-call-title">
           <BellRing size={40} aria-hidden />
@@ -426,6 +435,7 @@ export function Visit({ id }: { id: string }) {
               {callKo(ringing.body as CallBody)}
             </p>
           )}
+          {actionFailed && <p role="alert">{t("auth.error")}</p>}
           <button type="button" className="primary" onClick={() => answerCall(ringing)}>
             <Check size={20} aria-hidden /> {t("visit.coming")}
           </button>
@@ -522,10 +532,15 @@ export function Visit({ id }: { id: string }) {
                 className="danger"
                 onClick={async () => {
                   if (!mine) return;
-                  const server = await getServer();
-                  await server.forget(mine.id, mine.token).catch(() => undefined);
-                  forgetVisitLocally(mine.id);
-                  setForgotten(true);
+                  setActionFailed(false);
+                  try {
+                    const server = await getServer();
+                    await server.forget(mine.id, mine.token);
+                    forgetVisitLocally(mine.id);
+                    setForgotten(true);
+                  } catch {
+                    setActionFailed(true);
+                  }
                 }}
               >
                 <Trash2 size={18} aria-hidden /> {t("visit.forgetYes")}

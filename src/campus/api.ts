@@ -78,6 +78,7 @@ export type BuddyOffer = { member: string; name: string; note: string; createdAt
 /** A request as the rest of the school sees it on the board: the day, not the hour, and no clinic. */
 export type OpenRequest = {
   id: string;
+  authorName?: string | null;
   /** Calendar day in Korea, "2026-11-25". */
   day: string;
   help: Help[];
@@ -107,7 +108,7 @@ export type BuddyRequest = {
 export interface BuddyApi {
   mode: "preview" | "live";
   list(): Promise<BuddyRequest[]>;
-  request(input: { startsAt: string; place: string; help: Help[]; locale: string; country: string }): Promise<void>;
+  request(input: { startsAt: string; place: string; help: Help[]; locale: string; country: string; anonymous?: boolean }): Promise<void>;
   act(id: string, action: BuddyAction, assignee?: string): Promise<void>;
   buddies(): Promise<{ id: string; name: string }[]>;
   /** The board: open requests from everyone at this school. */

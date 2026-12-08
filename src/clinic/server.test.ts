@@ -23,6 +23,16 @@ describe("preview server", () => {
     expect((await s.clinicSheet(code))?.accepts).toBe(true);
   });
 
+  it("keeps a language request pending across sessions and ignores duplicate submissions", async () => {
+    const s = createPreview();
+    await expect(s.requestLanguage("uz")).rejects.toThrow();
+    await s.saveClinic({ name: "Test", nameEn: "", profile: {}, sheet: null, agree: true });
+    await s.requestLanguage("uz");
+    await s.requestLanguage("uz");
+    expect(await createPreview().languageRequests()).toEqual([{ locale: "uz", status: "pending" }]);
+    expect(await s.mapLanguages()).toEqual([]);
+  });
+
   it("refuses a patient's answers without both consents, then lists them for the clinic", async () => {
     const s = createPreview();
     const code = await s.saveClinic({ name: "의원", nameEn: "", profile: {}, sheet: { picked: [0, 1], own: [] }, agree: true });

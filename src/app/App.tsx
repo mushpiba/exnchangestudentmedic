@@ -29,6 +29,7 @@ import { ClinicCall } from "../pages/clinic/Call";
 import { ClinicVoice } from "../pages/clinic/Voice";
 import { ClinicReport } from "../pages/clinic/Report";
 import { ClinicListing } from "../pages/clinic/Listing";
+import { ClinicLanguages } from "../pages/clinic/Languages";
 import { ClinicClosed } from "../pages/clinic/Closed";
 import { ClinicQr, Sheet } from "../pages/Sheet";
 import { HomeCare } from "../pages/HomeCare";
@@ -65,6 +66,7 @@ const CLINIC_PAGES: Record<string, ComponentType> = {
   report: ClinicReport,
   listing: ClinicListing,
   closed: ClinicClosed,
+  languages: ClinicLanguages,
 };
 import { NaruMark } from "../components/art";
 import { useAudience, useSchool } from "../state/prefs";
@@ -135,6 +137,8 @@ function upFrom(route: string[]): { to: string[]; key: MessageKey } | null {
   // #/info/flags, #/info/first-visit and #/school/<section> are places on a tab's own screen.
   if (head === "info") return { to: ["info"], key: "nav.guide" };
   if (head === "places" && ["departments", "official"].includes(rest[0])) return { to: ["places"], key: "nav.places" };
+  if (head === "school" && rest[0] === "buddy") return null;
+  if (head === "school" && (rest[0] === "buddy-new" || rest[0] === "buddy-mine")) return { to: ["school", "buddy"], key: "buddy.board" };
   if (head === "school") return { to: ["school"], key: "nav.school" };
   if (head === "me") return { to: ["me"], key: "me.title" };
   return null;
@@ -167,7 +171,7 @@ function Page({ route, hasSchool }: { route: string[]; hasSchool: boolean }) {
       return <Community route={rest} hasSchool={hasSchool} />;
     case "school":
     case "campus":
-      return hasSchool ? <Campus focus={rest[0]} /> : <Community route={[]} hasSchool={false} />;
+      return hasSchool || rest[0]?.startsWith("buddy") ? <Campus focus={rest[0]} /> : <Community route={[]} hasSchool={false} />;
     default:
       return <Home />;
   }
