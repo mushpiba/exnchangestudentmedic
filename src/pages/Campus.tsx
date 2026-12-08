@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, ExternalLink, GraduationCap, HandHeart, HeartHandshake, Building2, MessagesSquare, Phone, ShieldPlus, Stethoscope, UsersRound } from "lucide-react";
+import { CalendarClock, ChevronRight, ExternalLink, GraduationCap, HandHeart, HeartHandshake, Building2, MessagesSquare, Phone, ShieldPlus, Stethoscope, UsersRound } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { LINKS } from "../content/facilities";
 import { type SchoolContact } from "../content/school";
@@ -11,7 +11,6 @@ import { LOCALES, nativeName, type Locale } from "../i18n/locales";
 import { HOME_COUNTRIES } from "../content/guide/figures";
 import { Gate } from "../campus/Gate";
 import { CallButton, Chip, Out, Section } from "../components/ui";
-import { BuddyWalk } from "../components/art";
 
 function BuddyRequests({ member }: { member: Member | null }) {
   const { t, locale } = useI18n();
@@ -277,13 +276,6 @@ export function Campus({ focus }: { focus?: string }) {
   const { t } = useI18n();
   const school = useSchoolInfo();
 
-  // #/school/<section> opens the tab at that section (home icons link here).
-  useEffect(() => {
-    if (!focus) return;
-    const timer = setTimeout(() => document.getElementById(focus === "buddy" ? "buddy-form" : focus)?.scrollIntoView({ block: "start" }), 60);
-    return () => clearTimeout(timer);
-  }, [focus]);
-
   return (
     <section className="campus">
       <SchoolHead current="support" />
@@ -300,21 +292,22 @@ export function Campus({ focus }: { focus?: string }) {
         </div>
       ) : (
       <>
-      <div className="buddy-card">
+      {!focus && <><div className="buddy-card">
         <h2>
           <UsersRound size={22} aria-hidden /> {t("buddy.title")}
         </h2>
-        <BuddyWalk say={t("buddy.bubble")} />
-        <p>{t("buddy.intro")}</p>
-        <a className="button primary wide" href="#buddy-form" onClick={(e) => { e.preventDefault(); document.getElementById("buddy-form")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+        <a className="button primary wide" href={href("school", "buddy")}>
           {t("school.buddyStart")}
         </a>
         <a className="button wide" href={href("community", "buddy")}>
           <MessagesSquare size={18} aria-hidden /> {t("buddy.reviews")}
         </a>
       </div>
-
-      <Section title={t("school.contacts")} id="contacts">
+      <nav className="hub-links" aria-label={t("nav.school")}>
+        <a href={href("school", "contacts")}><Phone size={22} aria-hidden /><span>{t("school.contacts")}</span><ChevronRight className="flip" size={20} aria-hidden /></a>
+        <a href={href("school", "insurance")}><ShieldPlus size={22} aria-hidden /><span>{t("insurance.title")}</span><ChevronRight className="flip" size={20} aria-hidden /></a>
+      </nav></>}
+      {focus === "contacts" && <Section title={t("school.contacts")} id="contacts">
         <ul className="rows">
           {school.contacts.map((c) => {
             const Icon = CONTACT_ICON[c.id];
@@ -346,11 +339,11 @@ export function Campus({ focus }: { focus?: string }) {
         <p className="source">
           <ExternalLink size={16} aria-hidden /> {t("school.source", { date: school.checked })}
         </p>
-      </Section>
+      </Section>}
       </>
       )}
 
-      <Section title={t("insurance.title")} id="insurance">
+      {focus === "insurance" && <Section title={t("insurance.title")} id="insurance">
         <article className="info-card">
           <h3>
             <GraduationCap size={18} aria-hidden /> {t("insurance.school")}
@@ -367,9 +360,9 @@ export function Campus({ focus }: { focus?: string }) {
           <Out href={LINKS.nhis}>{t("insurance.nhisLink")}</Out>
         </article>
         <CallButton number="1345" label={t("emergency.call1345")} />
-      </Section>
+      </Section>}
 
-      {school && (
+      {school && focus === "buddy" && (
         <Section title={t("buddy.title")} id="buddy-form">
           <Gate>{(member) => <BuddyRequests member={member} />}</Gate>
         </Section>

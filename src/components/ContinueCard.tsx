@@ -60,7 +60,7 @@ function Shell({
   );
 }
 
-export function ContinueCard() {
+export function ContinueCard({ activeOnly = false }: { activeOnly?: boolean }) {
   const { t } = useI18n();
   const { card } = useCard();
   const done = useArrivalDone().filter((id) => (ARRIVAL_IDS as readonly string[]).includes(id)).length;
@@ -72,7 +72,7 @@ export function ContinueCard() {
       <Shell to={href("v", visit.id)} Icon={Hospital} label={t("cont.label")} title={t("cont.visitTitle")} sub={visit.clinic} />
     );
   if (card.flow.main || card.flow.mainText) return <CardProgress />;
-  if (done < ARRIVAL_IDS.length)
+  if (!activeOnly && done < ARRIVAL_IDS.length)
     return (
       <Shell
         to={href("info", "arrival")}

@@ -54,9 +54,9 @@ export function ClinicHome() {
 
       <DayList server={server} day={seoulDay()} heading="h2" />
 
-      <section className="unlisted" aria-labelledby="unlisted-title">
-        <h2 id="unlisted-title">목록에 없는 환자</h2>
-        <p className="muted small">QR로 등록하지 않았거나 휴대폰이 없는 환자에게는 이 기기 화면으로 보여 주세요.</p>
+      <details className="unlisted settings-fold">
+        <summary>미등록 환자용 도구</summary>
+        <p className="muted small">환자에게 이 기기 화면을 보여 주세요.</p>
         <div className="unlisted-tools">
           {UNLISTED.map((u) => (
             <a key={u.to} className="button quiet" href={href("clinic", u.to)}>
@@ -64,7 +64,7 @@ export function ClinicHome() {
             </a>
           ))}
         </div>
-      </section>
+      </details>
     </div>
   );
 }

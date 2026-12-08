@@ -111,7 +111,7 @@ export function DayList({ server, day, heading = "h1" }: { server: Server; day: 
       )}
       {list && list.length > 0 && (
         <>
-          <p className="muted small">{list.length}명 · 온 순서 · 이름을 누르면 답을 보고 그 환자 휴대폰으로 질문·검사 안내·서류를 보냅니다.</p>
+          <p className="muted small">{list.length}명 · 접수순</p>
           <ol className="patient-list">
             {list.map((v, i) => {
               const urgent = urgentRows(koRows(v.sheet), v.answers).length > 0;
@@ -143,8 +143,7 @@ export function DayList({ server, day, heading = "h1" }: { server: Server; day: 
             })}
           </ol>
           <p className="muted small">
-            '바로 호출'을 누르면 환자 휴대폰으로 접수대 호출을 즉시 보냅니다. 환자가 화면을 열어 두었을 때 가장
-            확실합니다 — 안 보이면 이름이나 대기 번호로 불러 주세요.
+            바로 호출하면 환자 휴대폰으로 알림이 갑니다.
           </p>
         </>
       )}

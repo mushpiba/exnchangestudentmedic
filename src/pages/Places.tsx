@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from "react";
-import { Building2, MapPin, MessagesSquare, Moon, Phone, Siren } from "lucide-react";
+import { ChevronRight, MapPin, MessagesSquare, Moon, Phone, Siren } from "lucide-react";
 import { useI18n } from "../i18n";
 import { nativeName } from "../i18n/locales";
 import { href, useRoute } from "../app/router";
@@ -10,7 +10,7 @@ import { useHere } from "../state/here";
 import { useSchoolInfo } from "../state/prefs";
 import { openNaverSearch } from "../lib/naver";
 import { googleMapsSearchUrl } from "../lib/google-maps";
-import { Chip, Out, PageHead, Section } from "../components/ui";
+import { Chip, Out, PageHead } from "../components/ui";
 
 // The map library loads only when this tab opens.
 const PlaceMap = lazy(() => import("../components/PlaceMap"));
@@ -60,15 +60,21 @@ export function Places() {
   const googleQuery = school || !spot ? t((school ?? SCHOOL).name) + " " + deptName : deptName;
   return (
     <section className="places">
-      <PageHead title={t("places.title")} icon={<Building2 />} />
+      <PageHead title={t(route[1] === "departments" ? "places.deptPick" : route[1] === "official" ? "places.official" : "places.title")} />
 
-      <Section title={t("places.mapTitle")}>
+      {route[1] !== "departments" && route[1] !== "official" && <>
+      <div>
         <Suspense fallback={<div className="map-loading" role="status">{t("common.loading")}</div>}>
           <PlaceMap initialPlaceId={route[1]} />
         </Suspense>
-      </Section>
-
-      <Section title={t("places.deptPick")}>
+      </div>
+      <nav className="hub-links">
+        <a href={href("places", "departments")}><MapPin size={20} aria-hidden /><span>{t("places.deptPick")}</span><ChevronRight className="flip" size={18} aria-hidden /></a>
+        <a href={href("places", "official")}><Phone size={20} aria-hidden /><span>{t("places.official")}</span><ChevronRight className="flip" size={18} aria-hidden /></a>
+        <a href={href("community","review")}><MessagesSquare size={20} aria-hidden /><span>{t("places.reviews")}</span><ChevronRight className="flip" size={18} aria-hidden /></a>
+      </nav>
+      </>}
+      {route[1] === "departments" && <div>
         <div className="choices place-depts">
           {QUICK_DEPTS.map((d) => (
             <Chip key={d} on={dept === d} onClick={() => setDept(d)}>
@@ -100,22 +106,18 @@ export function Places() {
             {t("home.cardCta")}
           </a>
         </details>
-      </Section>
+      </div>}
 
-      <div className="link-tiles">
+      {!route[1] && <div className="link-tiles">
         <Out className="tile" href={LINKS.nightPharmacy}>
           <Moon aria-hidden /> {t("places.nightPharmacy")}
         </Out>
         <Out className="tile danger" href={LINKS.emergency}>
           <Siren aria-hidden /> {t("places.erFinder")}
         </Out>
-      </div>
+      </div>}
 
-      <a className="button wide" href={href("community", "review")}>
-        <MessagesSquare size={18} aria-hidden /> {t("places.reviews")}
-      </a>
-
-      <Section title={t("places.official")}>
+      {route[1] === "official" && <div>
         <p className="muted">{t("places.callToConfirm")}</p>
         {OFFICIAL.map((f) => (
           <FacilityRow key={f.phone} f={f} />
@@ -123,7 +125,7 @@ export function Places() {
         <Out href={LINKS.incheonGuide}>
           {t("common.source")} · 인천광역시
         </Out>
-      </Section>
+      </div>}
     </section>
   );
 }

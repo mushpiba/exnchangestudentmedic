@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { LogOut } from "lucide-react";
 import { useI18n } from "../i18n";
 import { campusAuth, type AuthState, type CampusAuth, type Member } from "./api";
-import { Notice } from "../components/ui";
+import { PreviewNotice } from "../components/PreviewNotice";
 
 export function useCampusAuth() {
   const [auth, setAuth] = useState<CampusAuth | null>(null);
@@ -33,7 +33,7 @@ export function Gate({ children, previewNotice = true }: { children: (member: Me
   if (state.status === "preview")
     return (
       <>
-        {previewNotice && <Notice>{t("community.sampleBanner")}</Notice>}
+        {previewNotice && <PreviewNotice />}
         {children(null)}
       </>
     );

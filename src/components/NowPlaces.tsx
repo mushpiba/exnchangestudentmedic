@@ -56,7 +56,6 @@ export function NowPlaces() {
           ))}
         </ul>
       )}
-      <p className="now-example">{t("places.callToConfirm")}</p>
     </section>
   );
 }

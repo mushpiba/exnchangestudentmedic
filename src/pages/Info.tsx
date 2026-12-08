@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AlertTriangle, BookOpen, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, MessageCircleMore, ShieldAlert, ShieldCheck, Siren } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { href } from "../app/router";
@@ -179,13 +179,20 @@ export function ConditionList() {
 
 export function Info({ id }: { id?: string }) {
   const { t } = useI18n();
-  useEffect(() => {
-    // After the app's scroll-to-top on navigation. Both are places on this screen, not screens of their own.
-    if (id === "flags" || id === "first-visit") setTimeout(() => document.getElementById(id)?.scrollIntoView(), 0);
-  }, [id]);
+  if (id === "first-visit") return <div className="info"><FirstVisit /></div>;
+  if (id === "articles") return <div className="info"><GuideHome /></div>;
+  if (id === "flags") return <div className="info"><Section title={t("info.redFlags")}><FlagList flags={Object.keys(FLAGS)} /><CallButton number="1345" label={t("emergency.call1345")} /></Section></div>;
   return (
     <section className="info">
-      <PageHead title={t("guide.title")} intro={t("guide.intro")} icon={<BookOpen />} />
+      <PageHead title={t("guide.title")} />
+      <nav className="hub-links" aria-label={t("guide.title")}>
+        {([
+          ["first-visit", "campus.firstVisit", ClipboardList],
+          ["articles", "guide.columns", BookOpen],
+          ["compare", "guide.compare", ShieldCheck],
+          ["flags", "info.redFlags", Siren],
+        ] as const).map(([to, label, Icon]) => <a key={to} href={href("info", to)}><Icon size={22} aria-hidden /><span>{t(label)}</span><ChevronRight className="flip" size={20} aria-hidden /></a>)}
+      </nav>
       <Section title={t("info.life")}>
         <div className="primary-actions grouped">
           <a className="action2" href={href("info", "allergy")}>
@@ -210,13 +217,6 @@ export function Info({ id }: { id?: string }) {
           </a>
         </div>
       </Section>
-      <GuideHome />
-      <FirstVisit />
-      <Section title={t("info.redFlags")} id="flags">
-        <FlagList flags={Object.keys(FLAGS)} />
-        <CallButton number="1345" label={t("emergency.call1345")} />
-      </Section>
-      <p className="disclaimer">{t("disclaimer.severe")}</p>
     </section>
   );
 }

@@ -109,8 +109,7 @@ export function SignInPage() {
     <div className="clinic">
       <h1>병·의원용 NARU</h1>
       <p className="muted">
-        외국인 환자가 접수대 QR을 찍고 등록하면 '오늘 온 환자' 목록에 올라옵니다. 목록에서 환자 휴대폰으로 호출·질문·검사
-        안내·서류를 환자 언어로 보냅니다. 의원 이메일로 들어오세요.
+        의원 이메일로 로그인하세요.
       </p>
       <SignIn />
       {/* 테스트 단계 전용(2026-12-02): 로그인하지 않고 견본 데이터가 든 테스트 의원으로 들어간다. 공개 출시 때 지운다. */}
@@ -119,8 +118,7 @@ export function SignInPage() {
           테스트 계정으로 들어가기
         </button>
         <p className="muted small">
-          테스트용입니다. 로그인하지 않고 견본 환자 세 명이 있는 테스트 의원으로 들어갑니다. 이 브라우저 안에서만 동작하고 서버에는
-          아무것도 보내지 않습니다. 환자 화면은 같은 기기의 다른 탭에서 의원 QR 주소를 열어 시험합니다.
+          예시 환자 3명이 들어 있습니다. 변경 내용은 이 브라우저에만 저장됩니다.
         </p>
       </section>
     </div>
@@ -208,11 +206,10 @@ export function AgreePage() {
   return (
     <div className="clinic">
       {test ? (
-        <p className="account-note">테스트 계정입니다. 동의해도 이 브라우저 안에만 저장되고 서버에는 아무것도 가지 않습니다.</p>
+        <p className="account-note">예시 계정의 동의 기록은 이 브라우저에만 저장됩니다.</p>
       ) : !live && (
         <p className="account-note">
-          검토 모드입니다. 서버 없이 이 브라우저 안에서만 동작합니다 — 같은 기기의 다른 탭에서 환자 화면을 열어 시험할 수
-          있습니다.
+          검토용 계정 · 이 브라우저에만 저장
         </p>
       )}
       <Steps
@@ -290,30 +287,30 @@ export function ClinicSettings() {
         </div>
       </div>
 
-      <section className="settings-group">
-        <h2>우리 의원</h2>
+      <details className="settings-group settings-fold" open>
+        <summary>우리 의원</summary>
         <Tiles
           tools={[
-            { to: ["clinic", "start"], icon: <Settings />, title: "의원 정보 고치기", note: "이름, 진료과, 직원이 말하는 언어, 전화 통역. 고치면 계정에도 저장됩니다." },
-            { to: ["clinic", "sheet"], icon: <QrCode />, title: "QR과 기본 질문지", note: "QR을 찍고 등록한 환자에게 맨 먼저 가는 질문. 고쳐도 QR은 그대로입니다." },
-            { to: ["clinic", "kit"], icon: <Signpost />, title: "원내 표식 키트", note: "접수대 QR 안내문, 응대 수준 표식, 방향 표지, 전화 통역 카드를 인쇄합니다." },
+            { to: ["clinic", "start"], icon: <Settings />, title: "의원 정보 고치기", note: "이름 · 진료과 · 응대 언어" },
+            { to: ["clinic", "sheet"], icon: <QrCode />, title: "QR과 기본 질문지", note: "접수용 QR과 첫 질문" },
+            { to: ["clinic", "kit"], icon: <Signpost />, title: "원내 표식 키트", note: "안내문과 통역 카드 인쇄" },
             {
               to: ["clinic", "closed"],
               icon: <CalendarOff />,
               title: "임시 휴진",
-              note: closedOn(c) ? `${koDay(c.closedUntil)}까지 휴진으로 표시 중입니다.` : "휴진하는 날을 켜면 환자 지도의 우리 의원 자리에 '휴진'이 보입니다.",
+              note: closedOn(c) ? `${koDay(c.closedUntil)}까지 휴진으로 표시 중입니다.` : "환자 지도에 휴진일 표시",
             },
           ]}
         />
-      </section>
+      </details>
 
-      <section className="settings-group">
-        <h2>NARU에 맡기기</h2>
+      <details className="settings-group settings-fold">
+        <summary>NARU에 맡기기</summary>
         <Tiles tools={[{ to: ["clinic", "listing"], icon: <MapPin />, title: "구글·네이버 다국어 등록", note: listing }]} />
-      </section>
+      </details>
 
-      <section className="settings-group">
-        <h2>준비와 교육</h2>
+      <details className="settings-group settings-fold">
+        <summary>준비와 교육</summary>
         <Tiles
           tools={[
             { to: ["clinic", "ready"], icon: <ClipboardCheck />, title: "받을 수 있는 상태 점검", note: `한 장씩 넘기며 ${READY_COUNT}가지를 확인합니다.` },
@@ -322,10 +319,10 @@ export function ClinicSettings() {
             { to: ["clinic", "report"], icon: <ChartColumn />, title: "월간 준비 상태 리포트", note: "응대 언어, 인쇄물·질문지·교육 날짜, 다음 달 할 일. 환자 수는 담지 않습니다." },
           ]}
         />
-      </section>
+      </details>
 
-      <section className="settings-group">
-        <h2>계정</h2>
+      <details className="settings-group settings-fold">
+        <summary>계정</summary>
         <div className="account-card">
           <p>
             <strong>{row.name || c.name || "이름 없는 의원"}</strong>
@@ -336,7 +333,7 @@ export function ClinicSettings() {
           <p className="clinic-url">
             <QrCode size={14} aria-hidden /> {qr}
           </p>
-          <p className="muted small">의원 설정·질문지·점검은 계정에 저장되어 다른 기기에서 로그인해도 같습니다. 교육한 직원 이름만 이 기기에 남습니다.</p>
+          <p className="muted small">교육한 직원 이름은 이 기기에만 저장됩니다.</p>
           {live && (
             <button type="button" onClick={() => server.signOut().then(refresh)}>
               <LogOut size={18} aria-hidden /> 로그아웃
@@ -348,7 +345,7 @@ export function ClinicSettings() {
             </button>
           )}
         </div>
-      </section>
+      </details>
     </div>
   );
 }

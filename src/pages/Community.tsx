@@ -8,6 +8,7 @@ import { Gate } from "../campus/Gate";
 import { Chip, Notice } from "../components/ui";
 import { SchoolHead } from "../components/SchoolHead";
 import { BottomSheet } from "../components/BottomSheet";
+import { PreviewNotice } from "../components/PreviewNotice";
 import { useFlowMode } from "../components/Flow";
 import { useAudience } from "../state/prefs";
 import { HOME_COUNTRIES } from "../content/guide/figures";
@@ -390,7 +391,7 @@ function Write({ draft, owner }: { draft: RefObject<WriteDraft | null>; owner: s
         <h1>{t("community.write")}</h1>
         <button type="submit" className="primary" disabled={busy || !api || !title.trim() || !body.trim()}>{t(busy ? "common.loading" : "community.submit")}</button>
       </header>
-      {api?.mode === "preview" && <Notice>{t("community.sampleBanner")}</Notice>}
+      {api?.mode === "preview" && <PreviewNotice />}
       {error && <p role="alert">{error}</p>}
       <label className="write-board">{t("community.board")}
         <select name="board" value={board} onChange={(event) => setBoard(event.target.value as Board)}>
@@ -476,7 +477,7 @@ export function Community({ route, hasSchool }: { route: string[]; hasSchool: bo
           head === "post" && id ? <PostView id={id} /> : head === "write" ? <Write key={member?.id ?? "preview"} draft={draft} owner={member ? member.campus + ":" + member.id : "preview"} /> : <Feeds feed={feed} />
         }
       </Gate>
-      <Notice>{t("community.rule3")}</Notice>
+      {head === "write" && <Notice>{t("community.rule3")}</Notice>}
     </section>
   );
 }

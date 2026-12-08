@@ -784,7 +784,6 @@ dialog.phrase::backdrop { animation: fade 0.2s ease-out; }
 /* NARU 검수: 점 둘레를 따라 반시계로 15도 옮겨 얹고, 같은 각도로 기울인다. 오른쪽→왼쪽 화면에서는 거울처럼. */
 .dot-wrap { position: relative; display: inline-flex; flex: none; }
 .dot-crown { position: absolute; left: 50%; top: 50%; width: 12px; height: 9px; overflow: visible; transform: translate(-50%, -50%) rotate(-15deg) translateY(-11px); }
-[dir="rtl"] .dot-crown { transform: translate(-50%, -50%) rotate(15deg) translateY(-11px); }
 .crown-mark { width: 14px; height: 11px; flex: none; overflow: visible; }
 .dot-crown path, .crown-mark path { fill: var(--crown); stroke: var(--surface); stroke-width: 1.4px; stroke-linejoin: round; paint-order: stroke; }
 .place-checked { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--crown-ink); }
@@ -1828,10 +1827,37 @@ button:active, .button:active { transform: none; }
 }
 .primary:active { background: var(--brand-ink); }
 .bsheet .place-card { margin: 0; padding: 0; border: 0; background: none; }
+.place-sheet-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.place-sheet-actions > :is(a, button) { min-width: 0; min-height: 48px; padding: 8px; overflow-wrap: anywhere; }
+.place-sheet-actions .fav-hint { grid-column: 1 / -1; }
+.place-card-head .place-kind { color: var(--ink-2); font-size: 14px; }
+.place-card-head .place-address { margin: 5px 0; color: var(--ink); font-size: 16px; line-height: 1.55; }
+.place-langs small { color: var(--ink-2); font-size: 12px; }
+.hub-links { display: grid; background: var(--surface); margin-block: 16px; padding-inline: 16px; border-radius: 16px; }
+.hub-links a { display: flex; gap: 12px; align-items: center; min-height: 54px; color: var(--ink); text-decoration: none; padding-block: 9px; }
+.hub-links a + a { border-top: 1px solid var(--hair); }
+.hub-links svg { flex: none; color: var(--ink-2); }
+.hub-links span { flex: 1; min-width: 0; }
+.preview-notice { margin: 4px 0 8px; color: var(--ink-2); font-size: 14px; }
+.preview-notice summary { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; cursor: pointer; }
+.preview-notice p { margin: 0 0 8px; }
+.settings-fold { border-block-end: 1px solid var(--hair); padding-block-end: 6px; }
+.settings-fold summary { min-height: 48px; cursor: pointer; padding: 12px 2px; font-weight: 600; }
+.clinic-settings .settings-fold { margin: 8px 0; }
+.language-setup { margin-bottom: 8px; }
+.review-tools { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-inline: auto; max-width: var(--page); padding-inline: var(--gutter); font-size: 13px; color: var(--ink-2); }
+.review-tools :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; }
+.in-flow .review-tools { display: none; }
+:is(.clinic, .welcome, .bsheet, .preview-notice, .hub-links, .foot) :is(p, small, span, summary):lang(ko) { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 .bsheet .place-actions { position: sticky; bottom: 0; padding-top: 8px; background: var(--bg); }
 
 /* Home head (2026-12-07): greeting on the left, notifications and "me" on the right. */
-.home-head { display: grid; grid-template-columns: 1fr 48px 48px; align-items: start; gap: 8px; padding-top: 24px; }
+.home > .home-head { display: grid; grid-template-columns: 1fr 48px 48px; align-items: start; gap: 8px; padding-top: 24px; }
+.clinic-home .home-head { display: grid; gap: 12px; }
+.clinic-home .home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.clinic-home .home-actions a { padding-inline: 8px; min-height: 48px; font-size: 15px; }
+.clinic-home .home-actions svg { flex: none; }
+.patient-row .patient-call { flex: none; width: 72px; align-self: center; padding-inline: 4px; font-size: 14px; }
 .home-greet { flex: 1; min-width: 0; }
 .home-greet p { margin: 0; color: var(--ink-2); }
 .home-greet h1 { margin: 6px 0 0; font-size: 27px; line-height: 1.35; text-wrap: pretty; overflow-wrap: break-word; }
@@ -1963,7 +1989,7 @@ dialog.bsheet.bsheet-full { height: 100dvh; max-height: 100dvh; border-radius: 0
 .home .emergency-strip { background: var(--sos-soft); color: var(--sos); }
 @media (max-width: 359px) {
   .medicine-tools { grid-template-columns: 1fr; }
-  .home-head { grid-template-columns: 1fr 44px 44px; }
+  .home > .home-head { grid-template-columns: 1fr 44px 44px; }
   .home-round { width: 44px; height: 44px; }
   .care-primary { padding: 20px 16px; }
 }

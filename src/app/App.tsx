@@ -39,7 +39,7 @@ import { Bring } from "../pages/Bring";
 import { Allergy } from "../pages/Allergy";
 import { Arrival } from "../pages/Arrival";
 import { TEST_CLINIC } from "../lib/testMode";
-import { endClinicTest, restartClinicTest } from "../clinic/testSeed";
+import { endClinicTest, restartClinicTest, startClinicTest } from "../clinic/testSeed";
 import { AgreePage, ClinicSettings, SignInPage } from "../pages/clinic/Account";
 import { useAccount, useProfileSync } from "../clinic/account";
 import { useClinic } from "../clinic/profile";
@@ -86,6 +86,7 @@ function LanguageDialog({ onClose }: { onClose: () => void }) {
     <BottomSheet title={t("lang.title")} onClose={onClose}>
       {(close) => (
         <>
+          <a className="button quiet wide language-setup" href={href("welcome")} onClick={onClose}>{t("welcome.setup")}</a>
           <div className="langs">
             {LOCALES.map((l) => (
               <button
@@ -104,8 +105,6 @@ function LanguageDialog({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </div>
-          <p className="muted">{t("lang.note")}</p>
-          <a className="button quiet wide" href={href("welcome")} onClick={onClose}>{t("welcome.setup")}</a>
         </>
       )}
     </BottomSheet>
@@ -134,7 +133,9 @@ function upFrom(route: string[]): { to: string[]; key: MessageKey } | null {
   if (head === "meds") return { to: ["meds"], key: "med.title" };
   if (head === "card" && ["view", "info"].includes(rest[0])) return { to: ["card"], key: "tab.card" };
   // #/info/flags, #/info/first-visit and #/school/<section> are places on a tab's own screen.
-  if (head === "info") return ["flags", "first-visit"].includes(rest[0]) ? null : { to: ["info"], key: "nav.guide" };
+  if (head === "info") return { to: ["info"], key: "nav.guide" };
+  if (head === "places" && ["departments", "official"].includes(rest[0])) return { to: ["places"], key: "nav.places" };
+  if (head === "school") return { to: ["school"], key: "nav.school" };
   if (head === "me") return { to: ["me"], key: "me.title" };
   return null;
 }
@@ -212,10 +213,11 @@ function ClinicShell({ route }: { route: string[] }) {
           </a>
         </div>
       </header>
+      {!account.live && !TEST_CLINIC && <div className="review-tools" lang="ko"><span>화면 검토</span><button type="button" onClick={startClinicTest}>예시 의원 열기</button></div>}
       {/* 테스트 단계 전용(2026-12-02): 테스트 계정으로 들어와 있을 때. 공개 출시 때 지운다. */}
       {TEST_CLINIC && (
         <div className="test-bar" lang="ko" dir="ltr" role="status">
-          <span>테스트 계정 · 이 브라우저 안에만 저장됩니다</span>
+          <span>예시 의원</span>
           <span className="row">
             <button type="button" onClick={restartClinicTest}>
               가입부터 다시
@@ -369,6 +371,7 @@ export function App() {
           </a>
         </div>
       </header>
+      {import.meta.env.DEV && <div className="review-tools" lang="ko"><span>화면 검토</span><a href={href("welcome")}>처음으로</a></div>}
       {languageOpen && <LanguageDialog onClose={() => setLanguageOpen(false)} />}
       {updateReady && cardInProgress && (
         <div className="update-bar" role="status">

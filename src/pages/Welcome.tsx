@@ -109,7 +109,6 @@ export function Welcome({ onDone, start = 1 }: { onDone: (audience: Audience) =>
       ) : step === 2 ? (
         <section aria-labelledby="welcome-title">
           <h1 id="welcome-title" tabIndex={-1}>{t("welcome.langTitle")}</h1>
-          <p className="muted">{t("welcome.langSub")}</p>
           <div className="choices welcome-langs" role="group" aria-labelledby="welcome-title">
             {LOCALES.map((l) => (
               <button
@@ -171,11 +170,9 @@ export function Welcome({ onDone, start = 1 }: { onDone: (audience: Audience) =>
                 <span className="chip-label">
                   <span className="hl">{t("welcome.noSchool")}</span>
                 </span>
-                <small>{t("welcome.noSchoolSub")}</small>
               </span>
             </button>
           </div>
-          <p className="muted small">{t("welcome.moreSchools")}</p>
           <div className="welcome-actions">
             <button type="button" onClick={() => setStep(2)}>
               <ArrowLeft className="flip" size={20} aria-hidden />

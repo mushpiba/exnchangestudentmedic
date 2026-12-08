@@ -7,7 +7,8 @@ import { useI18n, type MessageKey } from "../i18n";
 import { nativeName, type Locale } from "../i18n/locales";
 import data from "../content/osm-places.json";
 import hira from "../content/hira-places.json";
-import { PLACE_LANGUAGE_CODES, checkedAt, languagesAt } from "../content/place-languages";
+import { languageCodes, placeMetadata } from "../content/place-languages";
+import { usePlaceExamples } from "../state/placeExamples";
 import { SCHOOL } from "../content/school";
 import { askHere, askHereIfAllowed, useHere } from "../state/here";
 import { useSchoolInfo } from "../state/prefs";
@@ -41,15 +42,16 @@ const COLOR: Record<Kind | "er", string> = {
   er: "#b42318",
 };
 
-function Langs({ id, all = false, showUnknown = false }: { id: string; all?: boolean; showUnknown?: boolean }) {
+function Langs({ meta, all = false, showUnknown = false }: { meta: ReturnType<typeof placeMetadata>; all?: boolean; showUnknown?: boolean }) {
   const { t } = useI18n();
-  const langs = languagesAt(id);
+  const langs = meta.languages;
   if (!langs.length) {
     return showUnknown ? <span className="place-langs"><span className="lang-badge unknown">{t("places.languageUnknown")}</span></span> : null;
   }
-  const shown = all ? langs : langs.slice(0, 2);
+  const shown = all ? langs : langs.slice(0, 1);
   return (
     <span className="place-langs">
+      {meta.languageExample && <small>{t("places.example")}</small>}
       {shown.map((l) => (
         <span className="lang-badge" key={l} lang={l} dir="auto">
           {nativeName(l)}
@@ -122,12 +124,14 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
   const [lang, setLang] = useState<Locale | "">("");
   const [query, setQuery] = useState("");
   const [mapVisible, setMapVisible] = useState(preview);
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(5);
+  const [examples, setExamples] = usePlaceExamples();
+  const codes = useMemo(() => languageCodes(examples), [examples]);
   const [selected, setSelected] = useState<Place | null>(null);
   useEffect(() => {
     if (initialPlaceId) setSelected(facilities.find((p) => p.id === initialPlaceId) ?? null);
   }, [initialPlaceId]);
-  const selectedCheckedAt = selected ? checkedAt(selected.id) : undefined;
+  const selectedMeta = selected && placeMetadata(selected.id, examples);
   const me = useMe();
   const favs = useMemo(() => new Set(me.row?.data.places.map((p) => p.id) ?? []), [me.row]);
   // 의원이 NARU에 알린 임시 휴진(2026-12-02, clinic_v3.sql). 오늘 휴진인 자리만 온다. 못 가져오면 아무것도 표시하지 않는다.
@@ -161,10 +165,10 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
   const shown = useMemo(() => {
     const list = places
       .filter((p) => (filter === "all" ? true : filter === "er" ? p.emergency : p.kind === filter))
-      .filter((p) => !lang || languagesAt(p.id).includes(lang))
+      .filter((p) => !lang || placeMetadata(p.id, examples).languages.includes(lang))
       .filter((p) => !query.trim() || [p.name, p.alias, p.nameEn, p.address].some((value) => value && searchable(value).includes(searchable(query))));
     return list.map((p) => ({ ...p, distance: km(here, p) })).sort((a, b) => a.distance - b.distance);
-  }, [places, filter, lang, here, query]);
+  }, [places, filter, lang, here, query, examples]);
   const previewPins = preview ? shown.slice(0, 30) : shown;
 
   // No school means no campus to stand at, so ask the phone. Only those who already said yes are asked
@@ -241,17 +245,17 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
         <>
           <label className="search">
             <input type="search" name="place-search" autoComplete="off" aria-label={t("places.search")} placeholder={t("places.search")} value={query}
-              onChange={(e) => { setQuery(e.target.value); setLimit(15); setSelected(null); }} />
+              onChange={(e) => { setQuery(e.target.value); setLimit(5); setSelected(null); }} />
           </label>
           <div className="map-cats" role="group" aria-label={t("places.mapTitle")}>
             {FILTERS.filter((f) => f !== "school" || !!school).map((f) => (
-              <button key={f} type="button" aria-pressed={filter === f} onClick={() => { setFilter(f); setLimit(15); setSelected(null); }}>
+              <button key={f} type="button" aria-pressed={filter === f} onClick={() => { setFilter(f); setLimit(5); setSelected(null); }}>
                 <span className="dot" style={{ background: f === "all" ? "transparent" : f === "er" ? COLOR.er : COLOR[f] }} aria-hidden />
                 {t(filterKey(f))}
               </button>
             ))}
           </div>
-          {PLACE_LANGUAGE_CODES.length > 0 ? (
+          {codes.length > 0 ? (
             <div className="map-cats map-langs" role="group" aria-label={t("places.speaks")}>
               <span className="cats-label">
                 <Languages size={16} aria-hidden /> {t("places.speaks")}
@@ -259,7 +263,7 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
               <button type="button" aria-pressed={lang === ""} onClick={() => setLang("")}>
                 {t("places.kind.all")}
               </button>
-              {PLACE_LANGUAGE_CODES.map((l) => (
+              {codes.map((l) => (
                 <button key={l} type="button" lang={l} dir="auto" aria-pressed={lang === l} onClick={() => setLang(lang === l ? "" : l)}>
                   {nativeName(l)}
                 </button>
@@ -285,34 +289,32 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
       )}
 
       {/* 장소를 고르면 지도 위로 시트가 올라온다(2026-12-07). 지도는 어두워진 뒤쪽에 그대로 보인다. */}
-      {selected && (
+      {selected && selectedMeta && (
         <BottomSheet title={<span lang="ko">{selected.name}</span>} onClose={() => setSelected(null)} key={selected.id}>
         <article className="place-card">
           <div className="place-card-head">
             {selected.nameEn && <span>{selected.nameEn}</span>}
-            {selected.address && <span lang="ko">{selected.address}</span>}
             <span className="place-kind">
               {selected.emergency ? t("places.kind.er") + " · " : ""}
               {t(filterKey(selected.kind))} · {far(km(here, selected))}
             </span>
+            {selected.address && <p className="place-address" lang="ko">{selected.address}</p>}
             {closedLabel(selected.id) && (
               <span className="place-closed">
                 <CalendarOff size={16} aria-hidden /> {closedLabel(selected.id)}
               </span>
             )}
-            <Langs id={selected.id} all showUnknown={selected.kind !== "school"} />
-            {selectedCheckedAt && (
+            <Langs meta={selectedMeta} all showUnknown={selected.kind !== "school"} />
+            {selectedMeta.checked && (
               <span className="place-checked">
                 <CrownMark /> {t("places.checked")}
-                {" · " + t("places.checkedAt", { date: selectedCheckedAt })}
+                {selectedMeta.date ? " · " + t("places.checkedAt", { date: selectedMeta.date }) : " · " + t("places.example")}
               </span>
             )}
           </div>
           {closedLabel(selected.id) && <p className="muted">{t("places.closedNote")}</p>}
-          {selectedCheckedAt && <p className="muted">{t("places.checkedNote")}</p>}
           {selected.kind !== "school" && !hiraIds.has(selected.id) && <p className="muted">{t("places.osmOnly")}</p>}
-          {languagesAt(selected.id).length === 0 && <p className="muted">{t("places.callToConfirm")}</p>}
-          <div className="row place-actions">
+          <div className="place-sheet-actions">
             <button type="button" className="primary" onClick={() => openInNaverMap(selected)}>
               <Navigation size={18} aria-hidden /> {t("places.openNaver")}
             </button>
@@ -330,19 +332,21 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
         </BottomSheet>
       )}
 
-      {!preview && <ul className="rows place-list">
-        {shown.slice(0, limit).map((p) => (
+      {!preview && !mapVisible && <ul className="rows place-list">
+        {shown.slice(0, limit).map((p) => {
+          const meta = placeMetadata(p.id, examples);
+          return (
           <li key={p.id}>
             <button type="button" className="item" onClick={() => select(p)} aria-pressed={selected?.id === p.id}>
               <span className="dot-wrap" aria-hidden>
                 <span className="dot big" style={{ background: p.emergency ? COLOR.er : COLOR[p.kind] }} />
-                {checkedAt(p.id) && <CrownMark className="dot-crown" />}
+                {meta.checked && <CrownMark className="dot-crown" />}
               </span>
               <span className="item-text">
                 <span className="item-title" lang="ko">
                   {p.name}
                 </span>
-                {checkedAt(p.id) && <span className="sr-only">{t("places.checked")}</span>}
+                {meta.checked && <span className="sr-only">{t("places.checked")} {meta.checkedExample && t("places.example")}</span>}
                 {favs.has(p.id) && <span className="sr-only">{t("places.fav")}</span>}
                 <span className="item-sub">
                   {p.emergency ? t("places.kind.er") + " · " : ""}
@@ -352,17 +356,18 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
                 {closedLabel(p.id) && <span className="place-closed">{closedLabel(p.id)}</span>}
               </span>
               {favs.has(p.id) && <Star size={18} className="fav-on fav-mark" aria-hidden />}
-              <Langs id={p.id} showUnknown={p.kind !== "school"} />
+              <Langs meta={meta} />
             </button>
           </li>
-        ))}
+        ); })}
       </ul>}
-      {!preview && shown.length > limit && <button type="button" onClick={() => setLimit(limit + 15)}>{t("common.more")}</button>}
+      {!preview && !mapVisible && shown.length > limit && <button type="button" onClick={() => setLimit(limit + 15)}>{t("common.more")}</button>}
       {!preview && shown.length === 0 && <p className="muted">{t(lang ? "places.langEmpty" : "common.none")}</p>}
       {!preview && <details className="map-verification">
         <summary>{t("places.verificationTitle")}</summary>
         <p>{t("places.verificationLegend")}</p>
-        <p>{t("places.languagesUnconfirmed")}</p>
+        <label className="check"><input type="checkbox" checked={examples} onChange={(e) => { setExamples(e.target.checked); setLang(""); setLimit(5); }} />{t("places.example")}</label>
+        {examples && <p>{t("places.examplesNote")}</p>}
       </details>}
       {!preview && map?.provider === "osm" && <p className="map-note">{t("places.mapNote", { date: data.fetchedAt })}</p>}
     </div>
