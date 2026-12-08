@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowLeft, Flag, Heart, MessageCircle, PenSquare, Search, Star, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { ArrowLeft, Check, ChevronDown, Flag, Heart, Languages, MessageCircle, PenSquare, Search, Star, Trash2, X } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { LOCALES, nativeName } from "../i18n/locales";
 import { go, href } from "../app/router";
@@ -7,6 +7,8 @@ import { BOARDS, age, community, looksPersonal, type Board, type CommunityApi, t
 import { Gate } from "../campus/Gate";
 import { Chip, Notice } from "../components/ui";
 import { SchoolHead } from "../components/SchoolHead";
+import { BottomSheet } from "../components/BottomSheet";
+import { useFlowMode } from "../components/Flow";
 import { useAudience } from "../state/prefs";
 import { HOME_COUNTRIES } from "../content/guide/figures";
 
@@ -55,6 +57,9 @@ function Feeds({ feed }: { feed: Feed }) {
   const [posts, setPosts] = useState<PostSummary[] | null>(null);
   const [query, setQuery] = useState("");
   const [lang, setLangState] = useState(lastLang);
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const setLang = (l: string) => {
     lastLang = l;
     setLangState(l);
@@ -68,13 +73,16 @@ function Feeds({ feed }: { feed: Feed }) {
     // Wait for a pause in typing before searching.
     const timer = setTimeout(() => {
       setPosts(null);
-      api.list(feed, query).then((p) => live && setPosts(p), () => live && setPosts([]));
+      setFailed(false);
+      api.list(feed, query).then((p) => live && setPosts(p), () => {
+        if (live) { setPosts([]); setFailed(true); }
+      });
     }, query ? 300 : 0);
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [api, feed, query]);
+  }, [api, feed, query, attempt]);
   return (
     <>
       <nav className="boards" aria-label={t("community.board")}>
@@ -86,24 +94,37 @@ function Feeds({ feed }: { feed: Feed }) {
       </nav>
       <label className="search">
         <Search size={18} aria-hidden />
-        <input type="search" dir="auto" value={query} placeholder={t("community.search")} aria-label={t("community.search")} onChange={(e) => setQuery(e.target.value)} />
+        <input type="search" name="community-search" autoComplete="off" dir="auto" value={query} placeholder={t("community.search")} aria-label={t("community.search")} onChange={(e) => setQuery(e.target.value)} />
         {query && (
           <button type="button" className="clear" aria-label={t("common.clear")} onClick={() => setQuery("")}>
             <X size={20} aria-hidden />
           </button>
         )}
       </label>
-      <div className="lang-filter" role="group" aria-label={t("community.langFilter")}>
-        {["all", ...langs].map((l) => (
-          <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} lang={l === "all" ? undefined : l}>
-            {l === "all" ? t("community.langAll") : nativeName(l)}
-          </button>
-        ))}
+      <div className="feed-toolbar">
+        <span>{t("community.langFilter")}</span>
+        <button type="button" className="feed-language" onClick={() => setLanguageOpen(true)} aria-haspopup="dialog">
+          <Languages size={17} aria-hidden />
+          <span lang={lang === "all" ? undefined : lang}>{lang === "all" ? t("community.langAll") : nativeName(lang)}</span>
+          <ChevronDown size={16} aria-hidden />
+        </button>
       </div>
-      {shown === null ? (
-        <p className="muted">{t("common.loading")}</p>
+      {languageOpen && <BottomSheet title={t("community.langFilter")} onClose={() => setLanguageOpen(false)}>
+        {(close) => <div className="feed-language-list">
+          {[...new Set(["all", ...langs, lang])].map((l) => <button key={l} type="button" aria-pressed={lang === l} lang={l === "all" ? undefined : l} onClick={() => { setLang(l); close(); }}>
+            <span>{l === "all" ? t("community.langAll") : nativeName(l)}</span>
+            {lang === l && <Check size={20} aria-hidden />}
+          </button>)}
+        </div>}
+      </BottomSheet>}
+      {failed ? (
+        <div className="feed-empty" role="status"><p>{t("auth.error")}</p><button type="button" onClick={() => setAttempt((n) => n + 1)}>{t("common.retry")}</button></div>
+      ) : shown === null ? (
+        <div className="feed-loading" role="status" aria-label={t("common.loading")}>
+          {[0, 1, 2].map((n) => <div className="feed-skeleton" key={n} aria-hidden><i /><i /><i /></div>)}
+        </div>
       ) : shown.length === 0 ? (
-        <p className="muted">
+        <div className="feed-empty" role="status"><Search size={28} aria-hidden /><p>
           {query.trim()
             ? t("community.searchEmpty")
             : lang !== "all" && posts?.length
@@ -111,7 +132,7 @@ function Feeds({ feed }: { feed: Feed }) {
               : feed === "hot"
                 ? t("community.hotEmpty")
                 : t("community.empty")}
-        </p>
+        </p>{(query || lang !== "all") && <button type="button" onClick={() => { setQuery(""); setLang("all"); }}>{t("common.clear")}</button>}</div>
       ) : (
         <ul className="post-list">
           {shown.map((p) => (
@@ -178,12 +199,12 @@ function PostView({ id }: { id: string }) {
         <ArrowLeft className="flip" size={18} aria-hidden /> {t(boardKey(post.board))}
       </a>
       <header>
+        <h1 dir="auto">{post.title}</h1>
         <span className="who">{post.authorName ?? t("community.anonymous")}</span>
         <span className="meta">
           <AuthorTags post={post} />
           <Ago iso={post.createdAt} /> · {t("community.originalLang", { lang: nativeName(post.locale) })}
         </span>
-        <h1 dir="auto">{post.title}</h1>
       </header>
       {post.board === "review" && (post.facility || post.rating) && (
         <dl className="review-meta">
@@ -295,22 +316,43 @@ function PostView({ id }: { id: string }) {
   );
 }
 
-function Write() {
+type WriteDraft = {
+  owner: string; board: Board; title: string; body: string; anonymous: boolean;
+  country: string; facility: string; langs: string[]; rating: number;
+};
+
+function Write({ draft, owner }: { draft: RefObject<WriteDraft | null>; owner: string }) {
+  useFlowMode();
   const { t, locale } = useI18n();
   const api = useApi();
   const audience = useAudience();
   const authorKind = audience === "student" ? "student" : "resident";
   const preset = location.hash.split("?")[1] as Board | undefined;
-  const [board, setBoard] = useState<Board>(BOARDS.includes(preset as Board) ? preset! : "free");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [anonymous, setAnonymous] = useState(true);
-  const [country, setCountry] = useState("");
-  const [facility, setFacility] = useState("");
-  const [langs, setLangs] = useState<string[]>([]);
-  const [rating, setRating] = useState(0);
+  const saved = draft.current?.owner === owner ? draft.current : null;
+  const [board, setBoard] = useState<Board>(saved?.board ?? (BOARDS.includes(preset as Board) ? preset! : "free"));
+  const [title, setTitle] = useState(saved?.title ?? "");
+  const [body, setBody] = useState(saved?.body ?? "");
+  const [anonymous, setAnonymous] = useState(saved?.anonymous ?? true);
+  const [country, setCountry] = useState(saved?.country ?? "");
+  const [facility, setFacility] = useState(saved?.facility ?? "");
+  const [langs, setLangs] = useState<string[]>(saved?.langs ?? []);
+  const [rating, setRating] = useState(saved?.rating ?? 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [exitOpen, setExitOpen] = useState(false);
+  const dirty = !!(title.trim() || body.trim() || facility.trim() || langs.length || rating || country);
+  // Keep an unfinished post when browser Back returns to the board. It stays only
+  // in this community screen's memory, never in persistent browser storage.
+  useEffect(() => {
+    draft.current = { owner, board, title, body, anonymous, country, facility, langs, rating };
+  }, [draft, owner, board, title, body, anonymous, country, facility, langs, rating]);
+  const discard = () => { draft.current = null; go("community", board); };
+  useEffect(() => {
+    if (!dirty || busy) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, busy]);
 
   async function submit() {
     if (looksPersonal(title + " " + body) && !confirm(t("community.piiWarning"))) return;
@@ -327,6 +369,7 @@ function Write() {
         country: country || undefined,
         ...(board === "review" ? { facility: facility.trim(), langs, rating: rating || undefined } : {}),
       });
+      draft.current = null;
       go("community", "post", id);
     } catch {
       setError(t("auth.error"));
@@ -342,29 +385,24 @@ function Write() {
         submit();
       }}
     >
-      <h1>{t("community.write")}</h1>
-      <div className="rules">
-        <strong>{t("community.rulesTitle")}</strong>
-        <ul>
-          <li>{t("community.rule1")}</li>
-          <li>{t("community.rule2")}</li>
-          <li>{t("community.rule3")}</li>
-        </ul>
-      </div>
-      <fieldset>
-        <legend>{t("community.board")}</legend>
-        <div className="choices">
-          {BOARDS.map((b) => (
-            <Chip key={b} on={board === b} onClick={() => setBoard(b)}>
-              {t(boardKey(b))}
-            </Chip>
-          ))}
-        </div>
-      </fieldset>
-      <input dir="auto" required maxLength={120} value={title} placeholder={t("community.titlePh")} aria-label={t("community.titlePh")} onChange={(e) => setTitle(e.target.value)} />
+      <header className="write-top">
+        <button type="button" className="quiet write-close" aria-label={t("common.close")} disabled={busy} onClick={() => dirty ? setExitOpen(true) : discard()}><X size={24} aria-hidden /></button>
+        <h1>{t("community.write")}</h1>
+        <button type="submit" className="primary" disabled={busy || !api || !title.trim() || !body.trim()}>{t(busy ? "common.loading" : "community.submit")}</button>
+      </header>
+      {api?.mode === "preview" && <Notice>{t("community.sampleBanner")}</Notice>}
+      {error && <p role="alert">{error}</p>}
+      <label className="write-board">{t("community.board")}
+        <select name="board" value={board} onChange={(event) => setBoard(event.target.value as Board)}>
+          {BOARDS.map((b) => <option key={b} value={b}>{t(boardKey(b))}</option>)}
+        </select>
+      </label>
+      <textarea className="write-title" name="title" autoComplete="off" rows={2} dir="auto" required maxLength={120} value={title} placeholder={t("community.titlePh")} aria-label={t("community.titlePh")} onChange={(e) => setTitle(e.target.value)} />
+      <textarea className="write-body" name="body" dir="auto" required maxLength={3000} value={body} placeholder={t("community.bodyPh")} aria-label={t("community.bodyPh")} onChange={(e) => setBody(e.target.value)} />
       {board === "review" && (
-        <>
-          <input dir="auto" maxLength={80} value={facility} placeholder={t("community.facility")} aria-label={t("community.facility")} onChange={(e) => setFacility(e.target.value)} />
+        <details className="write-options">
+          <summary>{t("community.board.review")}</summary>
+          <input name="facility" autoComplete="off" dir="auto" maxLength={80} value={facility} placeholder={t("community.facility")} aria-label={t("community.facility")} onChange={(e) => setFacility(e.target.value)} />
           <fieldset>
             <legend>{t("community.langUsed")}</legend>
             <div className="choices">
@@ -385,9 +423,12 @@ function Write() {
               ))}
             </div>
           </fieldset>
-        </>
+        </details>
       )}
-      <textarea dir="auto" required maxLength={3000} value={body} placeholder={t("community.bodyPh")} aria-label={t("community.bodyPh")} onChange={(e) => setBody(e.target.value)} />
+      <details className="write-rules">
+        <summary>{t("community.rulesTitle")}</summary>
+        <ul><li>{t("community.rule1")}</li><li>{t("community.rule2")}</li><li>{t("community.rule3")}</li></ul>
+      </details>
       <label className="check">
         <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
         {t("community.anonymous")}
@@ -400,15 +441,12 @@ function Write() {
           {COUNTRY_OPTIONS.map((code) => <option key={code} value={code}>{countryName(locale, code)}</option>)}
         </select>
       </label>
-      <div className="actions">
-        <button type="button" onClick={() => history.back()}>
-          {t("common.cancel")}
-        </button>
-        <button className="primary" disabled={busy || !api || !title.trim() || !body.trim()}>
-          {t("community.submit")}
-        </button>
-      </div>
-      {error && <p role="alert">{error}</p>}
+      {exitOpen && <BottomSheet title={t("community.discardDraft")} onClose={() => setExitOpen(false)}>
+        {(close) => <div className="actions">
+          <button type="button" onClick={close}>{t("common.cancel")}</button>
+          <button type="button" className="primary" onClick={discard}>{t("common.close")}</button>
+        </div>}
+      </BottomSheet>}
     </form>
   );
 }
@@ -416,6 +454,7 @@ function Write() {
 export function Community({ route, hasSchool }: { route: string[]; hasSchool: boolean }) {
   const { t } = useI18n();
   const audience = useAudience();
+  const draft = useRef<WriteDraft | null>(null);
   const [head, id] = route;
   const feed = (FEEDS.includes(head as Feed) ? head : "all") as Feed;
   return (
@@ -432,9 +471,9 @@ export function Community({ route, hasSchool }: { route: string[]; hasSchool: bo
           )}
         </>
       )}
-      <Gate>
-        {() =>
-          head === "post" && id ? <PostView id={id} /> : head === "write" ? <Write /> : <Feeds feed={feed} />
+      <Gate previewNotice={head !== "write"}>
+        {(member) =>
+          head === "post" && id ? <PostView id={id} /> : head === "write" ? <Write key={member?.id ?? "preview"} draft={draft} owner={member ? member.campus + ":" + member.id : "preview"} /> : <Feeds feed={feed} />
         }
       </Gate>
       <Notice>{t("community.rule3")}</Notice>

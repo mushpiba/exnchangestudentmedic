@@ -20,7 +20,7 @@ export function useCampusAuth() {
 }
 
 /** Preview: shows a sample banner. Live: school e-mail OTP for members registered by the operator. */
-export function Gate({ children }: { children: (member: Member | null) => ReactNode }) {
+export function Gate({ children, previewNotice = true }: { children: (member: Member | null) => ReactNode; previewNotice?: boolean }) {
   const { t } = useI18n();
   const { auth, state } = useCampusAuth();
   const [email, setEmail] = useState("");
@@ -33,7 +33,7 @@ export function Gate({ children }: { children: (member: Member | null) => ReactN
   if (state.status === "preview")
     return (
       <>
-        <Notice>{t("community.sampleBanner")}</Notice>
+        {previewNotice && <Notice>{t("community.sampleBanner")}</Notice>}
         {children(null)}
       </>
     );
