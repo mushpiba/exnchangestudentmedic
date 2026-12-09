@@ -73,6 +73,8 @@ html {
   text-size-adjust: 100%;
 }
 body { margin: 0; overflow-x: hidden; }
+/* Keep a sliding page inside the layout viewport so mobile browsers keep the fixed tabs in place. */
+#root { overflow-x: clip; }
 :lang(ko) { font-family: var(--f-ko); word-break: keep-all; overflow-wrap: break-word; line-break: strict; }
 :lang(ar), :lang(ur) { font-family: var(--f-ar); word-break: normal; line-height: 1.65; }
 :lang(zh), :lang(ja) { font-family: var(--f-cjk); }
