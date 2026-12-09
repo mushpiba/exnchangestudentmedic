@@ -15,10 +15,10 @@ export function ToolRows() {
           <span className="a2-title">{t("home.cardCta")}</span>
           <span className="a2-sub">{lines.length ? t("home.cardResume", { n: lines.length }) : t("home.sub")}</span>
         </span>
-        <ChevronRight className="flip" size={22} aria-hidden />
+        <ChevronRight className="flip" size={20} aria-hidden />
       </a>
       <a className="care-find" href={href("places")}>
-        <span className="icon-box"><MapPin size={22} aria-hidden /></span>
+        <span className="icon-box"><MapPin size={20} aria-hidden /></span>
         <strong>{t("places.title")}</strong>
         <ChevronRight className="flip chev" size={20} aria-hidden />
       </a>
@@ -31,7 +31,7 @@ export function ToolRows() {
           <span className="a2-title">{t("meds.fromHome")}</span>
           <span className="a2-sub">{t("meds.fromHomeSub")}</span>
         </span>
-        <ChevronRight className="flip chev" size={18} aria-hidden />
+        <ChevronRight className="flip chev" size={20} aria-hidden />
       </a>
       <a className="action2" href={href("meds", "korea")}>
         <span className="icon-box">
@@ -41,7 +41,7 @@ export function ToolRows() {
           <span className="a2-title">{t("meds.fromKorea")}</span>
           <span className="a2-sub">{t("home.medsSub")}</span>
         </span>
-        <ChevronRight className="flip chev" size={18} aria-hidden />
+        <ChevronRight className="flip chev" size={20} aria-hidden />
       </a>
       </div>
     </div>

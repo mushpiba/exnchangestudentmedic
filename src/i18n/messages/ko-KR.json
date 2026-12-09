@@ -1547,7 +1547,7 @@
   "cont.doneSub": "접수대에서 보여 주세요",
   "cont.visitTitle": "오늘 접수한 의원",
   "cont.arrivalLabel": "한국 생활 시작",
-  "cont.arrivalTitle": "한국 첫 건강 준비",
+  "cont.arrivalTitle": "입국 후 건강 체크리스트",
   "cont.arrivalSub": "{done}개 완료 · {left}개 남음",
   "allergy.egg": "달걀",
   "allergy.milk": "우유",

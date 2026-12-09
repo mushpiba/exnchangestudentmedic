@@ -6,7 +6,7 @@ import { go, href } from "../app/router";
 import { BOARDS, age, community, looksPersonal, type Board, type CommunityApi, type Feed, type Post, type PostSummary } from "../campus/api";
 import { Gate } from "../campus/Gate";
 import { Chip, Notice } from "../components/ui";
-import { SchoolHead } from "../components/SchoolHead";
+
 import { BottomSheet } from "../components/BottomSheet";
 import { PreviewNotice } from "../components/PreviewNotice";
 import { useFlowMode } from "../components/Flow";
@@ -463,7 +463,7 @@ export function Community({ route, hasSchool }: { route: string[]; hasSchool: bo
       {head !== "post" && head !== "write" && (
         <>
           {hasSchool ? (
-            <><SchoolHead current="board" /><p className="muted">{t("community.intro")}</p></>
+            <p className="muted">{t("community.intro")}</p>
           ) : (
             <div className="school-name">
               <h1>{t("school.board")}</h1>

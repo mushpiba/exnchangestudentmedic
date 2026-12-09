@@ -55,7 +55,7 @@ function Shell({
           <span style={{ width: Math.round(progress * 100) + "%" }} />
         </span>
       )}
-      <ArrowRight className="flip continue-go" size={22} aria-hidden />
+      <ArrowRight className="flip continue-go" size={20} aria-hidden />
     </a>
   );
 }

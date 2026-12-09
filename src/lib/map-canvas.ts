@@ -1,8 +1,9 @@
 import L from "leaflet";
+import { markerIconUrl, type FacilitySymbol } from "../content/facility-symbols";
 import "leaflet/dist/leaflet.css";
 
 type Point = { lat: number; lng: number };
-type Pin = Point & { radius: number; color: string; border: string; weight: number; onSelect?: () => void };
+type Pin = Point & { radius: number; color: string; border: string; weight: number; symbol?: FacilitySymbol; label?: string; onSelect?: () => void };
 
 type Canvas = {
   provider: "naver" | "osm";
@@ -113,8 +114,12 @@ async function naverCanvas(container: HTMLElement, center: Point, preview: boole
           map,
           position: { lat: pin.lat, lng: pin.lng },
           clickable: !!pin.onSelect,
+          title: pin.label,
+          zIndex: pin.symbol === "er" ? 1000 : undefined,
           icon: {
-            content: `<span aria-hidden="true" style="display:block;box-sizing:border-box;width:${diameter}px;height:${diameter}px;border-radius:50%;background:${pin.color};border:${pin.weight}px solid ${pin.border}"></span>`,
+            ...(pin.symbol ? { url: markerIconUrl(pin.symbol), scaledSize: new maps.Size(diameter, diameter) } : {
+              content: `<span aria-hidden="true" style="display:block;box-sizing:border-box;width:${diameter}px;height:${diameter}px;border-radius:50%;background:${pin.color};border:${pin.weight}px solid ${pin.border}"></span>`,
+            }),
             size: new maps.Size(diameter, diameter),
             anchor: new maps.Point(pin.radius, pin.radius),
           },
@@ -144,7 +149,11 @@ function osmCanvas(container: HTMLElement, center: Point, preview: boolean): Can
     draw(pins) {
       layer.clearLayers();
       for (const pin of pins) {
-        const marker = L.circleMarker(pin, {
+        const marker = pin.symbol ? L.marker(pin, {
+          icon: L.icon({ iconUrl: markerIconUrl(pin.symbol), iconSize: [pin.radius * 2, pin.radius * 2], iconAnchor: [pin.radius, pin.radius] }),
+          alt: pin.label ?? "", interactive: !!pin.onSelect, keyboard: false,
+          zIndexOffset: pin.symbol === "er" ? 1000 : 0,
+        }) : L.circleMarker(pin, {
           radius: pin.radius, color: pin.border, weight: pin.weight,
           fillColor: pin.color, fillOpacity: 1, interactive: !!pin.onSelect,
         });

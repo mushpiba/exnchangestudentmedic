@@ -73,6 +73,7 @@ import { useAudience, useSchool } from "../state/prefs";
 import { useCard } from "../state/card";
 import { applyUpdate, useUpdateReady } from "../lib/update";
 import { BottomSheet } from "../components/BottomSheet";
+import { SchoolHead } from "../components/SchoolHead";
 import { enter, navDirection } from "../lib/motion";
 
 const NAV: { to: string; key: MessageKey; Icon: typeof House }[] = [
@@ -113,6 +114,15 @@ function LanguageDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+function schoolSection([page, view]: string[]) {
+  if (page === "community" && view !== "post" && view !== "write") return "board";
+  if (page === "school" || page === "campus") {
+    if (view?.startsWith("buddy")) return "buddy";
+    if (view !== "insurance") return "support";
+  }
+  return null;
+}
+
 /** Slides the new screen in from the side it comes from, once per address change. */
 function useScreenMotion(route: string[], main: RefObject<HTMLElement | null>) {
   const last = useRef<string[] | null>(null);
@@ -121,7 +131,10 @@ function useScreenMotion(route: string[], main: RefObject<HTMLElement | null>) {
     main.current?.focus({ preventScroll: true });
     const from = last.current;
     last.current = route;
-    if (from) enter(main.current, navDirection(from, route));
+    if (from) {
+      const direction = navDirection(from, route);
+      if (!(schoolSection(from) && schoolSection(route))) enter(main.current, direction);
+    }
   }, [route.join("/")]);
 }
 
@@ -356,6 +369,7 @@ export function App() {
   const communityTab = hasSchool ? "school" : "community";
   const section = ["community", "campus", "school"].includes(route[0]) ? communityTab : ["meds", "card"].includes(route[0]) ? "home" : route[0];
   const up = upFrom(route);
+  const schoolTab = schoolSection(route);
   return (
     <>
       <header className="topbar">
@@ -393,6 +407,7 @@ export function App() {
             <ArrowLeft className="flip" size={18} aria-hidden /> {t(up.key)}
           </a>
         )}
+        {schoolTab && (hasSchool || schoolTab === "buddy") && <SchoolHead current={schoolTab} />}
         <Page route={route} hasSchool={hasSchool} />
         <footer className="foot">{t("app.notice")}</footer>
       </main>

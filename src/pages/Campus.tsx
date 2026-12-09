@@ -3,7 +3,6 @@ import { CalendarClock, ChevronRight, ExternalLink, GraduationCap, HandHeart, He
 import { useI18n, type MessageKey } from "../i18n";
 import { type SchoolContact } from "../content/school";
 import { PreviewNotice } from "../components/PreviewNotice";
-import { SchoolHead } from "../components/SchoolHead";
 import { useSchoolInfo } from "../state/prefs";
 import { go, href } from "../app/router";
 import { buddy as loadBuddy, HELP, type BuddyAction, type BuddyApi, type BuddyRequest, type Help, type Member, type OpenRequest } from "../campus/api";
@@ -304,7 +303,6 @@ export function Campus({ focus }: { focus?: string }) {
 
   return (
     <section className="campus">
-      <SchoolHead current={focus?.startsWith("buddy") ? "buddy" : "support"} />
 
       {!school ? (
         <div className="buddy-card">

@@ -65,11 +65,11 @@ export function HomeHead() {
         <h1 dir="auto">{name || t("home.greetSub")}</h1>
       </div>
       <button type="button" className="home-round" onClick={() => setBell(true)} aria-label={open ? t("home.bellCount", { n: open }) : t("home.bell")}>
-        <Bell size={22} aria-hidden />
+        <Bell size={20} aria-hidden />
         {open > 0 && <span className="home-dot" aria-hidden>{open}</span>}
       </button>
       <a className="home-round home-me" href={href("me")} aria-label={t("me.title")} title={t("me.title")}>
-        {name ? <span aria-hidden>{[...name][0]}</span> : <UserRound size={22} aria-hidden />}
+        {name ? <span aria-hidden>{[...name][0]}</span> : <UserRound size={20} aria-hidden />}
       </a>
       {bell && (
         <BottomSheet title={t("home.bell")} onClose={() => setBell(false)}>

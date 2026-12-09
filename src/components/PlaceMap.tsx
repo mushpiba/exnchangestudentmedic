@@ -1,6 +1,8 @@
 // In-app map of clinics, hospitals and pharmacies near campus.
 // Facility pins come from the HIRA snapshot and earlier OpenStreetMap records.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { FacilityIcon } from "./FacilityIcon";
+import { FACILITY_SYMBOLS, type FacilitySymbol } from "../content/facility-symbols";
 import { BottomSheet } from "./BottomSheet";
 import { CalendarOff, Languages, List, LocateFixed, Map as MapIcon, Navigation, Phone, Star } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
@@ -21,7 +23,7 @@ import { href } from "../app/router";
 import { toggleFav, useMe } from "../patient/account";
 import { getServer, seoulDay } from "../clinic/server";
 
-type Kind = "hospital" | "clinic" | "pharmacy" | "dentist" | "kmed" | "public" | "school";
+type Kind = Exclude<FacilitySymbol, "er">;
 type Place = { id: string; name: string; nameEn?: string; alias?: string; address?: string; category?: string; departments?: string[]; kind: Kind; lat: number; lng: number; emergency?: boolean; phone?: string };
 type Filter = "all" | "er" | Kind;
 
@@ -35,17 +37,7 @@ const allDepartments = [...new Set([...departmentsByPlace.values()].flat())];
 const commonDepartments = ["dept.JIM", "dept.JOS", "dept.JOG", "dept.JPD", "dept.JEN"] as const;
 const searchable = (value: string) => value.toLowerCase().normalize("NFKC").replace(/\s+/g, "");
 
-/** Fill colours by kind; red only for emergency rooms. */
-const COLOR: Record<Kind | "er", string> = {
-  hospital: "#161b1a",
-  clinic: "#5b6461",
-  dentist: "#8b9491",
-  kmed: "#7a6411",
-  public: "#0a5247",
-  pharmacy: "#0f6b5c",
-  school: "#ffffff",
-  er: "#b42318",
-};
+const symbolFor = (place: Place): FacilitySymbol => place.emergency ? "er" : place.kind;
 
 function Langs({ meta, all = false, showUnknown = false }: { meta: ReturnType<typeof placeMetadata>; all?: boolean; showUnknown?: boolean }) {
   const { t } = useI18n();
@@ -220,14 +212,16 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
   useEffect(() => {
     if (!map) return;
     map.draw([
-      ...(!school && spot ? [{ ...spot, radius: 7, border: "#ffffff", weight: 3, color: COLOR.public }] : []),
+      ...(!school && spot ? [{ ...spot, radius: 7, border: "#ffffff", weight: 3, color: "#087f73" }] : []),
       ...previewPins.map((p) => ({
         lat: p.lat,
         lng: p.lng,
-        radius: p.kind === "school" ? 10 : 8,
-        border: p.kind === "school" ? "#0f6b5c" : "#ffffff",
-        weight: p.kind === "school" ? 4 : 2,
-        color: p.emergency ? COLOR.er : COLOR[p.kind],
+        symbol: symbolFor(p),
+        label: p.name,
+        radius: preview || filter === "all" ? 10 : 13,
+        border: "#ffffff",
+        weight: 2,
+        color: FACILITY_SYMBOLS[symbolFor(p)].ink,
         onSelect: () => setSelected(p),
       })),
     ]);
@@ -261,8 +255,8 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
           </label>
           <div className="map-cats" role="group" aria-label={t("places.mapTitle")}>
             {FILTERS.filter((f) => f !== "school" || !!school).map((f) => (
-              <button key={f} type="button" aria-pressed={filter === f} onClick={() => { setFilter(f); setLimit(5); setSelected(null); }}>
-                <span className="dot" style={{ background: f === "all" ? "transparent" : f === "er" ? COLOR.er : COLOR[f] }} aria-hidden />
+              <button key={f} type="button" className={f === "er" ? "er-filter" : undefined} aria-pressed={filter === f} onClick={() => { setFilter(f); setLimit(5); setSelected(null); }}>
+                {f !== "all" && <FacilityIcon kind={f} size={18} />}
                 {t(filterKey(f))}
               </button>
             ))}
@@ -324,7 +318,7 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
           <div className="place-card-head">
             {selected.nameEn && <span>{selected.nameEn}</span>}
             <span className="place-kind">
-              {selected.emergency ? t("places.kind.er") + " · " : ""}
+              <FacilityIcon kind={symbolFor(selected)} size={18} /> {selected.emergency && <span className="er-label">{t("places.kind.er")} · </span>}
               {t(filterKey(selected.kind))} · {far(km(here, selected))}
             </span>
             {selected.address && <p className="place-address" lang="ko">{selected.address}</p>}
@@ -368,7 +362,7 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
           <li key={p.id}>
             <button type="button" className="item" onClick={() => select(p)} aria-pressed={selected?.id === p.id}>
               <span className="dot-wrap" aria-hidden>
-                <span className="dot big" style={{ background: p.emergency ? COLOR.er : COLOR[p.kind] }} />
+                <span className="facility-icon" style={{ color: FACILITY_SYMBOLS[symbolFor(p)].ink }}><FacilityIcon kind={symbolFor(p)} /></span>
                 {meta.checked && <CrownMark className="dot-crown" />}
               </span>
               <span className="item-text">
@@ -378,7 +372,7 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
                 {meta.checked && <span className="sr-only">{t("places.checked")} {meta.checkedExample && t("places.example")}</span>}
                 {favs.has(p.id) && <span className="sr-only">{t("places.fav")}</span>}
                 <span className="item-sub">
-                  {p.emergency ? t("places.kind.er") + " · " : ""}
+                  {p.emergency && <span className="er-label">{t("places.kind.er")} · </span>}
                   {t(filterKey(p.kind))} · {far(p.distance)}
                 </span>
                 {!hiraIds.has(p.id) && p.kind !== "school" && <span className="item-sub">{t("places.osmOnly")}</span>}

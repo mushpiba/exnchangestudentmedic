@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { Building2, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { FacilityIcon } from "./FacilityIcon";
+import { FACILITY_SYMBOLS, type FacilitySymbol } from "../content/facility-symbols";
 import { useI18n, type MessageKey } from "../i18n";
 import { href } from "../app/router";
 import { SCHOOL } from "../content/school";
 import { useSchoolInfo } from "../state/prefs";
 import { useHere } from "../state/here";
 
-type Row = { id: string; name: string; kind: string; lat: number; lng: number };
+type Row = { id: string; name: string; kind: FacilitySymbol; emergency?: boolean; lat: number; lng: number };
 
 /** Real directory entries only. Opening hours and spoken languages are not inferred. */
 export function NowPlaces() {
@@ -43,14 +45,17 @@ export function NowPlaces() {
           {nearby.map((p) => (
             <li key={p.id}>
               <a href={href("places", p.id)} className="now-row">
-                <span className="facility-icon"><Building2 size={22} aria-hidden /></span>
+                <span className="facility-icon" style={{ color: FACILITY_SYMBOLS[p.emergency ? "er" : p.kind].ink }}>
+                  <FacilityIcon kind={p.emergency ? "er" : p.kind} />
+                </span>
                 <span className="now-text">
                   <span className="now-name" lang="ko">{p.name}</span>
                   <span className="now-meta">
+                    {p.emergency && <span className="er-label">{t("places.kind.er")} · </span>}
                     {t(("places.kind." + p.kind) as MessageKey)} · {t(spot ? "places.fromHere" : "places.fromSchool", { km: p.km.toFixed(1) })}
                   </span>
                 </span>
-                <ChevronRight className="flip chev" size={18} aria-hidden />
+                <ChevronRight className="flip chev" size={20} aria-hidden />
               </a>
             </li>
           ))}

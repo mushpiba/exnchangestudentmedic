@@ -19,10 +19,10 @@ export function SchoolHead({ current }: { current: "support" | "board" | "buddy"
         <a href={href("school")} aria-current={current === "support" ? "page" : undefined}>
           {t("school.support")}
         </a>
+        <a href={href("school", "buddy")} aria-current={current === "buddy" ? "page" : undefined}>{t("buddy.title")}</a>
         <a href={href("community")} aria-current={current === "board" ? "page" : undefined}>
           {t("school.board")}
         </a>
-        <a href={href("school", "buddy")} aria-current={current === "buddy" ? "page" : undefined}>{t("buddy.title")}</a>
       </nav>
     </header>
   );
