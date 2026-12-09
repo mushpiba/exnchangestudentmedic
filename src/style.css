@@ -847,6 +847,12 @@ dialog.phrase::backdrop { animation: fade 0.2s ease-out; }
 
 /* Keep confirmed languages and the unknown state next to the institution name. */
 .map-langs { align-items: center; }
+.hospital-depts { margin: 0 0 12px; padding: 8px 12px 12px; background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; }
+.dept-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hospital-depts .dept-options { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; gap: 6px; }
+.hospital-depts .dept-options button { white-space: normal; min-height: 44px; padding: 6px 12px; }
+.insurance-details { display: grid; gap: 12px; margin-block: 12px; }
+.insurance-details select, .insurance-details input { width: 100%; min-width: 0; }
 .cats-label { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--ink-2); font-size: 15px; }
 /* A column, not a row: stacked, the badges are only as wide as the longest language, so the name and
    the distance beside them keep their line at 375px. */

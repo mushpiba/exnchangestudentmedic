@@ -4,6 +4,7 @@
 // 사용자 SMTP로 보낸다 — 기본 메일은 템플릿에 코드를 넣을 수 없다. 접수대 PC는 한 번 로그인해 두면 유지된다.
 // 환자와 직접 상관없는 도구(표식 키트, 점검, 교육, 행정 안내, 지도 등록, 리포트)는 첫 화면에 두지 않고 '설정과 준비'에 모았다.
 import { useState, type ReactNode } from "react";
+import { EmailField } from "../../components/EmailField";
 import {
   BookOpen,
   Languages,
@@ -53,11 +54,20 @@ function SignIn() {
     }
   };
   return (
-    <section className="account-card">
-      <label className="field">
-        <span>의원 이메일</span>
-        <input type="email" autoComplete="email" value={email} disabled={sent} onChange={(e) => setEmail(e.target.value)} />
-      </label>
+    <form className="account-card" onSubmit={(e) => {
+      e.preventDefault();
+      if (busy || !server) return;
+      if (sent) {
+        if (code.length >= 6) run(async () => (await server.verify(email.trim(), code), await refresh()));
+      } else {
+        run(async () => {
+          await server.sendCode(email.trim());
+          setSent(true);
+          setNote("코드를 보냈습니다. 메일함을 확인하세요.");
+        });
+      }
+    }}>
+      <EmailField label="의원 이메일" hint="이메일 주소를 확인하세요. 예: name@example.com" value={email} readOnly={sent} onChange={setEmail} />
       {sent && (
         <label className="field">
           <span>메일로 받은 코드</span>
@@ -78,7 +88,7 @@ function SignIn() {
       )}
       {sent ? (
         <div className="row">
-          <button type="button" className="primary" disabled={busy || code.length < 6} onClick={() => run(async () => (await server!.verify(email.trim(), code), await refresh()))}>
+          <button type="submit" className="primary" disabled={busy || code.length < 6}>
             로그인
           </button>
           <button type="button" disabled={busy} onClick={() => (setSent(false), setCode(""))}>
@@ -86,19 +96,14 @@ function SignIn() {
           </button>
         </div>
       ) : (
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || !server || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())}
-          onClick={() => run(async () => (await server!.sendCode(email.trim()), setSent(true), setNote("코드를 보냈습니다. 메일함(스팸함 포함)을 확인하세요.")))}
-        >
+        <button type="submit" className="primary" disabled={busy || !server}>
           코드 받기
         </button>
       )}
       <p className="muted small">
         처음 쓰는 의원 이메일로도 가입할 수 있습니다. 공용 PC에서는 사용 후 로그아웃하세요.
       </p>
-    </section>
+    </form>
   );
 }
 

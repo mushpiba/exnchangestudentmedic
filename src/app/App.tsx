@@ -135,6 +135,7 @@ function upFrom(route: string[]): { to: string[]; key: MessageKey } | null {
   if (head === "meds") return { to: ["meds"], key: "med.title" };
   if (head === "card" && ["view", "info"].includes(rest[0])) return { to: ["card"], key: "tab.card" };
   // #/info/flags, #/info/first-visit and #/school/<section> are places on a tab's own screen.
+  if (head === "info" && rest[0] === "insurance" && rest[1]) return { to: ["info", "insurance"], key: "insurance.title" };
   if (head === "info") return { to: ["info"], key: "nav.guide" };
   if (head === "places" && ["departments", "official"].includes(rest[0])) return { to: ["places"], key: "nav.places" };
   if (head === "school" && rest[0] === "buddy") return null;
@@ -166,11 +167,12 @@ function Page({ route, hasSchool }: { route: string[]; hasSchool: boolean }) {
       if (rest[0] === "bring") return <Bring />;
       if (rest[0] === "allergy") return <Allergy />;
       if (rest[0] === "arrival") return <Arrival />;
-      return <Info id={rest[0]} />;
+      return <Info id={rest[0]} action={rest[1]} />;
     case "community":
       return <Community route={rest} hasSchool={hasSchool} />;
     case "school":
     case "campus":
+      if (rest[0] === "insurance") return <Info id="insurance" />;
       return hasSchool || rest[0]?.startsWith("buddy") ? <Campus focus={rest[0]} /> : <Community route={[]} hasSchool={false} />;
     default:
       return <Home />;

@@ -2,12 +2,14 @@
 // 의원에 보낸 기록, 계정. 건강 정보가 서버(학생 본인 계정)에 남는 곳이라 동의 전에는 아무것도 저장하지 않는다(04번 결정 10).
 // 탭은 이미 여섯 개라(375px, 16개 언어) 탭바가 아니라 위쪽 사람 아이콘으로 들어온다.
 import { useState } from "react";
+import { EmailField } from "../components/EmailField";
 import { Check, ClipboardList, LogOut, MapPin, Navigation, Pencil, Phone, RotateCcw, Send, Star, Trash2, UserRound } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { koreanName, nativeName, type Locale } from "../i18n/locales";
 import { go, href } from "../app/router";
 import { emptyCard, useCard } from "../state/card";
 import { CardLines, useLineText } from "../components/CardLines";
+import { InsuranceLink, InsuranceSettings } from "../components/Insurance";
 import { Bilingual, Chip, PageHead, Section } from "../components/ui";
 import { ALLERGY_KINDS, PAST } from "../content/symptoms";
 import { myVisits } from "../clinic/server";
@@ -42,7 +44,7 @@ function SignIn() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<MessageKey | "">("");
-  const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+
   const run = async (fn: () => Promise<void>, ok?: MessageKey) => {
     setBusy(true);
     setNote("");
@@ -63,16 +65,13 @@ function SignIn() {
         className="card-box me-signin"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!server) return;
+          if (!server || busy) return;
           if (!sent) {
-            if (valid) run(async () => (await server.sendCode(email.trim()), setSent(true)), "me.codeSent");
+            run(async () => (await server.sendCode(email.trim()), setSent(true)), "me.codeSent");
           } else if (code.length >= 6) run(async () => (await server.verify(email.trim(), code), await refreshMe()));
         }}
       >
-        <label className="field">
-          <span>{t("me.email")}</span>
-          <input type="email" autoComplete="email" dir="ltr" value={email} readOnly={sent} onChange={(e) => setEmail(e.target.value)} />
-        </label>
+        <EmailField label={t("me.email")} hint={t("auth.emailFormat")} value={email} readOnly={sent} onChange={setEmail} />
         {sent && (
           <label className="field">
             <span>{t("me.code")}</span>
@@ -98,7 +97,7 @@ function SignIn() {
               {t("me.changeEmail")}
             </button>
           )}
-          <button type="submit" className="primary" disabled={busy || !server || (sent ? code.length < 6 : !valid)}>
+          <button type="submit" className="primary" disabled={busy || !server || (sent && code.length < 6)}>
             {t(sent ? "auth.signIn" : "auth.sendCode")}
           </button>
         </div>
@@ -125,7 +124,7 @@ function Consent() {
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const points: MessageKey[] = ["me.consentWhat", "me.consentWhy", "me.consentWho", "me.consentKeep", "me.consentRefuse"];
+  const points: MessageKey[] = ["me.consentWhat", "insurance.saveHint", "me.consentWhy", "me.consentWho", "me.consentKeep", "me.consentRefuse"];
   return (
     <section className="me">
       <PageHead title={t("me.consentTitle")} intro={t("me.consentLead")} icon={<UserRound />} />
@@ -383,6 +382,9 @@ function MeHome() {
     <section className="me">
       <PageHead title={t("me.title")} icon={<UserRound />} />
 
+      <HealthSection health={health} />
+      <nav className="hub-links"><InsuranceLink edit /></nav>
+
       <Section title={t("me.cards")}>
         {cards.length ? (
           <ul className="rows">
@@ -453,8 +455,6 @@ function MeHome() {
           </>
         )}
       </Section>
-
-      <HealthSection health={health} />
 
       {visits.length > 0 && (
         <Section title={t("me.visits")}>
@@ -554,6 +554,8 @@ export function Me({ route }: { route: string[] }) {
     <SignIn />
   ) : !me.row ? (
     <Consent />
+  ) : route[0] === "insurance" ? (
+    <InsuranceSettings saved={me.row.data.insurance} savedDetails={me.row.data.insuranceDetails} />
   ) : route[0] === "card" && route[1] ? (
     <SavedCardView id={route[1]} />
   ) : (

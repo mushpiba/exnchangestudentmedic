@@ -23,7 +23,7 @@ function read(): string[] {
   }
 }
 
-export function Bring() {
+export function Bring({ documentsOnly = false }: { documentsOnly?: boolean }) {
   const { t } = useI18n();
   const { lines } = useCard();
   const [done, setDone] = useState<string[]>(read);
@@ -59,15 +59,18 @@ export function Bring() {
   );
   return (
     <section className="bring">
-      <PageHead title={t("bring.title")} intro={t("bring.intro")} icon={<ClipboardCheck />} />
-      <Section title={t("bring.before")}>{list(BEFORE)}</Section>
+      {!documentsOnly && <>
+        <PageHead title={t("bring.title")} intro={t("bring.intro")} icon={<ClipboardCheck />} />
+        <Section title={t("bring.before")}>{list(BEFORE)}</Section>
+      </>}
       <Section title={t("bring.after")}>
-        {list(AFTER)}
+        {documentsOnly && <p className="muted">{t("insurance.privateTip")}</p>}
+        {list(documentsOnly ? AFTER.filter((item) => item.id !== "rx").map(({ id }) => ({ id })) : AFTER)}
         <button type="button" className="say" onClick={() => setSay(true)}>
           <MessageCircleMore size={16} aria-hidden /> {t("campus.sayThis")}
         </button>
       </Section>
-      {done.length > 0 && (
+      {!documentsOnly && done.length > 0 && (
         <button type="button" onClick={() => save([])}>
           <RotateCcw size={18} aria-hidden /> {t("bring.reset")}
         </button>

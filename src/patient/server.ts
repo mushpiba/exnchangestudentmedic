@@ -5,24 +5,28 @@
 // VITE_SUPABASE_*가 없으면(검토 모드) 또는 테스트 계정(src/lib/testMode.ts)을 켜면 이 브라우저(localStorage) 안에서만 돈다.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Card, Line } from "../state/card";
+import { readCoverage, readPlanDetails, type Coverage, type PlanDetails } from "./insurance";
 import { LIVE, type Session } from "../clinic/server";
 import { TEST_PATIENT } from "../lib/testMode";
 
 /** 학생이 동의한 문구의 판. me.consent* 문구를 고치면 날짜를 바꾼다. */
-export const ME_CONSENT_VERSION = "2026-12-02";
+export const ME_CONSENT_VERSION = "2026-12-09";
 
 /** lines는 보여 주려고, card는 '이 카드로 다시 시작'에 쓰려고 둔다. */
 export type SavedCard = { id: string; at: string; locale: string; lines: Line[]; card: Card };
 /** 지도의 장소를 그때 모습 그대로. 지도 자료가 바뀌어도 목록이 깨지지 않게. */
 export type FavPlace = { id: string; name: string; nameEn?: string; kind: string; lat: number; lng: number; phone?: string; emergency?: boolean };
 export type Health = { allergy: string[]; allergyText: string; past: string[]; meds: string; contact: string };
-export type MeData = { cards: SavedCard[]; places: FavPlace[]; health: Health };
+export type MeData = { cards: SavedCard[]; places: FavPlace[]; health: Health; insurance: Coverage[]; insuranceDetails: PlanDetails };
 /** 동의한 학생의 기록. 동의하지 않았으면 서버는 null을 돌려준다. */
 export type MeRow = { consentAt: string; data: MeData };
 
 export const emptyHealth = (): Health => ({ allergy: [], allergyText: "", past: [], meds: "", contact: "" });
-export const emptyData = (): MeData => ({ cards: [], places: [], health: emptyHealth() });
-const fill = (d: Partial<MeData> | null | undefined): MeData => ({ ...emptyData(), ...(d ?? {}), health: { ...emptyHealth(), ...(d?.health ?? {}) } });
+export const emptyData = (): MeData => ({ cards: [], places: [], health: emptyHealth(), insurance: [], insuranceDetails: {} });
+const fill = (d: Partial<MeData> | null | undefined): MeData => {
+  const insurance = readCoverage(d?.insurance);
+  return { ...emptyData(), ...d, insurance, insuranceDetails: readPlanDetails(insurance, d?.insuranceDetails), health: { ...emptyHealth(), ...d?.health } };
+};
 
 export interface PatientServer {
   mode: "live" | "preview" | "test";

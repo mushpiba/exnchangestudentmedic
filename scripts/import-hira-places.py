@@ -80,6 +80,16 @@ def main():
                         "phone": row["전화번호"].strip(),
                     }
 
+        member, = [name for name in archive.namelist() if "진료과목정보" in name and name.endswith(".csv")]
+        hospital_ids = {key for key, place in places.items() if place["kind"] == "hospital"}
+        with io.TextIOWrapper(archive.open(member), encoding="cp949", newline="") as rows:
+            for row in csv.DictReader(rows):
+                key = hashlib.sha256(row["암호화요양기호"].encode()).hexdigest()[:20]
+                if key in hospital_ids:
+                    places[key].setdefault("departments", set()).add(row["진료과목코드"])
+        for key in hospital_ids:
+            places[key]["departments"] = sorted(places[key].get("departments", []))
+
     matched = set()
     for old in osm["places"]:
         if old["id"] in PHONE_ALIASES:

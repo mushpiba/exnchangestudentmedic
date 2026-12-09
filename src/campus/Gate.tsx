@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { EmailField } from "../components/EmailField";
 import { LogOut } from "lucide-react";
 import { useI18n } from "../i18n";
 import { campusAuth, type AuthState, type CampusAuth, type Member } from "./api";
@@ -64,9 +65,9 @@ export function Gate({ children, previewNotice = true }: { children: (member: Me
     setError("");
     try {
       if (!sent) {
-        await auth!.sendCode(email);
+        await auth!.sendCode(email.trim());
         setSent(true);
-      } else await auth!.verify(email, code);
+      } else await auth!.verify(email.trim(), code);
     } catch {
       setError(t("auth.error"));
     } finally {
@@ -84,10 +85,7 @@ export function Gate({ children, previewNotice = true }: { children: (member: Me
     >
       <h2>{t("auth.title")}</h2>
       <p className="muted">{t("auth.notMember")}</p>
-      <label>
-        {t("auth.email")}
-        <input type="email" required autoComplete="email" readOnly={sent} value={email} onChange={(e) => setEmail(e.target.value.trim())} />
-      </label>
+      <EmailField label={t("auth.email")} hint={t("auth.emailFormat")} value={email} readOnly={sent} onChange={setEmail} />
       {sent && (
         <label>
           {t("auth.code")}

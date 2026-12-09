@@ -1,9 +1,9 @@
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy } from "react";
 import { ChevronRight, MapPin, MessagesSquare, Moon, Phone, Siren } from "lucide-react";
 import { useI18n } from "../i18n";
 import { nativeName } from "../i18n/locales";
-import { href, useRoute } from "../app/router";
-import { deptKey } from "../content/symptoms";
+import { go, href, useRoute } from "../app/router";
+import { CATEGORY_DEPTS, deptKey } from "../content/symptoms";
 import { LINKS, OFFICIAL, QUICK_DEPTS, mapSearch, type Facility } from "../content/facilities";
 import { SCHOOL } from "../content/school";
 import { useHere } from "../state/here";
@@ -55,7 +55,9 @@ export function Places() {
   const school = useSchoolInfo();
   const { spot } = useHere();
   const at = spot ?? school?.location ?? SCHOOL.location;
-  const [dept, setDept] = useState("JIM");
+  const requested = route[2];
+  const dept = QUICK_DEPTS.includes(requested) || Object.values(CATEGORY_DEPTS).some((codes) => codes.includes(requested)) ? requested : "JIM";
+  const choices = QUICK_DEPTS.includes(dept) ? QUICK_DEPTS : [dept, ...QUICK_DEPTS];
   const deptName = t(deptKey(dept));
   const googleQuery = school || !spot ? t((school ?? SCHOOL).name) + " " + deptName : deptName;
   return (
@@ -76,8 +78,8 @@ export function Places() {
       </>}
       {route[1] === "departments" && <div>
         <div className="choices place-depts">
-          {QUICK_DEPTS.map((d) => (
-            <Chip key={d} on={dept === d} onClick={() => setDept(d)}>
+          {choices.map((d) => (
+            <Chip key={d} on={dept === d} onClick={() => go("places", "departments", d)}>
               {t(deptKey(d))}
             </Chip>
           ))}

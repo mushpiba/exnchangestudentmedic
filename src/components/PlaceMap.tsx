@@ -10,6 +10,7 @@ import hira from "../content/hira-places.json";
 import { useReviewedLanguages } from "../clinic/reviewedLanguages";
 import { languageCodes, placeMetadata } from "../content/place-languages";
 import { usePlaceExamples } from "../state/placeExamples";
+import { hospitalDepartments } from "../content/hospital-departments";
 import { SCHOOL } from "../content/school";
 import { askHere, askHereIfAllowed, useHere } from "../state/here";
 import { useSchoolInfo } from "../state/prefs";
@@ -21,7 +22,7 @@ import { toggleFav, useMe } from "../patient/account";
 import { getServer, seoulDay } from "../clinic/server";
 
 type Kind = "hospital" | "clinic" | "pharmacy" | "dentist" | "kmed" | "public" | "school";
-type Place = { id: string; name: string; nameEn?: string; alias?: string; address?: string; category?: string; kind: Kind; lat: number; lng: number; emergency?: boolean; phone?: string };
+type Place = { id: string; name: string; nameEn?: string; alias?: string; address?: string; category?: string; departments?: string[]; kind: Kind; lat: number; lng: number; emergency?: boolean; phone?: string };
 type Filter = "all" | "er" | Kind;
 
 const FILTERS: Filter[] = ["all", "hospital", "clinic", "pharmacy", "dentist", "kmed", "public", "er", "school"];
@@ -29,6 +30,9 @@ const filterKey = (f: Filter) => ("places.kind." + f) as MessageKey;
 const hiraPlaces = hira.places as Place[];
 const hiraIds = new Set(hiraPlaces.map((p) => p.id));
 const facilities = [...hiraPlaces, ...(data.places as Place[]).filter((p) => !hiraIds.has(p.id))];
+const departmentsByPlace = new Map(hiraPlaces.filter((p) => p.kind === "hospital").map((p) => [p.id, hospitalDepartments(p.departments)]));
+const allDepartments = [...new Set([...departmentsByPlace.values()].flat())];
+const commonDepartments = ["dept.JIM", "dept.JOS", "dept.JOG", "dept.JPD", "dept.JEN"] as const;
 const searchable = (value: string) => value.toLowerCase().normalize("NFKC").replace(/\s+/g, "");
 
 /** Fill colours by kind; red only for emergency rooms. */
@@ -122,6 +126,11 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
   const [map, setMap] = useState<Awaited<ReturnType<typeof createMapCanvas>>>(null);
   const framed = useRef(false);
   const [filter, setFilter] = useState<Filter>("all");
+  const [departments, setDepartments] = useState<MessageKey[]>([]);
+  const [expandedDepts, setExpandedDepts] = useState(false);
+  const firstDepts = commonDepartments.filter((d) => allDepartments.includes(d));
+  const orderedDepts = [...new Set<MessageKey>([...firstDepts, ...allDepartments])];
+  const visibleDepts = expandedDepts ? orderedDepts : [...new Set<MessageKey>([...firstDepts, ...departments])];
   const [lang, setLang] = useState<Locale | "">("");
   const [query, setQuery] = useState("");
   const [mapVisible, setMapVisible] = useState(preview);
@@ -167,10 +176,11 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
   const shown = useMemo(() => {
     const list = places
       .filter((p) => (filter === "all" ? true : filter === "er" ? p.emergency : p.kind === filter))
+      .filter((p) => filter !== "hospital" || departments.length === 0 || departments.some((d) => departmentsByPlace.get(p.id)?.includes(d)))
       .filter((p) => !lang || placeMetadata(p.id, examples, reviewed).languages.includes(lang))
       .filter((p) => !query.trim() || [p.name, p.alias, p.nameEn, p.address].some((value) => value && searchable(value).includes(searchable(query))));
     return list.map((p) => ({ ...p, distance: km(here, p) })).sort((a, b) => a.distance - b.distance);
-  }, [places, filter, lang, here, query, examples, reviewed]);
+  }, [places, filter, departments, lang, here, query, examples, reviewed]);
   const previewPins = preview ? shown.slice(0, 30) : shown;
 
   // No school means no campus to stand at, so ask the phone. Only those who already said yes are asked
@@ -257,6 +267,23 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
               </button>
             ))}
           </div>
+          {filter === "hospital" && (
+            <div className="hospital-depts" role="group" aria-label={t("places.deptPick")}>
+              <div className="dept-heading"><strong>{t("places.deptPick")}</strong>
+                <button type="button" className="quiet" aria-expanded={expandedDepts} onClick={() => setExpandedDepts(!expandedDepts)}>
+                  {t(expandedDepts ? "common.close" : "common.more")}
+                </button>
+              </div>
+              <div className="map-cats dept-options">
+                <button type="button" aria-pressed={!departments.length} onClick={() => { setDepartments([]); setLimit(5); setSelected(null); }}>{t("common.all")}</button>
+                {visibleDepts.map((d) => <button type="button" key={d} aria-pressed={departments.includes(d)} onClick={() => {
+                  setDepartments((current) => current.includes(d) ? current.filter((key) => key !== d) : [...current, d]);
+                  setLimit(5);
+                  setSelected(null);
+                }}>{t(d)}</button>)}
+              </div>
+            </div>
+          )}
           {codes.length > 0 ? (
             <div className="map-cats map-langs" role="group" aria-label={t("places.speaks")}>
               <span className="cats-label">

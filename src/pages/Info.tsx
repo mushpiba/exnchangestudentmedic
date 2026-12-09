@@ -7,6 +7,7 @@ import { deptKey, symptomKey } from "../content/symptoms";
 import { Bilingual, CallButton, Notice, PageHead, Section } from "../components/ui";
 import { PhraseOverlay } from "../components/PhraseOverlay";
 import { GuideHome } from "./Guide";
+import { InsuranceGuide, InsuranceLink } from "../components/Insurance";
 
 const STEPS = ["book", "bring", "reception", "consult", "pay", "pharmacy"];
 
@@ -177,8 +178,9 @@ export function ConditionList() {
   );
 }
 
-export function Info({ id }: { id?: string }) {
+export function Info({ id, action }: { id?: string; action?: string }) {
   const { t } = useI18n();
+  if (id === "insurance") return <section className="info"><InsuranceGuide action={action} /></section>;
   if (id === "first-visit") return <div className="info"><FirstVisit /></div>;
   if (id === "articles") return <div className="info"><GuideHome /></div>;
   if (id === "flags") return <div className="info"><Section title={t("info.redFlags")}><FlagList flags={Object.keys(FLAGS)} /><CallButton number="1345" label={t("emergency.call1345")} /></Section></div>;
@@ -186,6 +188,7 @@ export function Info({ id }: { id?: string }) {
     <section className="info">
       <PageHead title={t("guide.title")} />
       <nav className="hub-links" aria-label={t("guide.title")}>
+        <InsuranceLink />
         {([
           ["first-visit", "campus.firstVisit", ClipboardList],
           ["articles", "guide.columns", BookOpen],

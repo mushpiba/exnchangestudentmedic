@@ -63,6 +63,8 @@ export const removeCard = (id: string) => change((d) => ({ ...d, cards: d.cards.
 export const toggleFav = (p: FavPlace) =>
   change((d) => ({ ...d, places: d.places.some((x) => x.id === p.id) ? d.places.filter((x) => x.id !== p.id) : [p, ...d.places].slice(0, 50) }));
 export const saveHealth = (health: Health) => change((d) => ({ ...d, health }));
+export const saveInsurance = (insurance: MeData["insurance"], insuranceDetails: MeData["insuranceDetails"]) =>
+  change((d) => ({ ...d, insurance, insuranceDetails }));
 
 export async function agreeMe() {
   await state.server?.agree(ME_CONSENT_VERSION);

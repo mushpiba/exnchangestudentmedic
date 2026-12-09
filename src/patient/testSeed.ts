@@ -13,6 +13,8 @@ function write() {
   const store: LocalStore = {
     consentAt: new Date(Date.now() - 14 * 86400000).toISOString(),
     data: {
+      insurance: [],
+      insuranceDetails: {},
       cards: [
         saved("test-c1", 3, {
           main: "fever",

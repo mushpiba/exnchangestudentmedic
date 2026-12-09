@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookmarkCheck, BookmarkPlus, BookOpen, ClipboardCheck, ClipboardList, Info, MapPin, Maximize2, Pencil, Trash2 } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, BookOpen, ChevronRight, ClipboardCheck, ClipboardList, Info, MapPin, Maximize2, Pencil, Trash2 } from "lucide-react";
 import { useI18n } from "../i18n";
 import { koreanName, nativeName } from "../i18n/locales";
 import { go, href } from "../app/router";
@@ -7,6 +7,7 @@ import { useCard } from "../state/card";
 import { CardLines } from "../components/CardLines";
 import { Bilingual, Notice } from "../components/ui";
 import { CostEstimate } from "../components/CostEstimate";
+import { InsuranceLink } from "../components/Insurance";
 import { departmentsFor, deptKey } from "../content/symptoms";
 import { CONDITIONS, conditionsFor } from "../content/conditions";
 import { saveCard, useMe } from "../patient/account";
@@ -154,10 +155,13 @@ export function CardView() {
 
       <section className="section">
         <h2>{t("card.deptHint")}</h2>
-        <ul className="dept-list">
+        <ul className="rows">
           {depts.map((d) => (
             <li key={d}>
-              <Bilingual k={deptKey(d)} />
+              <a className="item" href={href("places", "departments", d)}>
+                <MapPin size={18} aria-hidden /><span className="item-text"><Bilingual k={deptKey(d)} /></span>
+                <ChevronRight className="flip" size={18} aria-hidden />
+              </a>
             </li>
           ))}
         </ul>
@@ -171,6 +175,7 @@ export function CardView() {
         </div>
       </section>
 
+      <nav className="hub-links"><InsuranceLink /></nav>
       <CostEstimate emergency={lines.some((l) => l.danger)} />
 
       {related.length > 0 && (

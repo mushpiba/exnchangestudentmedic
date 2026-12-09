@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, ChevronRight, ExternalLink, GraduationCap, HandHeart, HeartHandshake, Building2, MessagesSquare, Phone, ShieldPlus, Stethoscope, UsersRound } from "lucide-react";
+import { CalendarClock, ChevronRight, ExternalLink, GraduationCap, HandHeart, HeartHandshake, Building2, MessagesSquare, Phone, Stethoscope, UsersRound } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
-import { LINKS } from "../content/facilities";
 import { type SchoolContact } from "../content/school";
 import { PreviewNotice } from "../components/PreviewNotice";
 import { SchoolHead } from "../components/SchoolHead";
@@ -11,7 +10,7 @@ import { buddy as loadBuddy, HELP, type BuddyAction, type BuddyApi, type BuddyRe
 import { LOCALES, nativeName, type Locale } from "../i18n/locales";
 import { HOME_COUNTRIES } from "../content/guide/figures";
 import { Gate } from "../campus/Gate";
-import { CallButton, Chip, Out, Section } from "../components/ui";
+import { Chip, Out, Section } from "../components/ui";
 
 function BuddyRequests({ member, view }: { member: Member | null; view: string }) {
   const { t, locale } = useI18n();
@@ -298,8 +297,7 @@ function BuddyRequests({ member, view }: { member: Member | null; view: string }
 
 export const CONTACT_ICON: Record<SchoolContact["id"], typeof Phone> = { health: Stethoscope, oia: Building2, counsel: HeartHandshake };
 
-/** The school tab: buddy first, then who to call at school and insurance. The first-visit steps are
- *  in the guide tab -- they are about Korean clinics, not about the school. */
+/** School contacts and the buddy board. */
 export function Campus({ focus }: { focus?: string }) {
   const { t } = useI18n();
   const school = useSchoolInfo();
@@ -333,7 +331,6 @@ export function Campus({ focus }: { focus?: string }) {
       </div>
       <nav className="hub-links" aria-label={t("nav.school")}>
         <a href={href("school", "contacts")}><Phone size={22} aria-hidden /><span>{t("school.contacts")}</span><ChevronRight className="flip" size={20} aria-hidden /></a>
-        <a href={href("school", "insurance")}><ShieldPlus size={22} aria-hidden /><span>{t("insurance.title")}</span><ChevronRight className="flip" size={20} aria-hidden /></a>
       </nav></>}
       {focus === "contacts" && <Section title={t("school.contacts")} id="contacts">
         <ul className="rows">
@@ -370,25 +367,6 @@ export function Campus({ focus }: { focus?: string }) {
       </Section>}
       </>
       )}
-
-      {focus === "insurance" && <Section title={t("insurance.title")} id="insurance">
-        <article className="info-card">
-          <h3>
-            <GraduationCap size={18} aria-hidden /> {t("insurance.school")}
-          </h3>
-          <p>{t("insurance.schoolBody")}</p>
-          {/* One school's own office. Someone who picked no school has no such page to be sent to. */}
-          {school && <Out href={LINKS.inha}>{t("insurance.inha")}</Out>}
-        </article>
-        <article className="info-card">
-          <h3>
-            <ShieldPlus size={18} aria-hidden /> {t("insurance.nhis")}
-          </h3>
-          <p>{t("insurance.nhisBody")}</p>
-          <Out href={LINKS.nhis}>{t("insurance.nhisLink")}</Out>
-        </article>
-        <CallButton number="1345" label={t("emergency.call1345")} />
-      </Section>}
 
       {school && focus && ["buddy","buddy-new","buddy-mine"].includes(focus) && (
         <section id="buddy-form" aria-label={t("buddy.title")}>
