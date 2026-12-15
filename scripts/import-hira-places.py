@@ -102,7 +102,32 @@ def schedule(row):
     return hours
 
 
-def night_pharmacies(path, places):
+def add_night_shift(place, days):
+    for day in days:
+        slots = place.setdefault("hours", {}).setdefault(str(day), [])
+        if slots and slots[-1][1] >= 1320:
+            slots[-1][1] = max(slots[-1][1], 1500)
+        else:
+            slots.append([1320, 1500])
+
+
+def night_pharmacies(path, places, today):
+    if not path:
+        snapshot = json.loads((CONTENT / "hira-places.json").read_text(encoding="utf-8"))
+        by_address = {(p["name"], p["address"]): p for p in places if p["kind"] == "pharmacy"}
+        for old in snapshot["places"]:
+            if old["kind"] != "pharmacy":
+                continue
+            current = by_address.get((old["name"], old["address"]))
+            checked = old.get("nightChecked", snapshot["hoursChecked"])
+            if not current or not 0 <= (today - dt.date.fromisoformat(checked)).days <= 30:
+                continue
+            days = [d for d, slots in old.get("hours", {}).items() if [1320, 1500] in slots]
+            if days:
+                add_night_shift(current, days)
+                current["nightChecked"] = checked
+        print("Cached night pharmacies:", sum("nightChecked" in p for p in places))
+        return
     html = path.read_text(encoding="utf-8")
     # Named public night shifts are only partial hours, not the pharmacy's full opening day.
     matched = 0
@@ -119,12 +144,8 @@ def night_pharmacies(path, places):
             continue
         days = range(8) if mode == "365일" else ["일월화수목금토".index(day) for day in (time[1] or "") if day != "·"]
         if days:
-            for i in days:
-                slots = p.setdefault("hours", {}).setdefault(str(i), [])
-                if slots and slots[-1][1] >= 1320:
-                    slots[-1][1] = max(slots[-1][1], 1500)
-                else:
-                    slots.append([1320, 1500])
+            add_night_shift(p, days)
+            p["nightChecked"] = today.isoformat()
             p["phone"] = number[0]
             matched += 1
     if not matched:
@@ -136,7 +157,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip", type=Path)
     parser.add_argument("date", help="HIRA reference date (YYYY-MM-DD)")
-    parser.add_argument("--night", type=Path, required=True)
+    parser.add_argument("--night", type=Path)
     args = parser.parse_args()
     osm = json.loads((CONTENT / "osm-places.json").read_text(encoding="utf-8"))
     south, west, north, east = osm["bbox"]
@@ -182,7 +203,8 @@ def main():
     if not os.getenv("NEMC_SERVICE_KEY"):
         raise RuntimeError("The import requires NEMC_SERVICE_KEY")
     supplement(places.values(), clock)
-    night_pharmacies(args.night, places.values())
+    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
+    night_pharmacies(args.night, places.values(), today)
     if len(places) < 500 or sum("hours" in p for p in places.values()) < 500:
         raise ValueError("Unexpected drop in regional records or schedules")
     matched = set()
@@ -211,7 +233,7 @@ def main():
         if not p.get("emergency"):
             p.pop("emergency", None)
     output = {"asOf": args.date, "places": sorted(places.values(), key=lambda p: (p["name"], p["id"]))}
-    output["hoursChecked"] = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date().isoformat()
+    output["hoursChecked"] = today.isoformat()
     # Keep intervals on one line to make schedule updates reviewable.
     encoded = json.dumps(output, ensure_ascii=False, indent=2)
     encoded = re.sub(r'\[\s+(\d+),\s+(\d+)\s+\]', r'[\1, \2]', encoded)

@@ -28,7 +28,7 @@ import { toggleFav, useMe } from "../patient/account";
 import { getServer, seoulDay } from "../clinic/server";
 
 type Kind = Exclude<FacilitySymbol, "er">;
-type Place = { id: string; name: string; nameEn?: string; alias?: string; address?: string; category?: string; departments?: string[]; hours?: Hours; kind: Kind; lat: number; lng: number; emergency?: boolean; phone?: string };
+type Place = { id: string; name: string; nameEn?: string; alias?: string; address?: string; category?: string; departments?: string[]; hours?: Hours; nightChecked?: string; kind: Kind; lat: number; lng: number; emergency?: boolean; phone?: string };
 type Filter = "all" | "er" | Kind;
 
 const FILTERS: Filter[] = ["all", "hospital", "clinic", "pharmacy", "er", "dentist", "kmed", "public", "school"];
@@ -398,7 +398,7 @@ export default function PlaceMap({ preview = false, initialPlaceId, department, 
                 <div key={d}><dt>{week[d] ?? t("places.publicHoliday")}</dt>
                   <dd dir="ltr">{selected.hours[d].map(([a,b]) => placeTime(a, b)).join(" / ")}</dd></div>
               ))}</dl>
-              <p>{hira.hoursChecked} · {t("places.callToConfirm")}</p>
+              <p>{selected.nightChecked ?? hira.hoursChecked} · {t("places.callToConfirm")}</p>
             </details>}
             {!!departmentsByPlace.get(selected.id)?.length && <details className="hours-detail">
               <summary>{t("places.deptPick")}</summary>

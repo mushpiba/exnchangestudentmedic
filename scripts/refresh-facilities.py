@@ -16,10 +16,10 @@ NIGHT = "https://www.michuhol.go.kr/clinic/content.do?sq=1731"
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def fetch(url, values=None):
+def fetch(url, values=None, timeout=100):
     data = urlencode(values).encode() if values else None
     req = Request(url, data, {"Referer": SOURCE} if values else {})
-    with urlopen(req, timeout=100) as response:
+    with urlopen(req, timeout=timeout) as response:
         return response.read()
 
 
@@ -42,9 +42,17 @@ def refresh():
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)
         (path / "data.zip").write_bytes(fetch(url))
-        (path / "night.html").write_bytes(fetch(NIGHT))
-        subprocess.run([sys.executable, str(ROOT / "scripts/import-hira-places.py"),
-                        str(path / "data.zip"), str(date), "--night", str(path / "night.html")], check=True)
+        args = [sys.executable, str(ROOT / "scripts/import-hira-places.py"),
+                str(path / "data.zip"), str(date)]
+        # A municipal outage should not stop the two nationwide APIs from refreshing.
+        try:
+            night = fetch(NIGHT, timeout=15)
+        except OSError:
+            print("::warning::Michuhol roster unavailable. Only recent verified night shifts will be retained.", flush=True)
+        else:
+            (path / "night.html").write_bytes(night)
+            args.extend(["--night", str(path / "night.html")])
+        subprocess.run(args, check=True)
 
 
 if __name__ == "__main__":

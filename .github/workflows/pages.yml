@@ -13,11 +13,11 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -25,10 +25,13 @@ jobs:
           node-version: 22
           cache: npm
       - name: Refresh published schedules and departments
+        id: refresh
         continue-on-error: ${{ github.event_name == 'push' }}
         env:
           NEMC_SERVICE_KEY: ${{ secrets.NEMC_SERVICE_KEY }}
         run: python3 scripts/refresh-facilities.py
+      - if: steps.refresh.outcome == 'failure'
+        run: echo "::warning::Publishing the last committed directory. The refresh failed."
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -45,5 +48,12 @@ jobs:
         with:
           path: dist
           include-hidden-files: true
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v5
