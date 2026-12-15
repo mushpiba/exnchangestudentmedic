@@ -6,7 +6,7 @@ const labels: Record<string, MessageKey> = {
   "02": "dept.JNL", "03": "dept.JPY", "04": "dept.JGS", "06": "dept.JNS", "07": "dept.JCS",
   "08": "dept.JPS", "09": "dept.JAN", "12": "dept.JOP", "14": "dept.JDM", "15": "dept.JUR",
   "16": "hospital.radiology", "17": "dept.JRO", "18": "hospital.pathology", "19": "hospital.laboratory",
-  "21": "dept.JRM", "22": "hospital.nuclear", "23": "dept.JFM", "24": "dept.JEM",
+  "20": "past.tuberculosis", "21": "dept.JRM", "22": "hospital.nuclear", "23": "dept.JFM", "24": "dept.JEM",
   "25": "hospital.occupational", "26": "hospital.preventive",
 };
 

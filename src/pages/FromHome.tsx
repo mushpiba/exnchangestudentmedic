@@ -59,13 +59,14 @@ export function FromHome() {
   }, [photo]);
 
   const found = useMemo(() => findForeign(query), [query]);
-  // One product found, or one picked from the list, or ingredient names typed directly.
-  const product = picked ?? (found.products.length === 1 ? found.products[0] : null);
+  // Even a single match can be a different formulation. Only the user can identify the pack.
+  const product = picked;
+  const byIngredient = found.ingredients.length > 0 || found.inns.length > 0;
   const ingredients: ForeignIngredient[] = chip
     ? [{ id: chip, inn: latin(chip) }]
     : product
       ? product.ingredients
-      : found.products.length
+      : found.products.length && !byIngredient
         ? []
         : [...found.ingredients.map((id) => ({ id, inn: latin(id) })), ...found.inns.map((inn) => ({ inn }))];
   const known = ingredients.flatMap((i) => (i.id && INGREDIENTS[i.id] ? [i.id] : []));
@@ -82,6 +83,8 @@ export function FromHome() {
   async function readPhoto(file: File) {
     const id = ++run.current;
     setPhoto(file);
+    setRead("");
+    setProgress(0);
     setFailed(false);
     reset();
     try {
@@ -118,7 +121,7 @@ export function FromHome() {
           value={query}
           placeholder={t("hm.example")}
           aria-label={t("hm.searchLabel")}
-          onChange={(e) => reset(e.target.value)}
+          onChange={(e) => { ++run.current; setProgress(null); setPhoto(null); setRead(""); setFailed(false); reset(e.target.value); }}
         />
       </label>
 
@@ -153,7 +156,7 @@ export function FromHome() {
         </Section>
       )}
 
-      {!picked && !chip && found.products.length > 1 && (
+      {!picked && !chip && !byIngredient && found.products.length > 0 && (
         <Section title={t("hm.pick")}>
           <ul className="rows">
             {found.products.map((p) => (

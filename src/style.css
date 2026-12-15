@@ -2150,3 +2150,27 @@ dialog.bsheet.bsheet-full { height: 100dvh; max-height: 100dvh; border-radius: 0
 .ix-summary .ix-rows { margin-bottom: 6px; }
 .ix-summary .ix-rows .ix-row-q { white-space: normal; }
 .card-view .line .v-mine[dir="rtl"] { text-align: right; }
+
+/* Time controls use the same filter row for the list and map. */
+.map-cats.map-times { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px; }
+.map-times button { white-space: normal; text-wrap: balance; overflow-wrap: anywhere; padding: 5px 7px; min-height: 44px; font-size: 14px; }
+.map-times button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand); }
+.place-origin { flex: 1 1 100px; min-width: 0; display: flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: 14px; }
+.place-origin span { overflow-wrap: anywhere; }
+.map-view-switch { max-width: 100%; }
+.map-view-switch button { padding-inline: 8px; overflow-wrap: anywhere; }
+.place-origin .quiet { padding: 0; min-width: 44px; min-height: 44px; }
+.hours-active { display: block; color: var(--brand-ink); font-size: 14px; font-weight: 600; }
+.hours-note, .hours-detail p { font-size: 14px; color: var(--ink-2); line-height: 1.55; text-wrap: pretty; }
+.hours-detail { width: 100%; text-align: start; }
+.hours-detail summary { cursor: pointer; padding-block: 10px; font-size: 15px; font-weight: 600; }
+.hours-detail dl { margin: 0 0 8px; }
+.hours-detail dl div { display: flex; gap: 8px; justify-content: space-between; padding-block: 5px; border-bottom: 1px solid var(--hair); }
+.hours-detail dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+.hours-detail dl, .hours-detail p { font-size: 14px; }
+
+.dept-focus { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.dept-focus strong { font-size: 20px; color: var(--brand-ink); overflow-wrap: anywhere; }
+.dept-focus button { flex: none; }
+.place-list .item-sub { overflow-wrap: anywhere; }
+.cost-mine strong { white-space: nowrap; }

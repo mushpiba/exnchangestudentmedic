@@ -86,7 +86,7 @@ export function CardView() {
     try { localStorage.setItem("naru-quick-intro", "1"); } catch { /* Private browsing. */ }
   };
   const { text } = useIntakeText();
-  const more = card.flow.quick && card.flow.done && text && remainingSteps(text.bank, card.flow) > 0;
+  const more = card.flow.quick && card.flow.done && text ? remainingSteps(text.bank, card.flow) : 0;
   const [confirming, setConfirming] = useState(false);
 
   if (!lines.length)
@@ -101,7 +101,7 @@ export function CardView() {
       </section>
     );
 
-  const depts = card.depts.length ? card.depts : card.main ? departmentsFor(card.main) : ["JIM", "JFM"];
+  const depts = card.depts.length ? card.depts : card.main ? departmentsFor(card.main) : [];
   const related = card.main ? conditionsFor(card.main) : [];
 
   // This is the student's preview. ShowMode still renders every line, at staff size.
@@ -134,14 +134,14 @@ export function CardView() {
       <button type="button" className="primary wide big-action" onClick={enterShowMode}>
         <Maximize2 aria-hidden /> {t("card.show")}
       </button>
-      {more && <div className="card-extend">
+      {more > 0 && <div className="card-extend">
         {hint && <p>{t("card.quickHint")}</p>}
         <div>
           <button type="button" onClick={() => {
             dismiss();
             set({ flow: { ...card.flow, quick: false, done: false, cursor: null } });
             go("card");
-          }}>{t("card.extend")} <ChevronRight className="flip" size={16} aria-hidden /></button>
+          }}>{t("intake.resume", { n: more })} <ChevronRight className="flip" size={16} aria-hidden /></button>
           {hint && <button type="button" className="ghost" onClick={dismiss}>{t("common.skip")}</button>}
         </div>
       </div>}
@@ -176,7 +176,7 @@ export function CardView() {
       )}
 
       <section className="section card-depts">
-        <h2>{t("card.deptHint")}</h2>
+        {depts.length > 0 && <h2>{t("card.deptHint")}</h2>}
         <ul className="rows">
           {depts.map((d) => (
             <li key={d}>

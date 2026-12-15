@@ -99,6 +99,9 @@ export function Medicine() {
   async function read(picked: File) {
     const id = ++run.current;
     setFile(picked);
+    setQuery("");
+    setText("");
+    setProgress(0);
     setResult(null);
     setFailed(false);
     setAdded(false);
@@ -116,6 +119,8 @@ export function Medicine() {
   }
 
   function search(value: string) {
+    ++run.current;
+    setProgress(null);
     setQuery(value);
     setFile(null);
     setText("");
@@ -254,11 +259,11 @@ export function Medicine() {
             {lookupName && <Out href={officialSearch(lookupName)}>{t("med.official")}</Out>}
           </div>
 
-          {text && (
+          {file && (
             <details className="recognized">
               <summary>{t("med.recognized")}</summary>
               <p className="muted">{t("med.recognizedHint")}</p>
-              <textarea dir="auto" value={text} onChange={(e) => setText(e.target.value)} />
+              <textarea dir="auto" value={text} onChange={(e) => { setText(e.target.value); setResult(analyze(e.target.value)); setAdded(false); }} />
               <button type="button" onClick={() => setResult(analyze(text))}>
                 {t("med.reanalyze")}
               </button>

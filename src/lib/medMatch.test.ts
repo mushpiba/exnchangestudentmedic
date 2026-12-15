@@ -4,6 +4,12 @@ import { analyze, findForeign, koreanAlternatives, locate, squash } from "./medM
 const ids = (text: string) => analyze(text).ingredients.map((i) => i.id).sort();
 
 describe("medicine matching", () => {
+  it("does not infer a strength or an extended-release form from a bare brand", () => {
+    expect(analyze("Tylenol").products).toEqual([]);
+    expect(analyze("타이레놀").products).toEqual([]);
+    expect(findForeign("Ibuprofen 200 mg").ingredients).toEqual(["ibuprofen"]);
+  });
+
   it("reads a typical OTC box", () => {
     const r = analyze("일반의약품\n타이레놀정 500밀리그람\n[성분] 아세트아미노펜 500밀리그램");
     expect(r.products).toEqual(["tylenol500"]);

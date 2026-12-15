@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "24 19 * * *" # Daily 04:24 in Korea
 permissions:
   contents: read
   pages: write
@@ -22,6 +24,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Refresh published schedules and departments
+        continue-on-error: ${{ github.event_name == 'push' }}
+        env:
+          NEMC_SERVICE_KEY: ${{ secrets.NEMC_SERVICE_KEY }}
+        run: python3 scripts/refresh-facilities.py
       - run: npm ci
       - run: npm test
       - run: npm run build

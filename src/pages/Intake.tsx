@@ -13,7 +13,6 @@ import { FlowTop, useFlowMode } from "../components/Flow";
 import { BottomSheet } from "../components/BottomSheet";
 import { enter } from "../lib/motion";
 import { ALLERGY_KINDS, CATEGORIES, ONSETS, PREGNANCY, categoryKey, symptom, symptomKey } from "../content/symptoms";
-import { hear, type Speech } from "../intake/speech";
 import { DETAILS, detailKey, optionKey } from "../content/details";
 import { TRANSLATION_SERVER, translateOnServer } from "../lib/translate";
 import { useIntakeText, type IntakeText } from "../intake/text";
@@ -105,19 +104,15 @@ function Flow({ x, start }: { x: IntakeText; start?: string }) {
         ctx={ctx}
         prefill={prefill}
         resume={chosen}
-        onPick={(sid) => {
+        onPick={(sid, notes) => {
           setPicking(false);
-          if (sid !== flow.main) set({ ...resetIntake(), flow: { ...E.setMain(bank, sid, flow.sex, flow.age), quick: flow.quick } });
+          if (sid !== flow.main) set({ ...resetIntake(), notes: notes ?? "", flow: { ...E.setMain(bank, sid, flow.sex, flow.age), quick: flow.quick } });
         }}
         onOwn={(text) => {
           setPicking(false);
           if (text !== flow.mainText) set({ ...resetIntake(), flow: { ...E.setOwnWords(text, flow.sex, flow.age), quick: flow.quick } });
         }}
         onCancel={chosen ? () => setPicking(false) : undefined}
-        onSpoken={(heard, text) => {
-          setPicking(false);
-          set({ ...resetIntake(), notes: text, onset: heard.onset, flow: { ...heard.flow, quick: flow.quick } });
-        }}
       />
     );
 
@@ -190,27 +185,26 @@ function Restart() {
 
 // ---------------------------------------------------------------- the opening screens
 
-type Stage = "intro" | "sex" | "age" | "way" | "speak" | "heard" | "pick";
-const STAGES: Stage[] = ["intro", "sex", "age", "way", "speak", "heard", "pick"];
+type Stage = "intro" | "sex" | "age" | "way" | "speak" | "pick";
+const STAGES: Stage[] = ["intro", "sex", "age", "way", "speak", "pick"];
 
 /** Before any question: what the card is, then the two facts every intake starts from, then the symptom.
  *  One thing per screen with a way back, so the start of the intake has the same shape as the rest of it. */
 function Start({
-  ctx, prefill, resume, onPick, onOwn, onCancel, onSpoken,
+  ctx, prefill, resume, onPick, onOwn, onCancel,
 }: {
   ctx: Ctx;
   prefill: string;
   /** Returning to change a symptom already chosen: the opening screens are behind us. */
   resume: boolean;
-  onPick: (sid: string) => void;
+  onPick: (sid: string, notes?: string) => void;
   onOwn: (text: string) => void;
   onCancel?: () => void;
-  onSpoken: (heard: Speech, text: string) => void;
 }) {
   const { t } = useI18n();
   const { x, flow, update } = ctx;
   const [spoken, setSpoken] = useState("");
-  const [heard, setHeard] = useState<Speech | null>(null);
+  const [fromSpeech, setFromSpeech] = useState(false);
   const [stage, setStage] = useState<Stage>(resume || prefill ? "pick" : "intro");
   // "" is both "prefer not to say" and "not asked yet", so nothing is drawn as chosen until it is chosen.
   const [sexAsked, setSexAsked] = useState(!!flow.sex);
@@ -328,15 +322,13 @@ function Start({
       </section>
     );
 
-  // Two ways in. Tapping through the list is the sure one; speaking first is the short one, and the
-  // screen says plainly that it takes a moment and that it only fills in what it recognises.
   if (stage === "way")
     return (
       <section className="ix ix-ask">
         {bar(flow.quick ? "sex" : "age")}
         <h1>{t("intake.wayTitle")}</h1>
         <div className="ix-ways">
-          <button type="button" className="ix-way" onClick={() => setStage("pick")}>
+          <button type="button" className="ix-way" onClick={() => { setFromSpeech(false); setStage("pick"); }}>
             <ListChecks size={24} aria-hidden />
             <span>
               <strong>{t("intake.wayPick")}</strong>
@@ -369,67 +361,24 @@ function Start({
           onChange={(e) => setSpoken(e.target.value)}
         />
         <Dictate append={(text) => setSpoken((now) => [now, text].filter(Boolean).join(" "))} />
-        <p className="ix-notice">{t("intake.speakSlow")}</p>
-        <button
-          type="button"
-          className="primary wide"
-          disabled={!spoken.trim()}
-          onClick={() => {
-            setHeard(hear(x, spoken.trim(), flow.sex, flow.age, onsetLabels(t)));
-            setStage("heard");
-          }}
-        >
-          {t("intake.speakGo")}
-        </button>
-      </section>
-    );
-
-  // Nothing starts from speech alone: this screen is where the student corrects what was heard.
-  if (stage === "heard" && heard)
-    return (
-      <section className="ix ix-ask">
-        {bar("speak")}
-        <h1>{t("intake.heardTitle")}</h1>
-        {heard.found.length === 0 ? (
-          <p className="ix-notice">{t("intake.heardNone")}</p>
-        ) : (
-          <>
-            <p className="ix-hint">{t("intake.heardFilled", { n: heard.filled })}</p>
-            <div className="ix-chips plain">
-              <span className="ix-chip is-main">
-                <span className="ix-chip-tag">{x.it("ui.main")}</span>
-                <bdi>{x.sn(heard.found[0])}</bdi>
-              </span>
-              {heard.flow.manual.map((sid) => (
-                <span className="ix-chip" key={sid}>
-                  <bdi>{x.sn(sid)}</bdi>
-                  <button
-                    type="button"
-                    aria-label={x.it("ui.removeSymptom", { name: x.sn(sid) })}
-                    onClick={() => setHeard({ ...heard, flow: E.toggleSymptom(x.bank, heard.flow, sid) })}
-                  >
-                    <X size={16} aria-hidden />
-                  </button>
-                </span>
-              ))}
-            </div>
-          </>
-        )}
-        <button type="button" className="primary wide" onClick={() => onSpoken(heard, spoken.trim())}>
-          <Check size={18} aria-hidden /> {t("intake.heardGo")}
-        </button>
-        <button type="button" className="ix-plain" onClick={() => setStage("pick")}>
+        <button type="button" className="primary wide" disabled={!spoken.trim()}
+          onClick={() => { setFromSpeech(true); setStage("pick"); }}>
           {t("intake.heardOther")}
         </button>
+        <button type="button" className="ix-plain" disabled={!spoken.trim()} onClick={() => onOwn(spoken.trim())}>
+          {t("intake.originalOnly")}
+        </button>
       </section>
     );
 
-  return <Picker ctx={ctx} prefill={prefill || spoken} onPick={onPick} onOwn={onOwn} bar={bar(resume ? null : "way")} />;
+  // A sentence is a note, never a source of inferred diagnoses, symptoms or negative answers.
+  return <Picker ctx={ctx} prefill={prefill}
+    onPick={(sid) => onPick(sid, fromSpeech ? spoken.trim() : undefined)}
+    onOwn={onOwn}
+    bar={<>{bar(resume ? null : fromSpeech ? "speak" : "way")}
+      {fromSpeech && <p className="ix-notice" dir="auto">{spoken}</p>}
+    </>} />;
 }
-
-/** The onset question's own words, which a spoken sentence is matched against. */
-const onsetLabels = (t: T): Record<string, string> =>
-  Object.fromEntries(ONSETS.map((o) => [o, t(("onset." + o) as MessageKey)]));
 
 /** Card fields the intake owns; cleared when a new main symptom starts a new intake. */
 const resetIntake = (): Partial<Card> => ({ onset: "", preg: "", notes: "", details: {}, flowLines: [], depts: [] });

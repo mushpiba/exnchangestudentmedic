@@ -50,8 +50,9 @@ export type Found = {
 
 export function analyze(raw: string): Found {
   const text = squash(raw);
+  // Never fill in a missing strength or release form via fuzzy matching.
   const products = Object.entries(PRODUCTS)
-    .filter(([, p]) => [p.ko, ...p.match].some((n) => locate(text, squash(n)) >= 0))
+    .filter(([, p]) => [p.ko, ...p.match].some((n) => text.includes(squash(n))))
     .map(([id]) => id);
   const matchedFamilies = new Set(products.map((id) => PRODUCTS[id].family));
   const families = Object.entries(FAMILIES)

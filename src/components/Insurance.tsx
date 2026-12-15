@@ -3,6 +3,7 @@ import { ChevronRight, ClipboardList, MapPin, ShieldCheck, ShieldPlus } from "lu
 import { go, href } from "../app/router";
 import { LINKS } from "../content/facilities";
 import { INSURERS, INSURER_DIRECTORY } from "../content/insurers";
+import { CostEstimate } from "./CostEstimate";
 import { Bring } from "../pages/Bring";
 import { useI18n, type MessageKey } from "../i18n";
 import { saveInsurance, useMe } from "../patient/account";
@@ -111,6 +112,10 @@ export function InsuranceGuide({ action }: { action?: string }) {
     <nav className="hub-links">{tasks.map(({ id, title, icon: Icon }) =>
       <a key={id} href={href("info", "insurance", id)}><Icon size={22} aria-hidden /><span>{t(title)}</span><ChevronRight className="flip" size={20} aria-hidden /></a>
     )}</nav>
+    <details className="card-fold">
+      <summary>{t("cost.title")} <ChevronRight className="flip" size={18} aria-hidden /></summary>
+      <CostEstimate />
+    </details>
     <a className="button" href={href("me", "insurance")}>{t("me.title")} · {t("insurance.title")}</a>
   </>;
 

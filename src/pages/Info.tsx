@@ -102,7 +102,7 @@ export function Condition({ id }: { id: string }) {
           ))}
         </ul>
         <p className="muted small">{t("info.pickSymptom")}</p>
-        <a className="button primary" href={href("card", c.symptoms[0])}>
+        <a className="button primary" href={href("card")}>
           <ClipboardList size={18} aria-hidden /> {t("info.makeCard")}
         </a>
       </Section>
@@ -120,7 +120,7 @@ export function Condition({ id }: { id: string }) {
         <ul className="dept-list">
           {c.depts.map((d) => (
             <li key={d}>
-              <Bilingual k={deptKey(d)} />
+              <a href={href("places", "departments", d)}><Bilingual k={deptKey(d)} /> <ChevronRight size={16} aria-hidden /></a>
             </li>
           ))}
         </ul>

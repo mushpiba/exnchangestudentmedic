@@ -54,7 +54,7 @@ export function Allergy() {
     );
   };
 
-  const lines = SENTENCES.filter(
+  const lines = SENTENCES.filter((s) => chosen.length || ["medicine", "call", "epi", "thanks"].includes(s.id)).filter(
     (s) => !s.when || (s.when === "severe" && saved.severe) || (s.when === "epi" && saved.epi) || s.when === show,
   );
   const medicine = [...new Set(chosen.flatMap((a) => MEDICINE_NAMES[a.id] ?? []))];
@@ -115,6 +115,10 @@ export function Allergy() {
       {show && (
         <BottomSheet title={<span lang="ko">알레르기 안내</span>} onClose={() => setShow(null)} className="bsheet-full">
           <div className="allergy-card" lang="ko" dir="ltr">
+            {saved.other.trim() && <div className="allergy-line">
+              <p className="allergy-ko">알레르기 유발 물질 (환자가 작성한 원문)</p>
+              <strong dir="auto">{saved.other.trim()}</strong>
+            </div>}
             {lines.map((s) => (
               <div key={s.id} className={"allergy-line" + (s.id === "call" ? " is-call" : "")}>
                 <p className="allergy-ko">{s.ko}</p>
@@ -137,11 +141,6 @@ export function Allergy() {
                         {show === "food" && HIDDEN[a.id] && <small>{"숨어 있는 곳: " + HIDDEN[a.id]}</small>}
                       </li>
                     ))}
-                    {saved.other.trim() && (
-                      <li>
-                        <strong dir="auto">{saved.other.trim()}</strong>
-                      </li>
-                    )}
                   </ul>
                 )}
               </div>

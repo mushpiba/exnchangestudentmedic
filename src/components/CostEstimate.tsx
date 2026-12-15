@@ -2,20 +2,17 @@ import { useState } from "react";
 import { Wallet } from "lucide-react";
 import { useI18n } from "../i18n";
 import { useMe } from "../patient/account";
-import { COSTS_CHECKED, ER_MINOR_SHARE, estimateVisit } from "../content/costs";
+import { COSTS_CHECKED, ER_MINOR_SHARE, clinicFee } from "../content/costs";
 
-const won = (n: number) => n.toLocaleString("en-US");
+const won = (n: number) => "₩" + n.toLocaleString("en-US");
 
-/** Two choices only, because they are the two that change the number most: whether the student's health
- *  insurance is active yet, and whether they go during office hours. Everything else is published rate. */
 export function CostEstimate({ emergency }: { emergency?: boolean }) {
   const { t } = useI18n();
   const plans = useMe().row?.data.insurance ?? [];
   const [comparison, setInsured] = useState<boolean | null>(null);
   const insured = comparison ?? (plans.includes("nhis") ? true : plans.includes("none") ? false : null);
-  const [afterHours, setAfterHours] = useState(false);
-  const estimate = insured === null ? null : estimateVisit({ insured, afterHours });
-  const range = (v: [number, number]) => `₩${won(v[0])}~${won(v[1])}`;
+  const [visit, setVisit] = useState<"first" | "again">("first");
+  const estimate = clinicFee(visit);
 
   return (
     <section className="section cost-estimate">
@@ -34,31 +31,34 @@ export function CostEstimate({ emergency }: { emergency?: boolean }) {
             {t("cost.uninsured")}
           </button>
         </div>
-        <div className="ix-seg two" role="group" aria-label={t("cost.hoursLabel")}>
-          <button type="button" aria-pressed={!afterHours} onClick={() => setAfterHours(false)}>
-            {t("cost.weekday")}
-          </button>
-          <button type="button" aria-pressed={afterHours} onClick={() => setAfterHours(true)}>
-            {t("cost.afterHours")}
-          </button>
-        </div>
+        {insured && <div className="ix-seg two" role="group" aria-label={t("cost.title")}>
+          {(["first", "again"] as const).map((kind) =>
+            <button key={kind} type="button" aria-pressed={visit === kind} onClick={() => setVisit(kind)}>
+              {t(kind === "first" ? "cost.first" : "cost.again")}
+            </button>
+          )}
+        </div>}
       </div>
 
-      {estimate && <>
-      <p className="cost-mine">
-        <span>{t("cost.mine")}</span>
-        <strong dir="ltr">{range(estimate.mine)}</strong>
-      </p>
-      <dl className="cost-split">
-        <dt>{t("cost.total")}</dt>
-        <dd dir="ltr">{range(estimate.total)}</dd>
-        <dt>{t("cost.byInsurance")}</dt>
-        <dd dir="ltr">{insured ? range(estimate.insurance) : "₩0"}</dd>
-      </dl>
+      {insured && <>
+        <p className="cost-mine">
+          <span>{t("cost.mine")}</span>
+          <strong dir="ltr">{won(estimate.mine)}</strong>
+        </p>
+        <dl className="cost-split">
+          <dt>{t("cost.title")}</dt><dd dir="ltr">{won(estimate.total)}</dd>
+          <dt>{t("cost.byInsurance")}</dt><dd dir="ltr">{won(estimate.insurance)}</dd>
+        </dl>
       </>}
-
+      {insured === false && <p className="ix-hint">{t("cost.selfPay")}</p>}
       {emergency && <p className="flag danger">{t("cost.erNote", { n: Math.round(ER_MINOR_SHARE * 100) })}</p>}
       <p className="disclaimer">{t("cost.disclaimer", { date: COSTS_CHECKED })}</p>
+      <details className="hint">
+        <summary>{t("common.source")}</summary>
+        <a href="https://www.korea.kr/news/policyNewsView.do?newsId=148967170" target="_blank" rel="noreferrer" lang="ko">정책브리핑 · 의원 진찰료</a>
+        <br />
+        <a href="https://www.hira.or.kr/dummy.do?pgmid=HIRAA030056020110" target="_blank" rel="noreferrer" lang="ko">건강보험심사평가원 · 외래 본인부담률</a>
+      </details>
     </section>
   );
 }

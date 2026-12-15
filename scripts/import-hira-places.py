@@ -6,6 +6,9 @@ import hashlib
 import io
 import json
 import math
+import os
+import datetime as dt
+from nemc import supplement
 import re
 import unicodedata
 import zipfile
@@ -51,10 +54,89 @@ def distance(a, b):
     return math.hypot((a["lat"] - b["lat"]) * 111000, (a["lng"] - b["lng"]) * 88000)
 
 
+def clock(value):
+    if not value.isdigit():
+        return None
+    hour, minute = divmod(int(value), 100)
+    if hour > 24 or minute > 59 or (hour == 24 and minute):
+        return None
+    return hour * 60 + minute
+
+
+def interval(value):
+    # Free text is not a reliable schedule. Accept only unambiguous time ranges.
+    pair = re.fullmatch(r"\s*(\d\d?)[:시]\s*(\d\d)?분?\s*[~-]\s*(\d\d?)[:시]\s*(\d\d)?분?\s*(?:진료)?\s*", value)
+    if not pair:
+        return None
+    a, b, c, d = pair.groups()
+    start, end = clock(a + (b or "00")), clock(c + (d or "00"))
+    if start is not None and end is not None and start < end:
+        return [start, end]
+    if start is not None and end is not None and 720 <= start < 900 and end <= 180:
+        return [start, end + 720]
+    return None
+
+
+def schedule(row):
+    # Sunday = 0, statutory holiday = 7. Never infer holiday hours from the weekday.
+    hours = {}
+    for n, day in enumerate("일월화수목금토"):
+        a, b = (clock(row["진료" + key + "시간_" + day + "요일"]) for key in ("시작", "종료"))
+        if a is None or b is None or not 0 < a < b <= 1440 or b - a < 60:
+            continue
+        if n == 0 and re.search("휴진|휴무|격주|째", row["휴진안내_일요일"]):
+            continue
+        bucket = "토요일" if n == 6 else "평일"
+        pause = interval(row["점심시간_" + bucket]) if n else None
+        intake = interval(row["접수시간_" + bucket]) if n else None
+        if intake and a <= intake[0] < intake[1] <= b:
+            a, b = intake
+        slots = [[a, b]]
+        if pause and a < pause[1] and pause[0] < b:
+            slots = [[x, y] for x, y in [(a, pause[0]), (pause[1], b)] if x < y]
+        if slots:
+            hours[str(n)] = slots
+    holiday = interval(row["휴진안내_공휴일"])
+    if holiday:
+        hours["7"] = [holiday]
+    return hours
+
+
+def night_pharmacies(path, places):
+    html = path.read_text(encoding="utf-8")
+    # Named public night shifts are only partial hours, not the pharmacy's full opening day.
+    matched = 0
+    for name, mode, block in re.findall(r'<h3[^>]*>([^<]+약국)\((365일|요일제)\)</h3>(.*?)(?=<h3|$)', html, re.S):
+        text = re.sub(r"<[^>]+>", "", block)
+        time = re.search(r"운영시간\s*:\s*22:00~다음 날 01:00(?:\s*\(([월화수목금토일·]+)\))?", text)
+        number = re.search(r"032-\d{3,4}-\d{4}", text)
+        found = [p for p in places if p["kind"] == "pharmacy" and p["name"] == name]
+        if not time or not number or len(found) != 1:
+            continue
+        p, = found
+        street = re.search(r"[가-힣0-9]+(?:로|길) \d+(?:-\d+)?", p["address"])
+        if not street or street[0] not in text:
+            continue
+        days = range(8) if mode == "365일" else ["일월화수목금토".index(day) for day in (time[1] or "") if day != "·"]
+        if days:
+            for i in days:
+                slots = p.setdefault("hours", {}).setdefault(str(i), [])
+                if slots and slots[-1][1] >= 1320:
+                    slots[-1][1] = max(slots[-1][1], 1500)
+                else:
+                    slots.append([1320, 1500])
+            p["phone"] = number[0]
+            matched += 1
+    if not matched:
+        raise ValueError("No matching night pharmacy shifts")
+    print("Matched night pharmacies:", matched)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip", type=Path)
     parser.add_argument("date", help="HIRA reference date (YYYY-MM-DD)")
+    parser.add_argument("--night", type=Path, required=True)
     args = parser.parse_args()
     osm = json.loads((CONTENT / "osm-places.json").read_text(encoding="utf-8"))
     south, west, north, east = osm["bbox"]
@@ -81,15 +163,28 @@ def main():
                     }
 
         member, = [name for name in archive.namelist() if "진료과목정보" in name and name.endswith(".csv")]
-        hospital_ids = {key for key, place in places.items() if place["kind"] == "hospital"}
         with io.TextIOWrapper(archive.open(member), encoding="cp949", newline="") as rows:
             for row in csv.DictReader(rows):
                 key = hashlib.sha256(row["암호화요양기호"].encode()).hexdigest()[:20]
-                if key in hospital_ids:
-                    places[key].setdefault("departments", set()).add(row["진료과목코드"])
-        for key in hospital_ids:
-            places[key]["departments"] = sorted(places[key].get("departments", []))
+                if key in places:
+                    places[key].setdefault("departments", set()).add(row["진료과목코드"].zfill(2))
+        for p in places.values():
+            if "departments" in p or p["kind"] == "hospital":
+                p["departments"] = sorted(p.get("departments", []))
 
+        member, = [name for name in archive.namelist() if "세부정보" in name and name.endswith(".csv")]
+        with io.TextIOWrapper(archive.open(member), encoding="cp949", newline="") as rows:
+            for row in csv.DictReader(rows):
+                key = hashlib.sha256(row["암호화요양기호"].encode()).hexdigest()[:20]
+                if key in places and (hours := schedule(row)):
+                    places[key]["hours"] = hours
+
+    if not os.getenv("NEMC_SERVICE_KEY"):
+        raise RuntimeError("The import requires NEMC_SERVICE_KEY")
+    supplement(places.values(), clock)
+    night_pharmacies(args.night, places.values())
+    if len(places) < 500 or sum("hours" in p for p in places.values()) < 500:
+        raise ValueError("Unexpected drop in regional records or schedules")
     matched = set()
     for old in osm["places"]:
         if old["id"] in PHONE_ALIASES:
@@ -108,12 +203,20 @@ def main():
         if not match["id"].startswith("hira-"):
             raise ValueError(f"Multiple OSM records match {match['name']}")
         matched.add(old["id"])
-        match.update(id=old["id"], **{k: old[k] for k in ("nameEn", "emergency") if k in old})
+        match.update(id=old["id"], **{k: old[k] for k in ("nameEn", "emergency") if k in old and k not in match})
         if match["name"] != old["name"]:
             match["alias"] = old["name"]
 
+    for p in places.values():
+        if not p.get("emergency"):
+            p.pop("emergency", None)
     output = {"asOf": args.date, "places": sorted(places.values(), key=lambda p: (p["name"], p["id"]))}
-    (CONTENT / "hira-places.json").write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    output["hoursChecked"] = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date().isoformat()
+    # Keep intervals on one line to make schedule updates reviewable.
+    encoded = json.dumps(output, ensure_ascii=False, indent=2)
+    encoded = re.sub(r'\[\s+(\d+),\s+(\d+)\s+\]', r'[\1, \2]', encoded)
+    (CONTENT / "hira-places.json").write_text(encoded + "\n", encoding="utf-8")
+    print("With hours:", sum("hours" in p for p in places.values()))
     print(f"HIRA {len(places)}, matched {len(matched)}, new {len(places) - len(matched)}")
     print(Counter(p["category"] for p in places.values() if p["id"].startswith("hira-")))
 

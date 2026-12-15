@@ -61,7 +61,7 @@ export function makeText(d: Loaded, locale: string): IntakeText {
   const sn = (sid: string) => d.myNames[sid]?.[0] ?? d.mine["s." + sid] ?? (locale === "ko-KR" ? d.ko["s." + sid] : d.enNames[sid]?.[0]) ?? d.ko["s." + sid] ?? sid;
   const sk = (sid: string) => d.ko["s." + sid] ?? sid;
   const spellings = (sid: string) =>
-    [...(d.myNames[sid] ?? []), d.mine["s." + sid] ?? "", ...(d.enNames[sid] ?? []), ...(d.koNames[sid] ?? []), d.ko["s." + sid] ?? ""].filter(Boolean);
+    [...(sid === d.bank.naru.stomachache ? ["stomach ache", "stomach pain", "stomach hurts"] : []), ...(d.myNames[sid] ?? []), d.mine["s." + sid] ?? "", ...(d.enNames[sid] ?? []), ...(d.koNames[sid] ?? []), d.ko["s." + sid] ?? ""].filter(Boolean);
   const words = Object.keys(d.bank.symptoms).map((sid) => ({ sid, all: spellings(sid).map(normalize) }));
   const search = (query: string) => {
     const q = normalize(query);

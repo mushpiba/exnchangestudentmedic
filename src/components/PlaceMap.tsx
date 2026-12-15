@@ -12,6 +12,10 @@ import hira from "../content/hira-places.json";
 import { useReviewedLanguages } from "../clinic/reviewedLanguages";
 import { languageCodes, placeMetadata } from "../content/place-languages";
 import { usePlaceExamples } from "../state/placeExamples";
+import { schedule, timeLabel, type Hours, type TimeFilter } from "../content/opening-hours";
+import { LINKS } from "../content/facilities";
+import { romanize } from "../lib/romanize";
+import { deptKey } from "../content/symptoms";
 import { hospitalDepartments } from "../content/hospital-departments";
 import { SCHOOL } from "../content/school";
 import { askHere, askHereIfAllowed, useHere } from "../state/here";
@@ -24,15 +28,17 @@ import { toggleFav, useMe } from "../patient/account";
 import { getServer, seoulDay } from "../clinic/server";
 
 type Kind = Exclude<FacilitySymbol, "er">;
-type Place = { id: string; name: string; nameEn?: string; alias?: string; address?: string; category?: string; departments?: string[]; kind: Kind; lat: number; lng: number; emergency?: boolean; phone?: string };
+type Place = { id: string; name: string; nameEn?: string; alias?: string; address?: string; category?: string; departments?: string[]; hours?: Hours; kind: Kind; lat: number; lng: number; emergency?: boolean; phone?: string };
 type Filter = "all" | "er" | Kind;
 
-const FILTERS: Filter[] = ["all", "hospital", "clinic", "pharmacy", "dentist", "kmed", "public", "er", "school"];
+const FILTERS: Filter[] = ["all", "hospital", "clinic", "pharmacy", "er", "dentist", "kmed", "public", "school"];
 const filterKey = (f: Filter) => ("places.kind." + f) as MessageKey;
-const hiraPlaces = hira.places as Place[];
+const hiraPlaces = hira.places as unknown as Place[];
 const hiraIds = new Set(hiraPlaces.map((p) => p.id));
 const facilities = [...hiraPlaces, ...(data.places as Place[]).filter((p) => !hiraIds.has(p.id))];
-const departmentsByPlace = new Map(hiraPlaces.filter((p) => p.kind === "hospital").map((p) => [p.id, hospitalDepartments(p.departments)]));
+const latin = new Map(facilities.map((p) => [p.id, p.nameEn || romanize(p.name)]));
+const departmentsByPlace = new Map(hiraPlaces.map((p) => [p.id, hospitalDepartments(p.departments)]));
+const timeFilters = ["now", "evening", "sunday", "holiday"] as const;
 const allDepartments = [...new Set([...departmentsByPlace.values()].flat())];
 const commonDepartments = ["dept.JIM", "dept.JOS", "dept.JOG", "dept.JPD", "dept.JEN"] as const;
 const searchable = (value: string) => value.toLowerCase().normalize("NFKC").replace(/\s+/g, "");
@@ -101,7 +107,9 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
 }
 
 /** `preview`: the home screen's map. It stays still so a swipe scrolls the page, and shows dots only (no filters or list). */
-export default function PlaceMap({ preview = false, initialPlaceId }: { preview?: boolean; initialPlaceId?: string }) {
+export default function PlaceMap({ preview = false, initialPlaceId, department, mode }: {
+  preview?: boolean; initialPlaceId?: string; department?: string; mode?: string;
+}) {
   const { t, locale } = useI18n();
   const school = useSchoolInfo();
   // A student who picked a school is placed at its campus. Everyone else stands where they stand, and
@@ -117,15 +125,27 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Awaited<ReturnType<typeof createMapCanvas>>>(null);
   const framed = useRef(false);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [departments, setDepartments] = useState<MessageKey[]>([]);
+  const [filter, setFilter] = useState<Filter>(mode === "er" ? "er" : mode === "night" ? "pharmacy" : "all");
+  const firstKind = mode === "er" ? "er" : mode === "night" ? "pharmacy" : null;
+  const kinds: Filter[] = firstKind ? [firstKind, ...FILTERS.filter((f) => f !== firstKind)] : FILTERS;
+  const [when, setWhen] = useState<TimeFilter | "">(mode === "night" ? "evening" : "");
+  const [clock, setClock] = useState(Date.now);
+  useEffect(() => {
+    if (preview) return;
+    const tick = () => setClock(Date.now());
+    const id = window.setInterval(tick, 30000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", tick); };
+  }, [preview]);
+  const [departments, setDepartments] = useState<MessageKey[]>(department ? [deptKey(department)] : []);
+  const [compact, setCompact] = useState(!!department);
   const [expandedDepts, setExpandedDepts] = useState(false);
   const firstDepts = commonDepartments.filter((d) => allDepartments.includes(d));
   const orderedDepts = [...new Set<MessageKey>([...firstDepts, ...allDepartments])];
-  const visibleDepts = expandedDepts ? orderedDepts : [...new Set<MessageKey>([...firstDepts, ...departments])];
+  const visibleDepts = [...new Set<MessageKey>([...(department ? [deptKey(department)] : []), ...(expandedDepts ? orderedDepts : firstDepts), ...departments])];
   const [lang, setLang] = useState<Locale | "">("");
   const [query, setQuery] = useState("");
-  const [mapVisible, setMapVisible] = useState(preview);
+  const [mapVisible, setMapVisible] = useState(preview || !!department || mode === "er");
   const [limit, setLimit] = useState(5);
   const [examples, setExamples] = usePlaceExamples();
   const reviewed = useReviewedLanguages();
@@ -165,14 +185,19 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
     return [...campus, ...facilities];
   }, [school, t]);
 
+  const times = useMemo(() => new Map(places.filter((p) => p.hours).map((p) =>
+    [p.id, schedule(p.hours, clock, closed.has(p.id))])), [places, clock, closed]);
   const shown = useMemo(() => {
     const list = places
       .filter((p) => (filter === "all" ? true : filter === "er" ? p.emergency : p.kind === filter))
-      .filter((p) => filter !== "hospital" || departments.length === 0 || departments.some((d) => departmentsByPlace.get(p.id)?.includes(d)))
+      .filter((p) => departments.length === 0 || departments.some((d) => departmentsByPlace.get(p.id)?.includes(d)))
+      .filter((p) => !when || times.get(p.id)?.[when])
       .filter((p) => !lang || placeMetadata(p.id, examples, reviewed).languages.includes(lang))
-      .filter((p) => !query.trim() || [p.name, p.alias, p.nameEn, p.address].some((value) => value && searchable(value).includes(searchable(query))));
+      .filter((p) => !query.trim() || [p.name, p.alias, latin.get(p.id), p.address, t(filterKey(p.kind)), ...(departmentsByPlace.get(p.id) ?? []).map((k) => t(k))].some((value) => value && searchable(value).includes(searchable(query))));
     return list.map((p) => ({ ...p, distance: km(here, p) })).sort((a, b) => a.distance - b.distance);
-  }, [places, filter, departments, lang, here, query, examples, reviewed]);
+  }, [places, filter, departments, lang, here, query, examples, reviewed, when, times, t]);
+  const week = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, 4 + i))));
+  const sunday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, 4)));
   const previewPins = preview ? shown.slice(0, 30) : shown;
 
   // No school means no campus to stand at, so ask the phone. Only those who already said yes are asked
@@ -208,11 +233,16 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
     map.setView(here, 15);
   }, [map, here.lat, here.lng]);
 
+  useEffect(() => {
+    framed.current = false;
+    setLimit(5);
+  }, [departments, lang, filter, when, query]);
+
   // Draw the markers for the current filter.
   useEffect(() => {
     if (!map) return;
     map.draw([
-      ...(!school && spot ? [{ ...spot, radius: 7, border: "#ffffff", weight: 3, color: "#087f73" }] : []),
+      ...(spot ? [{ ...spot, radius: 7, border: "#ffffff", weight: 3, color: "#087f73" }] : []),
       ...previewPins.map((p) => ({
         lat: p.lat,
         lng: p.lng,
@@ -226,12 +256,17 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
       })),
     ]);
     // First draw: frame the nearest places instead of the campus alone, so the dots are on screen.
-    if (!framed.current && shown.length > 1) {
+    if (!framed.current && shown.length === 1) {
+      framed.current = true;
+      map.setView(shown[0], 16);
+    } else if (!framed.current && shown.length > 1) {
       framed.current = true;
       map.fit(shown.slice(0, 12));
     }
   }, [map, shown, preview, school, spot]);
 
+  const placeTime = (a: number, b: number) => timeLabel(a) + "–" + timeLabel(b) + (b > 1440 ? " (+1)" : "");
+  const parentDept = department === "JOM" ? "JDT" : department?.startsWith("JG") ? "JGS" : "JIM";
   const select = (p: Place) => {
     setSelected(p);
     if (mapVisible) map?.setView(p, 17);
@@ -239,7 +274,7 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
 
   return (
     <div className="place-map-wrap">
-      {!preview && !school && !spot && (
+      {!preview && !spot && !school && (
         <div className="map-here">
           <button type="button" className="button" onClick={askHere} disabled={state === "asking"}>
             <LocateFixed size={18} aria-hidden /> {state === "asking" ? t("common.loading") : t("places.useLocation")}
@@ -249,19 +284,35 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
       )}
       {!preview && (
         <>
+          {compact && department ? (
+            <div className="dept-focus">
+              <strong>{t(deptKey(department))}</strong>
+              <button type="button" onClick={() => setCompact(false)}>{t("common.edit")}</button>
+            </div>
+          ) : <>
           <label className="search">
             <input type="search" name="place-search" autoComplete="off" aria-label={t("places.search")} placeholder={t("places.search")} value={query}
               onChange={(e) => { setQuery(e.target.value); setLimit(5); setSelected(null); }} />
           </label>
-          <div className="map-cats" role="group" aria-label={t("places.mapTitle")}>
-            {FILTERS.filter((f) => f !== "school" || !!school).map((f) => (
-              <button key={f} type="button" className={f === "er" ? "er-filter" : undefined} aria-pressed={filter === f} onClick={() => { setFilter(f); setLimit(5); setSelected(null); }}>
+          <div className="map-cats" role="group" aria-label={t("places.mapTitle", { school: spot ? t("places.here") : school ? t(school.name) : "Incheon" })}>
+            {kinds.filter((f) => f !== "school" || !!school).map((f) => (
+              <button key={f} type="button" className={f === "er" ? "er-filter" : undefined} aria-pressed={filter === f} onClick={() => { setFilter(f);
+                if (f === "er" || f === "school") setWhen("");
+                if (!["clinic", "hospital"].includes(f)) setDepartments([]);
+                setLimit(5); setSelected(null); }}>
                 {f !== "all" && <FacilityIcon kind={f} size={18} />}
                 {t(filterKey(f))}
               </button>
             ))}
           </div>
-          {filter === "hospital" && (
+          </>}
+          {filter !== "er" && filter !== "school" && <div className="map-cats map-times">
+            {timeFilters.map((key) => (
+              <button type="button" key={key} aria-pressed={when === key}
+                onClick={() => setWhen(when === key ? "" : key)}>{key === "sunday" ? sunday : key === "holiday" ? t("places.publicHoliday") : t(key === "now" ? "places.now" : "places.evening")}</button>
+            ))}
+          </div>}
+          {!compact && (filter === "hospital" || filter === "clinic" || (mode === "departments" && filter === "all") || departments.length > 0) && (
             <div className="hospital-depts" role="group" aria-label={t("places.deptPick")}>
               <div className="dept-heading"><strong>{t("places.deptPick")}</strong>
                 <button type="button" className="quiet" aria-expanded={expandedDepts} onClick={() => setExpandedDepts(!expandedDepts)}>
@@ -278,7 +329,7 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
               </div>
             </div>
           )}
-          {codes.length > 0 ? (
+          {!compact && codes.length > 0 ? (
             <div className="map-cats map-langs" role="group" aria-label={t("places.speaks")}>
               <span className="cats-label">
                 <Languages size={16} aria-hidden /> {t("places.speaks")}
@@ -293,8 +344,13 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
               ))}
             </div>
           ) : null}
+          {school && !spot && state === "off" && <p className="map-note">{t("places.locationOff")}</p>}
+          {when && <p className="hours-note">{t("places.timetable")} · {hira.hoursChecked}</p>}
           <div className="map-results-head">
-            <span className="muted">{spot ? t("places.here") : t((school ?? SCHOOL).name)}</span>
+            <div className="place-origin">
+              {school && !spot && <button type="button" className="quiet" aria-label={t("places.useLocation")} onClick={askHere}><LocateFixed size={18} aria-hidden /></button>}
+              <span>{spot ? t("places.here") : school ? t(school.name) : "Incheon"} · {shown.length}</span>
+            </div>
             <div className="map-view-switch" role="group" aria-label={t("places.title")}>
               <button type="button" aria-pressed={!mapVisible} onClick={() => setMapVisible(false)}><List size={17} aria-hidden />{t("places.showList")}</button>
               <button type="button" aria-pressed={mapVisible} onClick={() => setMapVisible(true)}><MapIcon size={17} aria-hidden />{t("places.showMap")}</button>
@@ -302,11 +358,20 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
           </div>
         </>
       )}
-      <div hidden={!mapVisible} className={preview ? "place-map preview" : "place-map"} ref={box} role="region" aria-label={t("places.mapTitle")} data-map-provider={map?.provider} />
+      {!preview && shown.length === 0 && <div className="feed-empty">
+        <p>{t("places.noMatch")}</p>
+        {department && !allDepartments.includes(deptKey(department)) && departments.includes(deptKey(department)) &&
+          <a className="button" href={href("places", "departments", parentDept)}>
+            <MapIcon size={16} aria-hidden /> {t(deptKey(parentDept))}
+          </a>}
+        <button type="button" onClick={() => {
+          setCompact(false); setFilter("all"); setWhen(""); setLang(""); setDepartments([]); setQuery("");
+        }}>{t("common.clear")}</button>
+      </div>}
+      <div hidden={!mapVisible} className={preview ? "place-map preview" : "place-map"} ref={box} role="region" aria-label={t("places.mapTitle", { school: spot ? t("places.here") : school ? t(school.name) : "Incheon" })} data-map-provider={map?.provider} />
       {mapVisible && (!preview || map?.provider === "naver") && (
         <p className="map-note map-source">
-          <a href="https://www.data.go.kr/data/15051059/fileData.do" target="_blank" rel="noreferrer">{t("places.hiraSource", { date: hira.asOf })}</a>
-          {" · "}
+
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · {data.fetchedAt}
         </p>
       )}
@@ -316,10 +381,10 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
         <BottomSheet title={<span lang="ko">{selected.name}</span>} onClose={() => setSelected(null)} key={selected.id}>
         <article className="place-card">
           <div className="place-card-head">
-            {selected.nameEn && <span>{selected.nameEn}</span>}
+            {locale !== "ko-KR" && latin.get(selected.id) && <span lang="en">{latin.get(selected.id)}</span>}
             <span className="place-kind">
               <FacilityIcon kind={symbolFor(selected)} size={18} /> {selected.emergency && <span className="er-label">{t("places.kind.er")} · </span>}
-              {t(filterKey(selected.kind))} · {far(km(here, selected))}
+              {t(filterKey(selected.kind))}{(school || spot) && " · " + far(km(here, selected))}
             </span>
             {selected.address && <p className="place-address" lang="ko">{selected.address}</p>}
             {closedLabel(selected.id) && (
@@ -327,6 +392,18 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
                 <CalendarOff size={16} aria-hidden /> {closedLabel(selected.id)}
               </span>
             )}
+            {filter !== "er" && selected.hours && <details className="hours-detail" open={!!when || !!initialPlaceId}>
+              <summary>{t("places.timetable")}{times.get(selected.id)?.now && " · " + t("places.openUntil", { time: times.get(selected.id)!.until })}</summary>
+              <dl>{[1,2,3,4,5,6,0,7].map((d) => selected.hours?.[d] && (
+                <div key={d}><dt>{week[d] ?? t("places.publicHoliday")}</dt>
+                  <dd dir="ltr">{selected.hours[d].map(([a,b]) => placeTime(a, b)).join(" / ")}</dd></div>
+              ))}</dl>
+              <p>{hira.hoursChecked} · {t("places.callToConfirm")}</p>
+            </details>}
+            {!!departmentsByPlace.get(selected.id)?.length && <details className="hours-detail">
+              <summary>{t("places.deptPick")}</summary>
+              <p>{departmentsByPlace.get(selected.id)?.map((key) => t(key)).join(" · ")}</p>
+            </details>}
             <Langs meta={selectedMeta} all showUnknown={selected.kind !== "school"} />
             {selectedMeta.checked && (
               <span className="place-checked">
@@ -369,12 +446,20 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
                 <span className="item-title" lang="ko">
                   {p.name}
                 </span>
+                {locale !== "ko-KR" && latin.get(p.id) && <span className="item-sub" lang="en">{latin.get(p.id)}</span>}
                 {meta.checked && <span className="sr-only">{t("places.checked")} {meta.checkedExample && t("places.example")}</span>}
                 {favs.has(p.id) && <span className="sr-only">{t("places.fav")}</span>}
                 <span className="item-sub">
                   {p.emergency && <span className="er-label">{t("places.kind.er")} · </span>}
-                  {t(filterKey(p.kind))} · {far(p.distance)}
+                  {t(filterKey(p.kind))}{(school || spot) && " · " + far(p.distance)}
                 </span>
+                {filter !== "er" && (!when || when === "now") && times.get(p.id)?.now && <span className="hours-active">{t("places.timetable")} · {t("places.openUntil", { time: times.get(p.id)!.until })}</span>}
+                {when === "evening" && <span className="hours-active" dir="ltr">
+                  {times.get(p.id)?.slots.filter(([, end]) => end > 1080).map(([a, b]) => placeTime(a, b)).join(" / ")}
+                </span>}
+                {(when === "holiday" || when === "sunday") && <span className="hours-active" dir="ltr">
+                  {p.hours?.[when === "holiday" ? 7 : 0]?.map(([a,b]) => placeTime(a, b)).join(" / ")}
+                </span>}
                 {!hiraIds.has(p.id) && p.kind !== "school" && <span className="item-sub">{t("places.osmOnly")}</span>}
                 {closedLabel(p.id) && <span className="place-closed">{closedLabel(p.id)}</span>}
               </span>
@@ -385,7 +470,15 @@ export default function PlaceMap({ preview = false, initialPlaceId }: { preview?
         ); })}
       </ul>}
       {!preview && !mapVisible && shown.length > limit && <button type="button" onClick={() => setLimit(limit + 15)}>{t("common.more")}</button>}
-      {!preview && shown.length === 0 && <p className="muted">{t(lang ? "places.langEmpty" : "common.none")}</p>}
+      {!preview && filter === "er" && <a className="button" href={LINKS.emergency} target="_blank" rel="noreferrer">{t("places.erFinder")} ↗</a>}
+      {!preview && filter === "pharmacy" && when && !shown.length && <a className="button" href={LINKS.nightPharmacy} target="_blank" rel="noreferrer">{t("places.nightPharmacy")} ↗</a>}
+      {!preview && <div className="map-note">
+        {when && <p>{t("places.callToConfirm")}</p>}
+        <a href="https://www.data.go.kr/data/15051059/fileData.do" target="_blank" rel="noreferrer">{t("places.hiraSource", { date: hira.asOf })}</a>
+        {" · "}<a href="https://www.data.go.kr/data/15000736/openapi.do" target="_blank" rel="noreferrer">NEMC · {t("places.kind.hospital")}</a>
+        {" · "}<a href="https://www.data.go.kr/data/15000576/openapi.do" target="_blank" rel="noreferrer">NEMC · {t("places.kind.pharmacy")}</a>
+        {" · "}<a href="https://www.michuhol.go.kr/clinic/content.do?sq=1731" target="_blank" rel="noreferrer" lang="ko">미추홀구 공공심야약국</a>
+      </div>}
       {!preview && <details className="map-verification">
         <summary>{t("places.verificationTitle")}</summary>
         <p>{t("places.verificationLegend")}</p>
