@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { currentStep, remainingSteps, sequence } from "./sequence";
 import bankJson from "./data/bank.json";
 import ko from "./text/ko-KR.json";
 import {
@@ -189,5 +190,35 @@ describe("bank integrity", () => {
 
   it("yes-items have exactly one visible option", () => {
     for (const [qid, q] of Object.entries(bank.questions)) if (isYesItem(q)) expect(q.o.filter((o) => o.k === "opt" || o.k === "add").length, qid).toBe(1);
+  });
+});
+
+describe("quick symptom cards", () => {
+  it("retains warning branches and reuses the same answers when extending", () => {
+    const start = { ...setMain(mini, "A", ""), quick: true };
+    const next = answer(mini, start, "q1", pick(1));
+    expect(sequence(mini, next).map((s) => s.key)).toEqual(["q1", "q3", "G_ONSET", "G_NOTES"]);
+    const flagged = answer(mini, next, "q3", pick(0));
+    const dated = answer(mini, flagged, "G_ONSET", { kind: "values", values: ["today"] });
+    const complete = answer(mini, dated, "G_NOTES", { kind: "skip" });
+    expect(currentStep(mini, complete)).toBeNull();
+    expect(remainingSteps(mini, complete)).toBeGreaterThan(0);
+    const full = { ...complete, quick: false };
+    expect(currentStep(mini, full)?.key).toBe("qF");
+    expect(alerts(mini, full)).toEqual(alerts(mini, flagged));
+    expect(full.answers.G_ALLERGY).toBeUndefined();
+    expect(full.answers.G_ONSET).toEqual(dated.answers.G_ONSET);
+  });
+
+  it("keeps all reachable warning questions in every symptom's quick mode", () => {
+    for (const sid of Object.keys(bank.symptoms)) {
+      const flow = setMain(bank, sid, "");
+      const quick = sequence(bank, { ...flow, quick: true }).map((step) => step.key);
+      for (const step of sequence(bank, flow)) {
+        if (bank.symptoms[sid].flags?.includes(step.qid) ||
+            bank.questions[step.qid]?.o.some((o) => o.level && o.level !== "note"))
+          expect(quick).toContain(step.key);
+      }
+    }
   });
 });

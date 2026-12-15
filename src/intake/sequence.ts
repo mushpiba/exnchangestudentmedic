@@ -43,6 +43,15 @@ export function sequence(bank: Bank, flow: Flow): Step[] {
     said.add(words);
     return true;
   });
+  if (flow.quick) {
+    // Reuse the same step keys. Keep explicit flags and any newly reachable warning questions,
+    // including those for associated symptoms. Never synthesize "no" for details left out.
+    const essential = asked.filter((step, i) =>
+      i === 0 || bank.symptoms[step.owner]?.flags?.includes(step.qid) ||
+      bank.questions[step.qid].o.some((o) => o.level && o.level !== "note"));
+    const basics = generalSteps(bank, flow).filter((key) => key === "G_ONSET" || key === "G_NOTES");
+    return [...essential, ...basics.map((key) => ({ key, qid: key, owner: "" }))];
+  }
   return [...asked, ...generalSteps(bank, flow).map((key) => ({ key, qid: key, owner: "" }))];
 }
 
@@ -68,7 +77,7 @@ export function previousStep(bank: Bank, flow: Flow, key: string | null): Step |
 export const answeredSteps = (bank: Bank, flow: Flow) => sequence(bank, flow).filter((s) => flow.answers[s.key]).length;
 
 /** Questions still unanswered. What the "finish now" button leaves behind, and what it offers back. */
-export const remainingSteps = (bank: Bank, flow: Flow) => sequence(bank, flow).filter((s) => !flow.answers[s.key]).length;
+export const remainingSteps = (bank: Bank, flow: Flow) => sequence(bank, { ...flow, quick: false }).filter((s) => !flow.answers[s.key]).length;
 
 /** Every unanswered step still to come about one symptom, for skipping that symptom in one go. */
 export const stepsAbout = (bank: Bank, flow: Flow, owner: string) =>

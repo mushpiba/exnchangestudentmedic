@@ -50,6 +50,8 @@ export type Flow = {
   cursor: string | null;
   /** The student said the card is finished. Questions still unanswered simply stay unanswered. */
   done: boolean;
+  /** Older cards without a mode keep their full interview. */
+  quick?: boolean;
 };
 
 export const emptyFlow = (): Flow => ({ main: "", mainText: "", sex: "", age: "", manual: [], order: [], answers: {}, cursor: null, done: false });

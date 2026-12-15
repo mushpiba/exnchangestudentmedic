@@ -1,7 +1,7 @@
 /* Conversational intake (src/pages/Intake.tsx). Builds on style.css tokens: teal marks selected options,
    red only for emergencies, 48px touch targets, 16px minimum text. */
 
-.ix { display: grid; gap: 12px; }
+.ix { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .ix h1 { font-size: 28px; line-height: 1.4; margin: 0; }
 .ix h1:focus { outline: none; }
 .ix h1:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
@@ -11,8 +11,29 @@
 /* ---------- the opening screens: what the card is, then sex, then age ---------- */
 /* One question to a screen, the same shape the symptom questions have, so nothing jumps when they start. */
 .ix-ask { gap: 20px; align-content: start; }
-.ix-steps { display: grid; gap: 10px; margin: 4px 0 8px; padding-inline-start: 26px; color: var(--ink-2); }
-.ix-steps li::marker { color: var(--ink-3); font-weight: 500; }
+.ix-mode { justify-content: flex-start; }
+.ix-mode.is-quick { border-color: var(--brand); background: var(--brand-soft); }
+.ix-mode.is-quick strong { color: var(--brand-ink); }
+.ix-ask h2 { margin: 0; }
+.ix-context > summary {
+  display: flex; align-items: center; gap: 6px; min-height: 44px; list-style: none; cursor: pointer;
+  color: var(--brand-ink); font-size: 15px; font-weight: 500;
+}
+.ix-context > summary bdi { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ix-context > summary span:last-of-type { margin-inline-start: auto; flex: none; }
+.ix-context > summary svg { flex: none; }
+.ix-context .ix-trail { margin-top: 8px; }
+.ix-context .ix-chips { margin-bottom: 10px; }
+.ix-chip { max-width: 100%; }
+.ix-chip bdi { min-width: 0; overflow-wrap: anywhere; }
+.ix-chip-tag { flex: none; }
+.ix-q, .ix-ask, .ix-summary, .ix-options:not(.two) { min-width: 0; }
+.ix-q, .ix-summary { grid-template-columns: minmax(0, 1fr); }
+.ix-q h1 { font-size: 24px; text-wrap: pretty; }
+.ix-q .ix-about { padding: 0; background: none; font-size: 14px; }
+.ix .ix-outs { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
+.ix-outs .ix-plain { padding: 6px; font-size: 14px; min-height: 44px; }
+.ix-outs .ix-plain:first-child:not(:only-child) { color: var(--brand-ink); }
 .ix-age { display: flex; align-items: baseline; gap: 10px; }
 .ix-age input {
   width: 6ch; padding: 10px 14px; border: 1px solid var(--hair-2); border-radius: 12px;
@@ -138,7 +159,6 @@
 .ix-summary h1:focus { outline: none; }
 .ix-summary h2 { margin: 14px 0 0; font-size: 18px; }
 .ix-notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--raised); color: var(--ink-2); }
-.ix-main { margin: 0; font-size: 20px; font-weight: 500; }
 .ix-rows { display: grid; gap: 6px; }
 .ix-row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; min-height: 56px;
@@ -151,7 +171,6 @@
 .ix-row.is-danger .ix-row-flag { color: var(--sos); grid-row: 1; }
 .ix-row.is-danger .ix-row-edit { grid-row: 2; }
 .ix-row.is-note { border-inline-start: 4px solid var(--mark); }
-.ix-actions { display: grid; gap: 10px; margin-top: 16px; }
 
 /* Staff card: answers NARU marks for attention. */
 .line.is-note dt .note-tag {

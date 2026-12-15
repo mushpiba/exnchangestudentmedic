@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { ArrowLeft, Check, ChevronDown, Flag, Heart, Languages, MessageCircle, PenSquare, Search, Star, Trash2, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { ArrowLeft, Check, ChevronDown, CircleHelp, Flame, Hospital, Info, MessagesSquare, Users, Flag, Heart, MessageCircle, PenSquare, Search, Star, Trash2, X } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { LOCALES, nativeName } from "../i18n/locales";
 import { go, href } from "../app/router";
@@ -9,11 +9,13 @@ import { Chip, Notice } from "../components/ui";
 
 import { BottomSheet } from "../components/BottomSheet";
 import { PreviewNotice } from "../components/PreviewNotice";
+import { EASE, reducedMotion } from "../lib/motion";
 import { useFlowMode } from "../components/Flow";
 import { useAudience } from "../state/prefs";
 import { HOME_COUNTRIES } from "../content/guide/figures";
 
-const FEEDS: Feed[] = ["hot", "all", ...BOARDS];
+const FEEDS: Feed[] = ["all", "hot", "qna", "review", "buddy", "info", "free"];
+const boardIcons = { hot: Flame, qna: CircleHelp, review: Hospital, buddy: Users, info: Info, free: MessagesSquare };
 const boardKey = (b: Feed) => ("community.board." + b) as MessageKey;
 const COUNTRY_OPTIONS = ["KR", ...HOME_COUNTRIES];
 
@@ -52,11 +54,41 @@ function Ago({ iso }: { iso: string }) {
 // Language filter survives switching boards while the tab is open.
 let lastLang = "all";
 
-function Feeds({ feed }: { feed: Feed }) {
+type ViewState = { feed: Feed; query: string; unanswered: boolean; scroll: number };
+function Feeds({ feed, view }: { feed: Feed; view: RefObject<ViewState | null> }) {
   const { t, locale } = useI18n();
   const api = useApi();
   const [posts, setPosts] = useState<PostSummary[] | null>(null);
-  const [query, setQuery] = useState("");
+  const previous = view.current?.feed === feed ? view.current : null;
+  const [query, setQuery] = useState(previous?.query ?? "");
+  const [unanswered, setUnanswered] = useState(previous?.unanswered ?? false);
+  const [searchOpen, setSearchOpen] = useState(!!query);
+  const boards = useRef<HTMLElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const previousTab = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const tab = boards.current?.querySelector<HTMLElement>("[aria-current]");
+    if (!tab) return;
+    const from = previousTab.current?.getBoundingClientRect();
+    const to = tab.getBoundingClientRect();
+    if (from && to.width && !reducedMotion()) {
+      tab.querySelector(".board-mark")?.animate?.([
+        { transform: "translateX(" + (from.left - to.left) + "px) scaleX(" + from.width / to.width + ")" },
+        { transform: "none" },
+      ], { duration: 210, easing: EASE });
+    }
+    previousTab.current = tab;
+    tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (feed !== "qna") setUnanswered(false);
+  }, [feed]);
+  useEffect(() => {
+    if (searchOpen) search.current?.focus({ preventScroll: true });
+  }, [searchOpen]);
+  useEffect(() => {
+    if (!posts || !view.current) return;
+    if (view.current.feed === feed) window.scrollTo(0, view.current.scroll);
+    view.current = null;
+  }, [posts, feed, view]);
   const [lang, setLangState] = useState(lastLang);
   const [languageOpen, setLanguageOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -67,7 +99,8 @@ function Feeds({ feed }: { feed: Feed }) {
   };
   // My language first, then every other language that has posts here.
   const langs = [locale, ...new Set((posts ?? []).map((p) => p.locale).filter((l) => l !== locale))];
-  const shown = posts && lang !== "all" ? posts.filter((p) => p.locale === lang) : posts;
+  const shown = posts?.filter((p) => (lang === "all" || p.locale === lang) &&
+    (!unanswered || feed !== "qna" || p.comments === 0)) ?? null;
   useEffect(() => {
     if (!api) return;
     let live = true;
@@ -86,30 +119,37 @@ function Feeds({ feed }: { feed: Feed }) {
   }, [api, feed, query, attempt]);
   return (
     <>
-      <nav className="boards" aria-label={t("community.board")}>
+      <nav ref={boards} className="boards" aria-label={t("community.board")}>
         {FEEDS.map((f) => (
           <a key={f} href={href("community", f)} aria-current={f === feed ? "page" : undefined}>
-            {t(boardKey(f))}
+            {f === "hot" && <Flame size={16} aria-hidden />}{t(boardKey(f))}
+            {f === feed && <span className="board-mark" aria-hidden />}
           </a>
         ))}
       </nav>
-      <label className="search">
-        <Search size={18} aria-hidden />
-        <input type="search" name="community-search" autoComplete="off" dir="auto" value={query} placeholder={t("community.search")} aria-label={t("community.search")} onChange={(e) => setQuery(e.target.value)} />
-        {query && (
-          <button type="button" className="clear" aria-label={t("common.clear")} onClick={() => setQuery("")}>
-            <X size={20} aria-hidden />
-          </button>
-        )}
-      </label>
       <div className="feed-toolbar">
-        <span>{t("community.langFilter")}</span>
-        <button type="button" className="feed-language" onClick={() => setLanguageOpen(true)} aria-haspopup="dialog">
-          <Languages size={17} aria-hidden />
+        <button type="button" className="feed-search" aria-label={t("community.search")} aria-expanded={searchOpen}
+          onClick={() => { if (searchOpen) setQuery(""); setSearchOpen(!searchOpen); }}>
+          {searchOpen ? <X size={20} aria-hidden /> : <Search size={20} aria-hidden />}
+        </button>
+        <button type="button" className="feed-language" aria-label={t("community.langFilter") + " · " + (lang === "all" ? t("community.langAll") : nativeName(lang))} onClick={() => setLanguageOpen(true)} aria-haspopup="dialog">
           <span lang={lang === "all" ? undefined : lang}>{lang === "all" ? t("community.langAll") : nativeName(lang)}</span>
           <ChevronDown size={16} aria-hidden />
         </button>
+        <a className="button feed-write" href={href("community", "write") + (BOARDS.includes(feed as Board) ? "?" + feed : "")}>
+          <PenSquare size={17} aria-hidden /> {t("community.write")}
+        </a>
       </div>
+      {searchOpen && <label className="search">
+        <Search size={18} aria-hidden />
+        <input ref={search} type="search" name="community-search" autoComplete="off" dir="auto" value={query} placeholder={t("community.search")} aria-label={t("community.search")} onChange={(e) => setQuery(e.target.value)} />
+        {query && <button type="button" className="clear" aria-label={t("common.clear")} onClick={() => { setQuery(""); search.current?.focus(); }}>
+          <X size={20} aria-hidden />
+        </button>}
+      </label>}
+      {feed === "qna" && <button type="button" className="feed-unanswered" aria-pressed={unanswered} onClick={() => setUnanswered(!unanswered)}>
+        <Check size={16} aria-hidden /> {t("community.unanswered")}
+      </button>}
       {languageOpen && <BottomSheet title={t("community.langFilter")} onClose={() => setLanguageOpen(false)}>
         {(close) => <div className="feed-language-list">
           {[...new Set(["all", ...langs, lang])].map((l) => <button key={l} type="button" aria-pressed={lang === l} lang={l === "all" ? undefined : l} onClick={() => { setLang(l); close(); }}>
@@ -126,48 +166,44 @@ function Feeds({ feed }: { feed: Feed }) {
         </div>
       ) : shown.length === 0 ? (
         <div className="feed-empty" role="status"><Search size={28} aria-hidden /><p>
-          {query.trim()
+          {query.trim() || unanswered
             ? t("community.searchEmpty")
             : lang !== "all" && posts?.length
               ? t("community.langEmpty")
               : feed === "hot"
                 ? t("community.hotEmpty")
                 : t("community.empty")}
-        </p>{(query || lang !== "all") && <button type="button" onClick={() => { setQuery(""); setLang("all"); }}>{t("common.clear")}</button>}</div>
+        </p>{(query || unanswered || lang !== "all") && <button type="button" onClick={() => { setQuery(""); setLang("all"); setUnanswered(false); }}>{t("common.clear")}</button>}</div>
       ) : (
         <ul className="post-list">
-          {shown.map((p) => (
-            <li key={p.id}>
-              <a href={href("community", "post", p.id)}>
-                <span className="post-board">{t(boardKey(p.board))}</span>
-                <strong dir="auto">{p.title}</strong>
-                <span dir="auto" className="excerpt">
-                  {p.excerpt}
-                </span>
-                <span className="meta">
-                  <Ago iso={p.createdAt} />
-                  <AuthorTags post={p} />
-                  <span className="lang-tag" lang={p.locale}>
-                    {nativeName(p.locale)}
+          {shown.map((p) => {
+            const Icon = boardIcons[p.board];
+            return (
+              <li key={p.id}>
+                <a href={href("community", "post", p.id)} onClick={() => {
+                  view.current = { feed, query, unanswered, scroll: window.scrollY };
+                }}>
+                  <span className="post-board"><Icon size={16} aria-hidden />{t(boardKey(p.board))}<Ago iso={p.createdAt} /></span>
+                  <strong dir="auto" lang={p.locale}>{p.title}</strong>
+                  {p.excerpt && p.excerpt !== p.title && <span dir="auto" lang={p.locale} className="excerpt">{p.excerpt}</span>}
+                  <span className="meta">
+                    <span className="lang-tag" lang={p.locale}>{nativeName(p.locale)}</span>
+                    <span className="counts">
+                      <Heart size={15} aria-label={t("community.like")} /> {p.likes}
+                      <MessageCircle size={15} aria-label={t("community.comments")} /> {p.comments}
+                    </span>
                   </span>
-                  <span className="counts">
-                    <Heart size={14} aria-hidden /> {p.likes}
-                    <MessageCircle size={14} aria-hidden /> {p.comments}
-                  </span>
-                </span>
-              </a>
-            </li>
-          ))}
+                </a>
+              </li>
+            );
+          })}
         </ul>
       )}
-      <a className="fab" href={href("community", "write") + (BOARDS.includes(feed as Board) ? "?" + feed : "")}>
-        <PenSquare aria-hidden /> {t("community.write")}
-      </a>
     </>
   );
 }
 
-function PostView({ id }: { id: string }) {
+function PostView({ id, from }: { id: string; from?: Feed }) {
   const { t } = useI18n();
   const api = useApi();
   const [post, setPost] = useState<Post | null | undefined>(undefined);
@@ -196,11 +232,11 @@ function PostView({ id }: { id: string }) {
 
   return (
     <article className="post">
-      <a className="back" href={href("community", post.board)}>
-        <ArrowLeft className="flip" size={18} aria-hidden /> {t(boardKey(post.board))}
+      <a className="back" href={href("community", from ?? post.board)}>
+        <ArrowLeft className="flip" size={18} aria-hidden /> {t(boardKey(from ?? post.board))}
       </a>
       <header>
-        <h1 dir="auto">{post.title}</h1>
+        <h1 dir="auto" lang={post.locale}>{post.title}</h1>
         <span className="who">{post.authorName ?? t("community.anonymous")}</span>
         <span className="meta">
           <AuthorTags post={post} />
@@ -229,7 +265,7 @@ function PostView({ id }: { id: string }) {
           )}
         </dl>
       )}
-      <p className="body" dir="auto">
+      <p className="body" dir="auto" lang={post.locale}>
         {post.body}
       </p>
       <div className="row post-actions">
@@ -456,15 +492,14 @@ export function Community({ route, hasSchool }: { route: string[]; hasSchool: bo
   const { t } = useI18n();
   const audience = useAudience();
   const draft = useRef<WriteDraft | null>(null);
+  const view = useRef<ViewState | null>(null);
   const [head, id] = route;
   const feed = (FEEDS.includes(head as Feed) ? head : "all") as Feed;
   return (
     <section className="community">
       {head !== "post" && head !== "write" && (
         <>
-          {hasSchool ? (
-            <p className="muted">{t("community.intro")}</p>
-          ) : (
+          {!hasSchool && (
             <div className="school-name">
               <h1>{t("school.board")}</h1>
               {audience === "student" && <a className="school-change" href={href("welcome", "school")}>{t("school.change")}</a>}
@@ -475,7 +510,7 @@ export function Community({ route, hasSchool }: { route: string[]; hasSchool: bo
       )}
       <Gate previewNotice={head !== "write"}>
         {(member) =>
-          head === "post" && id ? <PostView id={id} /> : head === "write" ? <Write key={member?.id ?? "preview"} draft={draft} owner={member ? member.campus + ":" + member.id : "preview"} /> : <Feeds feed={feed} />
+          head === "post" && id ? <PostView id={id} from={view.current?.feed} /> : head === "write" ? <Write key={member?.id ?? "preview"} draft={draft} owner={member ? member.campus + ":" + member.id : "preview"} /> : <Feeds feed={feed} view={view} />
         }
       </Gate>
       {head === "write" && <Notice>{t("community.rule3")}</Notice>}

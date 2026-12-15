@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { BookmarkCheck, BookmarkPlus, BookOpen, ChevronRight, ClipboardCheck, ClipboardList, Info, MapPin, Maximize2, Pencil, Trash2 } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, BookOpen, Check, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, Info, MapPin, Maximize2, Pencil, Trash2 } from "lucide-react";
 import { useI18n } from "../i18n";
-import { koreanName, nativeName } from "../i18n/locales";
+import { useIntakeText } from "../intake/text";
+import { remainingSteps } from "../intake/sequence";
 import { go, href } from "../app/router";
 import { useCard } from "../state/card";
 import { CardLines } from "../components/CardLines";
@@ -75,8 +76,17 @@ export async function enterShowMode() {
 }
 
 export function CardView() {
-  const { t, tk, locale } = useI18n();
-  const { card, lines, reset } = useCard();
+  const { t, locale, rtl } = useI18n();
+  const { card, lines, reset, set } = useCard();
+  const [hint, showHint] = useState(() => {
+    try { return !localStorage.getItem("naru-quick-intro"); } catch { return true; }
+  });
+  const dismiss = () => {
+    showHint(false);
+    try { localStorage.setItem("naru-quick-intro", "1"); } catch { /* Private browsing. */ }
+  };
+  const { text } = useIntakeText();
+  const more = card.flow.quick && card.flow.done && text && remainingSteps(text.bank, card.flow) > 0;
   const [confirming, setConfirming] = useState(false);
 
   if (!lines.length)
@@ -94,6 +104,11 @@ export function CardView() {
   const depts = card.depts.length ? card.depts : card.main ? departmentsFor(card.main) : ["JIM", "JFM"];
   const related = card.main ? conditionsFor(card.main) : [];
 
+  // This is the student's preview. ShowMode still renders every line, at staff size.
+  const pinned = lines.filter((l) => l.danger || l.note ||
+    ["card.chief", "card.associated", "card.onset", "card.allergy", "card.meds", "card.pregnancy"].includes(l.label) && !l.labelIt);
+  const extra = lines.filter((l) => !pinned.includes(l));
+  if (!pinned.length) pinned.push(extra.shift()!);
   return (
     <section className="card-view">
       <article className="slip card" lang="ko" dir="ltr" aria-labelledby="card-title">
@@ -101,27 +116,35 @@ export function CardView() {
           <h1 className="card-title" id="card-title">
             <Bilingual k="card.title" />
           </h1>
-          <p className="for-staff">
-            <Bilingual k="card.forStaff" />
-          </p>
-          <p className="lang-line">
-            <span>{tk("card.language")}</span>
-            <strong>{koreanName(locale)}</strong>
-            <span lang={locale}>{nativeName(locale)}</span>
-          </p>
+          <Check className="card-check" size={24} aria-hidden />
         </div>
         <div className="slip-body">
-          <CardLines lines={lines} />
-          <p className="staff-note">
-            <Info size={20} aria-hidden />
-            <Bilingual k="card.staffNote" />
-          </p>
+          <CardLines lines={pinned} />
+          {extra.length > 0 && <details className="card-fold">
+            <summary lang={locale} dir={rtl ? "rtl" : "ltr"}>{t("common.more")} ({extra.length}) <ChevronDown size={18} aria-hidden /></summary>
+            <CardLines lines={extra} />
+            <p className="staff-note">
+              <Info size={16} aria-hidden />
+              <Bilingual k="card.staffNote" />
+            </p>
+          </details>}
         </div>
       </article>
 
       <button type="button" className="primary wide big-action" onClick={enterShowMode}>
         <Maximize2 aria-hidden /> {t("card.show")}
       </button>
+      {more && <div className="card-extend">
+        {hint && <p>{t("card.quickHint")}</p>}
+        <div>
+          <button type="button" onClick={() => {
+            dismiss();
+            set({ flow: { ...card.flow, quick: false, done: false, cursor: null } });
+            go("card");
+          }}>{t("card.extend")} <ChevronRight className="flip" size={16} aria-hidden /></button>
+          {hint && <button type="button" className="ghost" onClick={dismiss}>{t("common.skip")}</button>}
+        </div>
+      </div>}
 
       <div className="actions">
         <a className="button" href={href("card")}>
@@ -131,7 +154,6 @@ export function CardView() {
           <Trash2 size={18} aria-hidden /> {t("common.clear")}
         </button>
       </div>
-      <SaveToMe />
       {confirming && (
         <div className="confirm" role="alertdialog" aria-label={t("card.clearConfirm")}>
           <p>{t("card.clearConfirm")}</p>
@@ -153,7 +175,7 @@ export function CardView() {
         </div>
       )}
 
-      <section className="section">
+      <section className="section card-depts">
         <h2>{t("card.deptHint")}</h2>
         <ul className="rows">
           {depts.map((d) => (
@@ -175,12 +197,15 @@ export function CardView() {
         </div>
       </section>
 
-      <nav className="hub-links"><InsuranceLink /></nav>
-      <CostEstimate emergency={lines.some((l) => l.danger)} />
+      <details className="card-fold">
+        <summary>{t("insurance.title")} · {t("cost.title")} <ChevronDown size={18} aria-hidden /></summary>
+        <nav className="hub-links"><InsuranceLink /></nav>
+        <CostEstimate emergency={lines.some((l) => l.danger)} />
+      </details>
 
       {related.length > 0 && (
-        <section className="section">
-          <h2>{t("nav.info")}</h2>
+        <details className="card-fold">
+          <summary>{t("nav.info")} <ChevronDown size={18} aria-hidden /></summary>
           <ul className="link-list">
             {related.map((id) => (
               <li key={id}>
@@ -190,9 +215,9 @@ export function CardView() {
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
-
+      <SaveToMe />
       <Notice>{t("card.sessionNote")}</Notice>
     </section>
   );

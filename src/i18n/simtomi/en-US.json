@@ -123,7 +123,7 @@
  "q.meds": "Please choose any medicine you take.",
  "q.toDoctor": "Is there anything else you want to tell to the doctor?",
  "q.recheck": "Do you agree with the symptom summary?",
- "card.chief": "Chief Complain",
+ "card.chief": "Main symptom",
  "card.associated": "Associated Symptoms",
  "card.other": "Additional Information",
  "card.vital": "Vital-Signs",

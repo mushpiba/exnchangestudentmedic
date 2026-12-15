@@ -2,7 +2,7 @@
 // question through the Simtomi branch data (src/intake/engine.ts). Associated symptoms can be added or removed
 // at any time and appear as chips at the top. Answers are only collected here; nothing is diagnosed.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Camera, Check, Languages, ListChecks, Mic, Pencil, Phone, Plus, RotateCcw, Search, Siren, X } from "lucide-react";
+import { ArrowLeft, Camera, Check, ChevronDown, Languages, ListChecks, Mic, Pencil, Phone, Plus, RotateCcw, Search, Siren, X } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { go, href } from "../app/router";
 import { useCard, type Card, type Value } from "../state/card";
@@ -27,7 +27,7 @@ import "../intake/intake.css";
 type T = (k: MessageKey, p?: Record<string, string | number>) => string;
 /** "Search symptoms (e.g. fever, cough)": the examples go under the field so the placeholder is never cut off. */
 function searchLabel(full: string) {
-  const parts = full.match(/^(.*?)s*[(（](.*)[)）]s*$/);
+  const parts = full.match(/^(.*?)\s*[(（](.*)[)）]\s*$/);
   return parts ? { placeholder: parts[1], hint: parts[2] } : { placeholder: full, hint: "" };
 }
 
@@ -62,7 +62,13 @@ function Flow({ x, start }: { x: IntakeText; start?: string }) {
   const { bank } = x;
   const { card, set } = useCard();
   const flow = card.flow;
-  const update = (f: E.Flow) => set({ flow: f });
+  const update = (f: E.Flow) => {
+    if (f.quick && !f.done && (f.main || f.mainText) && !currentStep(bank, f)) {
+      // Once completed, revisiting /card opens the editable summary instead of redirecting again.
+      set({ flow: { ...f, done: true }, flowLines: flowLines(bank, f, card) });
+      go("card", "view");
+    } else set({ flow: f });
+  };
   const [prefill, setPrefill] = useState("");
   const [sheet, setSheet] = useState(false);
   // Going back to the symptom list without throwing the answers away: they survive if the same one is picked.
@@ -86,7 +92,7 @@ function Flow({ x, start }: { x: IntakeText; start?: string }) {
   useEffect(() => {
     if (!start) return;
     const sid = bank.symptoms[start] ? start : bank.naru[start];
-    if (sid) set({ ...resetIntake(), flow: E.setMain(bank, sid, flow.sex, flow.age) });
+    if (sid) set({ ...resetIntake(), flow: { ...E.setMain(bank, sid, flow.sex, flow.age), quick: true } });
     else if (symptom(start)) setPrefill(t(symptomKey(start)));
     history.replaceState(null, "", href("card"));
   }, [start]);
@@ -101,21 +107,25 @@ function Flow({ x, start }: { x: IntakeText; start?: string }) {
         resume={chosen}
         onPick={(sid) => {
           setPicking(false);
-          if (sid !== flow.main) set({ ...resetIntake(), flow: E.setMain(bank, sid, flow.sex, flow.age) });
+          if (sid !== flow.main) set({ ...resetIntake(), flow: { ...E.setMain(bank, sid, flow.sex, flow.age), quick: flow.quick } });
         }}
         onOwn={(text) => {
           setPicking(false);
-          if (text !== flow.mainText) set({ ...resetIntake(), flow: E.setOwnWords(text, flow.sex, flow.age) });
+          if (text !== flow.mainText) set({ ...resetIntake(), flow: { ...E.setOwnWords(text, flow.sex, flow.age), quick: flow.quick } });
         }}
         onCancel={chosen ? () => setPicking(false) : undefined}
         onSpoken={(heard, text) => {
           setPicking(false);
-          set({ ...resetIntake(), notes: text, onset: heard.onset, flow: heard.flow });
+          set({ ...resetIntake(), notes: text, onset: heard.onset, flow: { ...heard.flow, quick: flow.quick } });
         }}
       />
     );
 
   const step = currentStep(bank, flow);
+  // After extending a quick card some later questions already have answers.
+  const steps = sequence(bank, flow);
+  const revisiting = flow.cursor ? steps.findIndex((s) => s.key === flow.cursor) : -1;
+  const progress = revisiting >= 0 ? revisiting + 1 : answeredSteps(bank, flow) + 1;
   const prev = step ? previousStep(bank, flow, step.key) : null;
   return (
     <section className="ix">
@@ -123,18 +133,28 @@ function Flow({ x, start }: { x: IntakeText; start?: string }) {
         <FlowTop
           onBack={() => (prev ? update(E.edit(flow, prev.key)) : setPicking(true))}
           backLabel={prev ? x.it("ui.back") : t("intake.back")}
-          progress={[answeredSteps(bank, flow) + 1, sequence(bank, flow).length]}
-          progressLabel={t("intake.progress", { n: answeredSteps(bank, flow) + 1, total: sequence(bank, flow).length })}
+          progress={[progress, steps.length]}
+          progressLabel={t("intake.progress", { n: progress, total: steps.length })}
           close={href("home")}
           closeLabel={t("nav.home")}
         />
       )}
       <Alerts ctx={ctx} onChange={() => rerender((n) => n + 1)} />
-      <Chips ctx={ctx} onAdd={() => setSheet(true)} onChangeMain={() => setPicking(true)} />
+      {step && (
+        <details className="ix-context" key={step.key}>
+          <summary>
+            <bdi>{flow.main ? x.sn(flow.main) : flow.mainText}</bdi>
+            {flow.order.length > 0 && <span dir="ltr">+{flow.order.length}</span>}
+            <span>{t("common.edit")}</span><ChevronDown size={16} aria-hidden />
+          </summary>
+          <Chips ctx={ctx} onAdd={() => setSheet(true)} onChangeMain={() => setPicking(true)} />
+          <Trail ctx={ctx} />
+        </details>
+      )}
       {step ? (
         <StepScreen ctx={ctx} step={step} />
       ) : (
-        <Summary ctx={ctx} onAdd={() => setSheet(true)} />
+        <Summary ctx={ctx} onAdd={() => setSheet(true)} onChangeMain={() => setPicking(true)} />
       )}
       {sheet && <AddSheet ctx={ctx} onClose={() => setSheet(false)} />}
     </section>
@@ -203,6 +223,7 @@ function Start({
   useEffect(() => {
     const order = STAGES.indexOf(stage) - STAGES.indexOf(lastStage.current);
     lastStage.current = stage;
+    window.scrollTo(0, 0);
     if (order) enter(document.querySelector("main .ix"), order > 0 ? "fwd" : "back", 16);
   }, [stage]);
 
@@ -221,20 +242,38 @@ function Start({
       <section className="ix ix-ask ix-intro">
         <h1>{t("intake.introTitle")}</h1>
         <p className="ix-hint">{t("intake.introBody")}</p>
-        <ol className="ix-steps">
-          <li>{t("intake.introStep1")}</li>
-          <li>{t("intake.introStep2")}</li>
-          <li>{t("intake.introStep3")}</li>
-        </ol>
-        <p className="ix-notice">{t("intake.introCost")}</p>
-        <button type="button" className="primary wide" onClick={() => setStage("sex")}>
-          {t("intake.start")}
-        </button>
+        <div className="ix-ways">
+          {([true, false] as const).map((quick) => (
+            <button key={String(quick)} type="button" className={"ix-way ix-mode" + (quick ? " is-quick" : "")}
+              onClick={() => { update({ ...flow, quick }); setStage("sex"); }}>
+              {quick ? <Pencil size={21} aria-hidden /> : <ListChecks size={22} aria-hidden />}
+              <span>
+                <strong>{t(quick ? "intake.quick" : "intake.full")}</strong>
+                <small>{t(quick ? "intake.quickSub" : "intake.fullSub")}</small>
+              </span>
+            </button>
+          ))}
+        </div>
         {/* Not everyone arrives knowing what to call it. Reading about the thing and making the card
             for it are the same errand, so the list is here rather than one tab away. */}
         <ConditionList />
       </section>
     );
+
+  const ageField = (
+    <label className="ix-age">
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        autoComplete="off"
+        value={flow.age}
+        aria-label={t("intake.ageLabel")}
+        onChange={(e) => update({ ...flow, age: e.target.value.replace(/[^0-9]/g, "").slice(0, 3) })}
+      />
+      <span aria-hidden>{t("intake.ageUnit")}</span>
+    </label>
+  );
 
   if (stage === "sex")
     return (
@@ -251,13 +290,18 @@ function Start({
               onClick={() => {
                 setSexAsked(true);
                 update({ ...flow, sex: sx });
-                setStage("age");
+                if (!flow.quick) setStage("age");
               }}
             >
               {x.it(sx === "F" ? "ui.sexF" : sx === "M" ? "ui.sexM" : "ui.sexX")}
             </button>
           ))}
         </div>
+        {flow.quick && <>
+          <h2>{t("intake.ageTitle")}</h2>
+          {ageField}
+          <button type="button" className="primary wide" onClick={() => setStage("way")}>{x.it("ui.next")}</button>
+        </>}
       </section>
     );
 
@@ -267,18 +311,7 @@ function Start({
         {bar("sex")}
         <h1>{t("intake.ageTitle")}</h1>
         <p className="ix-hint">{t("intake.ageWhy")}</p>
-        <label className="ix-age">
-          <input
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            autoComplete="off"
-            value={flow.age}
-            aria-label={t("intake.ageLabel")}
-            onChange={(e) => update({ ...flow, age: e.target.value.replace(/[^0-9]/g, "").slice(0, 3) })}
-          />
-          <span aria-hidden>{t("intake.ageUnit")}</span>
-        </label>
+        {ageField}
         <button type="button" className="primary wide" onClick={() => setStage("way")}>
           {x.it("ui.next")}
         </button>
@@ -300,7 +333,7 @@ function Start({
   if (stage === "way")
     return (
       <section className="ix ix-ask">
-        {bar("age")}
+        {bar(flow.quick ? "sex" : "age")}
         <h1>{t("intake.wayTitle")}</h1>
         <div className="ix-ways">
           <button type="button" className="ix-way" onClick={() => setStage("pick")}>
@@ -475,7 +508,7 @@ function Chips({ ctx, onAdd, onChangeMain }: { ctx: Ctx; onAdd: () => void; onCh
   const { x, flow, update, t } = ctx;
   const assoc = flow.main ? E.plan(x.bank, flow).associated : [];
   return (
-    <div className="ix-chips" role="group" aria-label={x.it("ui.chips")}>
+    <div className="ix-chips plain" role="group" aria-label={x.it("ui.chips")}>
       <span className="ix-chip is-main">
         <span className="ix-chip-tag">{x.it("ui.main")}</span>
         <bdi>{flow.main ? x.sn(flow.main) : flow.mainText}</bdi>
@@ -595,8 +628,8 @@ function StepScreen({ ctx, step }: { ctx: Ctx; step: E.Step }) {
   const { bank } = x;
   const head = useRef<HTMLHeadingElement>(null);
   const count = answeredSteps(bank, flow);
-  // Skipping a symptom means answering its remaining questions with "skipped", so the card says so.
-  const rest = step.owner ? stepsAbout(bank, flow, step.owner) : [];
+  // Skipping a symptom records skipped answers, never negative answers.
+  const rest = !flow.quick && step.owner ? stepsAbout(bank, flow, step.owner) : [];
   const editing = !!flow.cursor && !!flow.answers[step.key];
   useFlowMode();
   // Only the question moves between questions, 16px toward where it comes from; the bars above stay put.
@@ -617,7 +650,6 @@ function StepScreen({ ctx, step }: { ctx: Ctx; step: E.Step }) {
 
   return (
     <>
-      <Trail ctx={ctx} step={step} />
       <article className="ix-q" key={step.key} ref={card} aria-labelledby={"q-" + step.key}>
         <p className="ix-about">{about}</p>
         <h1 id={"q-" + step.key} ref={head} tabIndex={-1}>
@@ -641,7 +673,7 @@ function StepScreen({ ctx, step }: { ctx: Ctx; step: E.Step }) {
               {t("intake.skipSymptom", { name: x.sn(step.owner), n: rest.length })}
             </button>
           )}
-          {count > 0 && (
+          {!flow.quick && count > 0 && step.qid !== "G_NOTES" && (
             <button type="button" className="ix-plain" onClick={() => update({ ...flow, cursor: null, done: true })}>
               {t("intake.finishNow")}
             </button>
@@ -654,11 +686,10 @@ function StepScreen({ ctx, step }: { ctx: Ctx; step: E.Step }) {
 }
 
 /** Answered questions just before this one, folded into small cards that reopen the question. */
-function Trail({ ctx, step }: { ctx: Ctx; step: E.Step }) {
+function Trail({ ctx }: { ctx: Ctx }) {
   const { x, flow, update } = ctx;
   const seq = sequence(x.bank, flow);
-  const at = seq.findIndex((s) => s.key === step.key);
-  const before = seq.slice(0, at < 0 ? seq.length : at).filter((s) => flow.answers[s.key]).slice(-2);
+  const before = seq.filter((s) => flow.answers[s.key]);
   if (!before.length) return null;
   return (
     <ol className="ix-trail">
@@ -848,6 +879,15 @@ function GeneralStep({ ctx, step, onDone }: { ctx: Ctx; step: E.Step; onDone: (a
   const { card, set, removeMed } = useCard();
   const prior = flow.answers[step.key];
   const { chosen, choose } = useChoose(onDone);
+  const skip = () => {
+    // Revisiting and skipping a general question must not keep its old answer on the staff card.
+    if (step.qid === "G_ONSET") set({ onset: "" });
+    if (step.qid === "G_PREG") set({ preg: "" });
+    if (step.qid === "G_ALLERGY") set({ allergy: "" });
+    if (step.qid === "G_MEDS") set({ take: "" });
+    onDone({ kind: "skip" });
+  };
+  const skipButton = <button type="button" className="ix-plain" onClick={skip}>{x.it("ui.skip")}</button>;
   const single = (options: readonly string[], keyOf: (o: string) => MessageKey, save: (o: string) => void, current?: string) => (
     <>
       <div className="ix-options">
@@ -856,6 +896,7 @@ function GeneralStep({ ctx, step, onDone }: { ctx: Ctx; step: E.Step; onDone: (a
             key={o}
             on={chosen === o || (!chosen && current === o)}
             onClick={() => {
+              if (chosen) return;
               save(o);
               choose(o, { kind: "values", values: [o] });
             }}
@@ -864,12 +905,17 @@ function GeneralStep({ ctx, step, onDone }: { ctx: Ctx; step: E.Step; onDone: (a
           </Choice>
         ))}
       </div>
-      <Escape ctx={ctx} onDone={onDone} current={prior} />
+      {step.qid.startsWith("G_LIFE_")
+        ? <Escape ctx={ctx} current={prior} onDone={(a) => {
+            set({ details: { ...card.details, [step.qid.slice(7)]: [] } });
+            onDone(a);
+          }} />
+        : skipButton}
     </>
   );
 
   if (step.qid === "G_ONSET") return single(ONSETS, (o) => ("onset." + o) as MessageKey, (o) => set({ onset: o }), card.onset);
-  if (step.qid === "G_PREG") return single(PREGNANCY, (o) => ("preg." + o) as MessageKey, (o) => set({ preg: o }), card.preg);
+  if (step.qid === "G_PREG") return single(PREGNANCY.filter((o) => o !== "skip"), (o) => ("preg." + o) as MessageKey, (o) => set({ preg: o }), card.preg);
   if (step.qid.startsWith("G_LIFE_")) {
     const id = step.qid.slice(7) as (typeof LIFE)[number];
     return single(DETAILS[id].options, (o) => optionKey(id, o), (o) => set({ details: { ...card.details, [id]: [o] } }), card.details[id]?.[0]);
@@ -912,7 +958,7 @@ function GeneralStep({ ctx, step, onDone }: { ctx: Ctx; step: E.Step; onDone: (a
         >
           {x.it("ui.next")}
         </button>
-        <Escape ctx={ctx} onDone={onDone} current={prior} />
+        {skipButton}
       </>
     );
 
@@ -950,14 +996,14 @@ function GeneralStep({ ctx, step, onDone }: { ctx: Ctx; step: E.Step; onDone: (a
         >
           {x.it("ui.next")}
         </button>
-        <Escape ctx={ctx} onDone={onDone} current={prior} />
+        {skipButton}
       </>
     );
 
   // G_NOTES
   return (
     <>
-      <p className="ix-hint">{x.it("ui.notesHint")}</p>
+      {!flow.quick && <p className="ix-hint">{x.it("ui.notesHint")}</p>}
       <textarea dir="auto" value={card.notes} placeholder={t("intake.notesPlaceholder")} aria-label={t("q.toDoctor")} maxLength={1000} onChange={(e) => set({ notes: e.target.value })} />
       <Dictate append={(text) => set({ notes: [card.notes, text].filter(Boolean).join(" ") })} />
       {locale !== "ko-KR" && <TranslateBox />}
@@ -966,7 +1012,7 @@ function GeneralStep({ ctx, step, onDone }: { ctx: Ctx; step: E.Step; onDone: (a
         className="primary wide ix-next"
         onClick={() => onDone(card.notes.trim() ? { kind: "values", values: [card.notes.trim()] } : { kind: "skip" })}
       >
-        {x.it("ui.toSummary")}
+        {x.it(flow.quick && !flow.done ? "ui.makeCard" : "ui.toSummary")}
       </button>
     </>
   );
@@ -1042,25 +1088,23 @@ function TranslateBox() {
 
 // ---------------------------------------------------------------- summary
 
-function Summary({ ctx, onAdd }: { ctx: Ctx; onAdd: () => void }) {
+function Summary({ ctx, onAdd, onChangeMain }: { ctx: Ctx; onAdd: () => void; onChangeMain: () => void }) {
   const { t } = useI18n();
   const { x, flow, update } = ctx;
-  const { reset } = useCard();
-  const [confirm, setConfirm] = useState(false);
   const head = useRef<HTMLHeadingElement>(null);
-  useEffect(() => head.current?.focus({ preventScroll: true }), []);
+  useEffect(() => { window.scrollTo(0, 0); head.current?.focus({ preventScroll: true }); }, []);
   const value = (v: Value) =>
     "text" in v ? v.text : "it" in v ? x.it(v.it, v.params) : "sym" in v ? x.sn(v.sym) : t(v.key, v.params);
   const open = (key: string) => update(E.edit(flow, key));
   const answers = flow.main ? answerRows(x.bank, flow) : [];
   const history = historyRows(x.bank, flow);
-  const assoc = flow.main ? E.plan(x.bank, flow).associated : [];
   const left = remainingSteps(x.bank, flow);
-  const general = sequence(x.bank, flow).filter((s) => s.qid.startsWith("G_") && !s.qid.startsWith("G_PAST") && !s.qid.startsWith("G_DRUG") && !s.qid.startsWith("G_FAMILY"));
+  const general = sequence(x.bank, { ...flow, quick: false }).filter((s) => s.qid.startsWith("G_") && !s.qid.startsWith("G_PAST") && !s.qid.startsWith("G_DRUG") && !s.qid.startsWith("G_FAMILY"));
 
   const answered = (s: E.Step) => !!flow.answers[s.key] && flow.answers[s.key].kind !== "skip";
   const historyGeneral = general.filter((s) => (s.qid === "G_ALLERGY" || s.qid === "G_MEDS") && answered(s));
-  const otherGeneral = general.filter((s) => s.qid !== "G_ALLERGY" && s.qid !== "G_MEDS" && answered(s));
+  const basics = general.filter((s) => s.qid === "G_NOTES" || s.qid === "G_ONSET");
+  const otherGeneral = general.filter((s) => !basics.includes(s) && !historyGeneral.includes(s) && answered(s));
   const generalRow = (s: E.Step) => (
     <li key={s.key}>
       <button type="button" className="ix-row" onClick={() => open(s.key)}>
@@ -1090,10 +1134,12 @@ function Summary({ ctx, onAdd }: { ctx: Ctx; onAdd: () => void }) {
         {x.it("ui.summaryTitle")}
       </h1>
       <p className="ix-hint">{x.it("ui.summaryHint")}</p>
-      <p className="ix-notice">{x.it("ui.noDiagnosis")}</p>
+      <button type="button" className="primary wide" onClick={() => go("card", "view")}>
+        {x.it("ui.makeCard")}
+      </button>
       <div className="ix-outs">
         {left > 0 && (
-          <button type="button" className="ix-plain" onClick={() => update({ ...flow, done: false })}>
+          <button type="button" className="ix-plain" onClick={() => update({ ...flow, quick: false, done: false })}>
             {t("intake.resume", { n: left })}
           </button>
         )}
@@ -1101,72 +1147,32 @@ function Summary({ ctx, onAdd }: { ctx: Ctx; onAdd: () => void }) {
       </div>
 
       <h2>{x.it("ui.secMain")}</h2>
-      <p className="ix-main">
-        <bdi>{flow.main ? x.sn(flow.main) : flow.mainText}</bdi>
-      </p>
+      <Chips ctx={ctx} onAdd={onAdd} onChangeMain={onChangeMain} />
 
-      {flow.main && (
-        <>
-          <h2>{x.it("ui.secAssoc")}</h2>
-          <div className="ix-chips plain">
-            {assoc.map((sid) => (
-              <span className="ix-chip" key={sid}>
-                <bdi>{x.sn(sid)}</bdi>
-              </span>
-            ))}
-            <button type="button" className="ix-add" onClick={onAdd}>
-              <Plus size={18} aria-hidden /> {x.it("ui.addSymptom")}
-            </button>
-          </div>
-        </>
-      )}
-
+      <ul className="ix-rows">{basics.map(generalRow)}</ul>
       {answers.length > 0 && (
-        <>
-          <h2>{x.it("ui.secAnswers")}</h2>
+        <details className="card-fold" open={answers.some((r) => r.danger || r.note)}>
+          <summary>{x.it("ui.secAnswers")} ({answers.length}) <ChevronDown size={18} aria-hidden /></summary>
           <ul className="ix-rows">{answers.map(row)}</ul>
-        </>
+        </details>
       )}
 
       {(history.length > 0 || historyGeneral.length > 0) && (
-        <>
-          <h2>{x.it("ui.secHistory")}</h2>
+        <details className="card-fold">
+          <summary>{x.it("ui.secHistory")} ({history.length + historyGeneral.length}) <ChevronDown size={18} aria-hidden /></summary>
           <ul className="ix-rows">
             {history.map(row)}
             {historyGeneral.map(generalRow)}
           </ul>
-        </>
+        </details>
       )}
 
       {otherGeneral.length > 0 && (
-        <>
-          <h2>{x.it("ui.secOther")}</h2>
+        <details className="card-fold">
+          <summary>{x.it("ui.secOther")} ({otherGeneral.length}) <ChevronDown size={18} aria-hidden /></summary>
           <ul className="ix-rows">{otherGeneral.map(generalRow)}</ul>
-        </>
+        </details>
       )}
-
-      <div className="ix-actions">
-        <button type="button" className="primary wide" onClick={() => go("card", "view")}>
-          {x.it("ui.makeCard")}
-        </button>
-        <button type="button" className="ghost" aria-expanded={confirm} onClick={() => setConfirm(!confirm)}>
-          <RotateCcw size={18} aria-hidden /> {x.it("ui.restart")}
-        </button>
-        {confirm && (
-          <div className="confirm" role="alertdialog" aria-label={x.it("ui.restartConfirm")}>
-            <p>{x.it("ui.restartConfirm")}</p>
-            <div className="row">
-              <button type="button" onClick={() => setConfirm(false)}>
-                {t("common.cancel")}
-              </button>
-              <button type="button" className="danger" onClick={() => reset()}>
-                {t("common.clear")}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
     </section>
   );
 }
-
