@@ -47,13 +47,16 @@ async function shrink(file: File): Promise<string> {
 type Save = (m: { photos?: string[]; found?: MedFound[]; clear?: boolean }) => Promise<void>;
 
 export function MedBox({ photos, found, save }: { photos: number; found: MedFound[]; save: Save }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const [pending, setPending] = useState("");
+  const regions = useMemo(() => new Intl.DisplayNames([locale], {type:"region"}), [locale]);
   const input = useRef<HTMLInputElement>(null);
   const [thumbs, setThumbs] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [q, setQ] = useState("");
   const results = useMemo(() => findForeign(q).products.slice(0, 6), [q]);
+  const selected = results.find((p) => p.key === pending);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -77,6 +80,7 @@ export function MedBox({ photos, found, save }: { photos: number; found: MedFoun
     run(async () => {
       if (!found.some((f) => f.key === key)) await save({ found: [...found, { key, name }] });
       setQ("");
+      setPending("");
     });
 
   return (
@@ -117,23 +121,25 @@ export function MedBox({ photos, found, save }: { photos: number; found: MedFoun
         <span>
           <Search size={16} aria-hidden /> {t("visit.medFind")}
         </span>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Цитрамон, Panadol, 感冒灵" dir="auto" />
+        <input type="search" value={q} onChange={(e) => {setPending(""); setQ(e.target.value);} } placeholder="Цитрамон, Panadol, 感冒灵" dir="auto" />
       </label>
       {results.length > 0 && (
         <ul className="med-results">
           {results.map((p) => (
             <li key={p.key}>
-              <span>
-                <b dir="auto">{p.name}</b>
-                <small>{p.countries.join(", ")}</small>
-              </span>
-              <button type="button" disabled={busy} onClick={() => pick(p.key, p.name)}>
-                {t("visit.medPick")}
-              </button>
+                <button type="button" className="ux-med-choice" disabled={busy} aria-pressed={p.key === pending} onClick={() => setPending(p.key)}>
+                  <b dir="auto">{p.name}</b>
+                  <small>{p.countries.map((code) => /^[A-Z]{2}$/.test(code) ? regions.of(code) ?? code : code).join(", ")}</small>
+                  <small dir="auto">{p.ingredients.map((i) => [i.inn, i.amount].filter(Boolean).join(" ")).join(" · ")}</small>
+                </button>
             </li>
           ))}
         </ul>
       )}
+      {selected && <div className="confirm">
+        <p>{t("visit.medTitle")} · <strong dir="auto">{selected.name}</strong></p>
+        <button type="button" className="primary" disabled={busy} onClick={() => pick(selected.key,selected.name)}>{t("visit.medPick")} · {t("community.submit")}</button>
+      </div>}
       {q.trim().length >= 2 && !results.length && <p className="muted small">{t("visit.medNone")}</p>}
       {found.length > 0 && (
         <ul className="med-found">

@@ -67,11 +67,13 @@ export function makeText(d: Loaded, locale: string): IntakeText {
     const q = normalize(query);
     if (!q) return [];
     const hit = (w: string[]) => w.findIndex((x) => x.includes(q));
-    // Names that start with the query first, then any match.
+    // Several symptom entries share aliases. Prefer the three general examples on an exact tie.
+    const { fever, cough, stomachache } = d.bank.naru;
+    const example = (id: string) => Number([fever, cough, stomachache].includes(id));
     return words
-      .map((w) => ({ sid: w.sid, at: hit(w.all), starts: w.all.some((x) => x.startsWith(q)) }))
+      .map((w) => ({ sid: w.sid, at: hit(w.all), exact: w.all.includes(q), starts: w.all.some((x) => x.startsWith(q)) }))
       .filter((w) => w.at >= 0)
-      .sort((a, b) => Number(b.starts) - Number(a.starts) || a.at - b.at)
+      .sort((a, b) => Number(b.exact) - Number(a.exact) || (a.exact ? example(b.sid) - example(a.sid) : 0) || Number(b.starts) - Number(a.starts) || a.at - b.at)
       .map((w) => w.sid);
   };
   const byId = new Map(words.map((w) => [w.sid, w.all]));

@@ -35,7 +35,7 @@ function SaveToMe() {
     return (
       <div className="save-to-me">
         <a className="button wide" href={href("me")}>
-          <BookmarkCheck size={18} aria-hidden /> {t("card.savedToMe")}
+          <BookmarkCheck size={18} aria-hidden /> {me.test ? t("ux.demo") : t("card.savedToMe")}
         </a>
       </div>
     );
@@ -106,7 +106,7 @@ export function CardView() {
 
   // This is the student's preview. ShowMode still renders every line, at staff size.
   const pinned = lines.filter((l) => l.danger || l.note ||
-    ["card.chief", "card.associated", "card.onset", "card.allergy", "card.meds", "card.pregnancy"].includes(l.label) && !l.labelIt);
+    ["card.chief", "card.notes", "card.associated", "card.onset", "card.allergy", "card.meds", "card.pregnancy"].includes(l.label) && !l.labelIt);
   const extra = lines.filter((l) => !pinned.includes(l));
   if (!pinned.length) pinned.push(extra.shift()!);
   return (
@@ -136,6 +136,7 @@ export function CardView() {
       </button>
       {more > 0 && <div className="card-extend">
         {hint && <p>{t("card.quickHint")}</p>}
+        <small className="muted">{t("common.optional")}</small>
         <div>
           <button type="button" onClick={() => {
             dismiss();

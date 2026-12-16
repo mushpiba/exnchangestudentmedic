@@ -95,6 +95,8 @@ export function HomeHead() {
               <Bell size={28} aria-hidden />
               <strong>{t("home.bellEmpty")}</strong>
               <p className="muted">{t("home.bellEmptySub")}</p>
+                <p>{t("ux.qr")}</p>
+                <a className="button" href={href("card")} onClick={() => setBell(false)}>{t("card.show")} · {t("nav.card")}</a>
             </div>
           )}
         </BottomSheet>

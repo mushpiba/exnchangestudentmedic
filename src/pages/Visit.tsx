@@ -5,11 +5,12 @@
 // 화면이 보이는 동안 3초마다 다시 가져온다(src/clinic/poll.ts). 호출이 오면 화면 전체로 띄우고 진동·음성으로 알린다.
 // 환자는 언제든 '내 기록 지우기'로 의원 목록에서도 지울 수 있다(동의 철회).
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { BellRing, Check, ClipboardList, FileSignature, HelpCircle, House, Info, Languages, Trash2, Volume2 } from "lucide-react";
+import { BellRing, Check, ClipboardList, FileSignature, HelpCircle, House, Info, Trash2, Volume2 } from "lucide-react";
 import { KO, useI18n, type MessageKey } from "../i18n";
 import type { Locale } from "../i18n/locales";
 import { DESK_LINES, encodeSheet } from "../content/desk";
-import { translateFromKorean, translateUrl } from "../lib/translate";
+import { translateFromKorean } from "../lib/translate";
+import { AskAgain } from "../components/Copy";
 import { href } from "../app/router";
 import { speak } from "../clinic/lang";
 import { usePoll } from "../clinic/poll";
@@ -96,13 +97,8 @@ function LineText({ body }: { body: LineBody }) {
           {ko}
         </p>
       )}
-      {!fixed && !says && mt.tried && locale !== "ko-KR" && (
-        <p className="sheet-translate">
-          <a className="button" href={translateUrl(ko, locale)} target="_blank" rel="noreferrer">
-            <Languages size={16} aria-hidden /> {t("common.translate")}
-          </a>
-        </p>
-      )}
+      {!fixed && locale !== "ko-KR" && (says ? <small>{t("card.autoTranslated")}</small> :
+        mt.tried ? <AskAgain value={ko} /> : <small>{t("intake.translating")}</small>)}
     </>
   );
 }
@@ -116,18 +112,28 @@ type Reply = (msg: Msg, answer: object) => Promise<boolean>;
 
 function AskCard({ msg, reply }: { msg: Msg; reply: Reply }) {
   const { t } = useI18n();
-  const a = (msg.answer?.a as Answer | undefined) ?? undefined;
+  const saved = msg.answer?.a as Answer | undefined;
+  const [draft, setDraft] = useState<Answer>();
+  const [busy, setBusy] = useState(false);
+  const a = draft ?? saved;
   return (
     <>
       <LineText body={msg.body as LineBody} />
       <div className="sheet-buttons" role="group">
         {(["yes", "no", "unknown"] as Answer[]).map((x) => (
-          <button key={x} type="button" aria-pressed={a === x} onClick={() => reply(msg, { a: x })}>
+          <button key={x} type="button" aria-pressed={a === x} disabled={busy} onClick={() => setDraft(x)}>
             {a === x && <Check size={16} aria-hidden />}
             <span>{x === "yes" ? t("common.yes") : x === "no" ? t("common.no") : t("common.unknown")}</span>
           </button>
         ))}
       </div>
+      {a && a !== saved ? (
+        <button type="button" className="primary wide" disabled={busy} onClick={async () => {
+          setBusy(true);
+          if (await reply(msg, { a })) setDraft(undefined);
+          setBusy(false);
+        }}>{t(busy ? "visit.sending" : "visit.submitForm")}</button>
+      ) : saved && <p role="status">{t("visit.answered")} · {t("visit.reanswer")}</p>}
     </>
   );
 }
@@ -168,9 +174,10 @@ function FormCard({ msg, reply, med }: { msg: Msg; reply: Reply; med: MedSlot })
     <>
       <SheetLines rows={rows} answers={answers} onAnswer={(id, a) => setAnswers((p) => ({ ...p, [id]: a }))} showEnglish={false} {...texts} />
       {med(takesMeds(rows, answers))}
+      <p role="status">{t("ux.left", { n: rows.filter((r) => r.kind === "ask" && !answers[r.id]).length })}</p>
       <div className="visit-row">
         <button type="button" className="primary" onClick={() => reply(msg, { answers })}>
-          {msg.answeredAt ? <Check size={18} aria-hidden /> : null} {msg.answeredAt ? t("visit.answered") : t("visit.submitForm")}
+          {msg.answeredAt && JSON.stringify(answers) === JSON.stringify(msg.answer?.answers) ? t("visit.answered") : t("visit.submitForm")}
         </button>
       </div>
     </>
@@ -189,6 +196,7 @@ function FirstSheet({ rows, initial, send, med }: { rows: Row[]; initial: Record
       <h2 className="visit-h">{t("visit.firstTitle")}</h2>
       <SheetLines rows={rows} answers={answers} onAnswer={(id, a) => setAnswers((p) => ({ ...p, [id]: a }))} showEnglish={false} {...texts} />
       {med(takesMeds(rows, answers))}
+      <p role="status">{t("ux.left", { n: rows.filter((r) => r.kind === "ask" && !answers[r.id]).length })}</p>
       {failed && (
         <p className="send-error" role="alert">
           {t("visit.medFailed")}
@@ -345,6 +353,11 @@ export function Visit({ id }: { id: string }) {
     }
   };
   usePoll(refresh, 3000, [id]);
+  useEffect(() => {
+    const resume = () => { if (!document.hidden) void refresh(); };
+    document.addEventListener("visibilitychange", resume);
+    return () => document.removeEventListener("visibilitychange", resume);
+  }, [refresh]);
 
   const reply: Reply = async (msg, answer) => {
     if (!mine) return false;
@@ -415,7 +428,8 @@ export function Visit({ id }: { id: string }) {
   if (staff) return <StaffView rows={rows} answers={inbox.answers} onBack={() => setStaff(false)} />;
 
   const clinic = inbox.clinic.name;
-  const msgs = [...inbox.messages].reverse();
+  const priority = (m: Msg) => m.answeredAt ? 2 : m.kind === "call" ? 0 : 1;
+  const msgs = [...inbox.messages].reverse().sort((a, b) => priority(a) - priority(b));
   const keep = new Date(inbox.keepUntil).toLocaleDateString(locale);
   const first = rows.length > 0 && (!inbox.answeredAt || editing);
 
@@ -450,11 +464,8 @@ export function Visit({ id }: { id: string }) {
         </button>
       </section>
 
-      {first ? (
-        <FirstSheet rows={rows} initial={inbox.answers} send={sendSheet} med={med} />
-      ) : (
-        med(takesMeds(rows, inbox.answers))
-      )}
+      {inbox.answeredAt && !editing && <p role="status">{t("visit.answered")} · <button type="button" onClick={() => setEditing(true)}>{t("visit.reanswer")}</button></p>}
+      {msgs.some((m) => !m.answeredAt) && <button type="button" className="ux-pending" onClick={() => document.querySelector(".visit-msgs")?.scrollIntoView({block:"start"})}>{t("visit.inbox")} · {msgs.filter((m) => !m.answeredAt).length}</button>}
 
       <h2 className="visit-h">{t("visit.inbox")}</h2>
       {msgs.length === 0 && <p className="muted">{t("visit.empty")}</p>}
@@ -490,6 +501,12 @@ export function Visit({ id }: { id: string }) {
           );
         })}
       </ol>
+
+      {first ? (
+        <FirstSheet rows={rows} initial={inbox.answers} send={sendSheet} med={med} />
+      ) : (
+        med(takesMeds(rows, inbox.answers))
+      )}
 
       {inbox.answeredAt && !editing && rows.length > 0 && (
       <details className="visit-mine">

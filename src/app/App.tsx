@@ -35,11 +35,11 @@ import { ClinicQr, Sheet } from "../pages/Sheet";
 import { HomeCare } from "../pages/HomeCare";
 import { Visit } from "../pages/Visit";
 import { Privacy } from "../pages/Privacy";
-import { Me } from "../pages/Me";
+import { Me, TestBar } from "../pages/Me";
 import { Bring } from "../pages/Bring";
 import { Allergy } from "../pages/Allergy";
 import { Arrival } from "../pages/Arrival";
-import { TEST_CLINIC } from "../lib/testMode";
+import { TEST_CLINIC, TEST_PATIENT } from "../lib/testMode";
 import { endClinicTest, restartClinicTest, startClinicTest } from "../clinic/testSeed";
 import { AgreePage, ClinicSettings, SignInPage } from "../pages/clinic/Account";
 import { useAccount, useProfileSync } from "../clinic/account";
@@ -148,6 +148,7 @@ function upFrom(route: string[]): { to: string[]; key: MessageKey } | null {
   if (head === "meds") return { to: ["meds"], key: "med.title" };
   if (head === "card" && ["view", "info"].includes(rest[0])) return { to: ["card"], key: "tab.card" };
   // #/info/flags, #/info/first-visit and #/school/<section> are places on a tab's own screen.
+  if (head === "info" && rest[0] === "guide") return { to: ["info", "articles"], key: "guide.columns" };
   if (head === "info" && rest[0] === "insurance" && rest[1]) return { to: ["info", "insurance"], key: "insurance.title" };
   if (head === "info") return { to: ["info"], key: "nav.guide" };
   if (head === "places" && ["departments", "official"].includes(rest[0])) return { to: ["places"], key: "nav.places" };
@@ -391,7 +392,8 @@ export function App() {
           </a>
         </div>
       </header>
-      {import.meta.env.DEV && <div className="review-tools" lang="ko"><span>화면 검토</span><a href={href("welcome")}>처음으로</a></div>}
+        {TEST_PATIENT && <TestBar />}
+        {import.meta.env.DEV && route[0] !== "me" && <div className="review-tools"><span>{t("common.sample")}</span><a href={href("welcome")}>{t("welcome.setup")}</a></div>}
       {languageOpen && <LanguageDialog onClose={() => setLanguageOpen(false)} />}
       {updateReady && cardInProgress && (
         <div className="update-bar" role="status">

@@ -9,7 +9,7 @@
  "ui.answered": "Đã trả lời {n} câu hỏi",
  "ui.back": "Câu hỏi trước",
  "ui.browse": "Xem theo nhóm",
- "ui.card.drug": "Thuốc đang dùng",
+ "ui.card.drug": "Thuốc đang dùng và đã dùng gần đây",
  "ui.card.family": "Tiền sử gia đình",
  "ui.card.past": "Tiền sử bệnh",
  "ui.chips": "Triệu chứng đã chọn",

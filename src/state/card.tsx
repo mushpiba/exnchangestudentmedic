@@ -1,7 +1,7 @@
 // The symptom card is never sent anywhere. The last one stays on this device for 7 days so a refresh or a
 // closed tab does not lose it (decision 10, 2026-12-02: health information does not leave the device);
 // "Clear" deletes it at once. A signed-in student can also save cards to their own account (src/patient).
-import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
 import type { MessageKey } from "../i18n";
 import { ingredientKey } from "../content/medicines";
 import { sideKey, symptomKey, vasKey } from "../content/symptoms";
@@ -102,9 +102,14 @@ export function reducer(card: Card, action: Action): Card {
     }
     case "addMed":
       if (card.takeItems.some((m) => m.id === action.med.id)) return card;
-      return { ...card, take: "yes", takeItems: [...card.takeItems, action.med] };
+      return { ...card, take: "yes", takeItems: [...card.takeItems, action.med],
+        flow: { ...card.flow, answers: { ...card.flow.answers, G_MEDS: { kind: "values", values: ["yes"] } } } };
     case "removeMed":
-      return { ...card, takeItems: card.takeItems.filter((m) => m.id !== action.id) };
+      const takeItems = card.takeItems.filter((m) => m.id !== action.id);
+      if (takeItems.length || card.takeText) return { ...card, takeItems };
+      const answers = { ...card.flow.answers };
+      delete answers.G_MEDS;
+      return { ...card, takeItems, take: "", flow: { ...card.flow, answers } };
     case "reset":
       return emptyCard();
   }
@@ -141,7 +146,10 @@ export function cardLines(card: Card): Line[] {
   const lines: Line[] = [];
   // The conversational intake builds its own lines (main symptom, associated, onset, answers, history).
   const fromFlow = card.flowLines.length > 0;
-  if (fromFlow) lines.push(...card.flowLines);
+  if (fromFlow) lines.push(...card.flowLines.filter((line) => {
+    if (line.labelIt !== "ui.card.drug" || (!card.takeItems.length && !card.takeText)) return true;
+    return !line.values.some((v) => "key" in v && (v.key === "common.unknown" || v.key === "common.none"));
+  }));
   if (card.main && !fromFlow) lines.push({ label: "card.chief", values: [k(symptomKey(card.main))] });
   if (card.mainText && !fromFlow) lines.push({ label: "card.chief", values: [{ text: card.mainText }], original: true });
   if (card.area || card.side)
@@ -227,7 +235,13 @@ function writeLast(card: Card, empty: boolean) {
 
 export function CardProvider({ children }: { children: ReactNode }) {
   const [card, dispatch] = useReducer(reducer, undefined, readLast);
-  useEffect(() => writeLast(card, cardLines(card).length === 0 && !card.flow.main && !card.flow.mainText), [card]);
+  // Reading an existing draft must not renew its retention period.
+  const previous = useRef(card);
+  useEffect(() => {
+    if (card === previous.current) return;
+    previous.current = card;
+    writeLast(card, cardLines(card).length === 0 && !card.flow.main && !card.flow.mainText);
+  }, [card]);
   const value = useMemo<CardState>(
     () => ({
       card,

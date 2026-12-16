@@ -62,7 +62,7 @@ export interface CommunityApi {
   create(post: NewPost): Promise<string>;
   comment(postId: string, body: string, anonymous: boolean): Promise<void>;
   like(postId: string): Promise<void>;
-  report(postId: string, commentId?: string): Promise<void>;
+  report(postId: string, commentId?: string, reason?: string): Promise<void>;
   remove(postId: string): Promise<void>;
   removeComment(commentId: string): Promise<void>;
 }
@@ -75,12 +75,14 @@ export type BuddyAction = "assign" | "accept" | "decline" | "cancel" | "finish";
 /** A hand raised on someone's request. The name is shown to that student only: it is what they pick on. */
 export type BuddyOffer = { member: string; name: string; note: string; createdAt: string };
 
-/** A request as the rest of the school sees it on the board: the day, not the hour, and no clinic. */
+/** Only the broad region and half-day are public before a match. */
 export type OpenRequest = {
   id: string;
   authorName?: string | null;
   /** Calendar day in Korea, "2026-11-25". */
   day: string;
+  period?: "am" | "pm";
+  area?: string;
   help: Help[];
   locale: string;
   country: string;

@@ -23,6 +23,7 @@ export function CostEstimate({ emergency }: { emergency?: boolean }) {
 
       <div className="cost-switches">
         <strong>{t("insurance.nhis")}</strong>
+      {insured === null && <p className="ix-hint">{t("staff.q.insurance")}</p>}
         <div className="ix-seg two" role="group" aria-label={t("insurance.nhis")}>
           <button type="button" aria-pressed={insured === true} onClick={() => setInsured(true)}>
             {t("cost.insured")}

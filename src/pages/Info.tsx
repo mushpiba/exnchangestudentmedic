@@ -103,7 +103,7 @@ export function Condition({ id }: { id: string }) {
         </ul>
         <p className="muted small">{t("info.pickSymptom")}</p>
         <a className="button primary" href={href("card")}>
-          <ClipboardList size={18} aria-hidden /> {t("info.makeCard")}
+          <ClipboardList size={18} aria-hidden /> {t("intake.heardOther")}
         </a>
       </Section>
       <Section title={t("info.selfCare")}>

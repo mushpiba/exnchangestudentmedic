@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect, useRef } from "react";
 import { ChevronRight, MapPin, MessagesSquare, Moon, Phone, Siren } from "lucide-react";
 import { useI18n } from "../i18n";
 import { nativeName } from "../i18n/locales";
@@ -53,31 +53,29 @@ export function Places() {
   const department = mode === "departments" && (QUICK_DEPTS.includes(requested) || Object.values(CONDITIONS).some((c) => c.depts.includes(requested)) ||
     Object.values(CATEGORY_DEPTS).some((codes) => codes.includes(requested))) ? requested : undefined;
   const isPlaceId = !["official", "night", "er", "departments"].includes(mode);
+  const offset = useRef(0);
+  useEffect(() => {
+    if (mode || !offset.current) return;
+    const frame = requestAnimationFrame(() => { window.scrollTo(0, offset.current); offset.current = 0; });
+    return () => cancelAnimationFrame(frame);
+  }, [mode]);
 
   return (
     <section className="places">
       <PageHead title={t(mode === "departments" ? "places.deptPick" : mode === "official" ? "places.official" : "places.title")} />
 
-      {mode !== "official" && <>
+      <div hidden={mode === "official"}>
       <div>
         <Suspense fallback={<div className="map-loading" role="status">{t("common.loading")}</div>}>
-          <PlaceMap key={[mode, department].join("/")} initialPlaceId={isPlaceId ? mode : undefined} mode={mode} department={department} />
+          <PlaceMap key={[mode === "official" ? "" : mode, department].join("/")} initialPlaceId={isPlaceId ? mode : undefined} mode={mode} department={department} />
         </Suspense>
       </div>
       <nav className="hub-links">
         {mode !== "departments" && <a href={href("places", "departments")}><MapPin size={20} aria-hidden /><span>{t("places.deptPick")}</span><ChevronRight className="flip" size={18} aria-hidden /></a>}
-        <a href={href("places", "official")}><Phone size={20} aria-hidden /><span>{t("places.official")}</span><ChevronRight className="flip" size={18} aria-hidden /></a>
+        <a onClick={() => { offset.current = window.scrollY; }} href={href("places", "official")}><Phone size={20} aria-hidden /><span>{t("places.official")}</span><ChevronRight className="flip" size={18} aria-hidden /></a>
         <a href={href("community","review")}><MessagesSquare size={20} aria-hidden /><span>{t("places.reviews")}</span><ChevronRight className="flip" size={18} aria-hidden /></a>
       </nav>
-      </>}
-      {!mode && <div className="link-tiles">
-        <a className="tile" href={href("places","night")}>
-          <Moon aria-hidden /> {t("places.evening")} · {t("places.kind.pharmacy")}
-        </a>
-        <a className="tile danger" href={href("places","er")}>
-          <Siren aria-hidden /> {t("places.kind.er")}
-        </a>
-      </div>}
+      </div>
 
       {mode === "official" && <div>
         <p className="muted">{t("places.callToConfirm")}</p>

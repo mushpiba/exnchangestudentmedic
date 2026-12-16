@@ -104,19 +104,15 @@ function seed(): Post[] {
   return posts.map((p) => ({ ...p, excerpt: p.body.slice(0, 90), comments: p.thread.length }));
 }
 
-/** The calendar day, as the student's own clock reads it -- the board shows a date, never an hour. */
-const localDay = (iso: string) => {
-  const d = new Date(iso);
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-};
+const localDay = (iso: string) => new Date(Date.parse(iso) + 9 * 3600000).toISOString().slice(0, 10);
 const inDays = (d: number) => localDay(new Date(Date.now() + d * 86400_000).toISOString());
 
 let posts = seed();
 let requests: (BuddyRequest & { anonymous?: boolean })[] = [];
 /** Two requests from other students, so the board and raising a hand can be tried out in preview. */
 let board: OpenRequest[] = [
-  { id: "ob1", authorName: "Minh", day: inDays(2), help: ["move", "reception"], locale: "vi-VN", country: "VN", offers: 1, mine: false, offered: false },
-  { id: "ob2", day: inDays(4), help: ["payment", "pharmacy"], locale: "ru-RU", country: "UZ", offers: 0, mine: false, offered: false },
+  { id: "ob1", period: "am", area: "미추홀구", authorName: "Minh", day: inDays(2), help: ["move", "reception"], locale: "vi-VN", country: "VN", offers: 1, mine: false, offered: false },
+  { id: "ob2", period: "pm", area: "제물포구", day: inDays(4), help: ["payment", "pharmacy"], locale: "ru-RU", country: "UZ", offers: 0, mine: false, offered: false },
 ];
 let counter = 0;
 const id = (prefix: string) => prefix + ++counter;
@@ -147,6 +143,7 @@ export function createPreview() {
         excerpt: input.body.slice(0, 90),
         locale: input.locale,
         authorKind: input.authorKind,
+        authorName: input.anonymous ? undefined : "Sample",
         country: input.country,
         createdAt: new Date().toISOString(),
         likes: 0,
@@ -161,7 +158,7 @@ export function createPreview() {
       posts = [post, ...posts];
       return post.id;
     },
-    async comment(postId, body) {
+    async comment(postId, body, anonymous) {
       posts = posts.map((p) => {
         if (p.id !== postId) return p;
         const mineBefore = p.thread.find((c) => c.mine && typeof c.who === "number");
@@ -169,7 +166,7 @@ export function createPreview() {
         const who = p.mine ? "author" : (mineBefore?.who ?? nextNumber);
         return {
           ...p,
-          thread: [...p.thread, { id: id("c"), body, createdAt: new Date().toISOString(), who, mine: true }],
+          thread: [...p.thread, { id: id("c"), body, createdAt: new Date().toISOString(), who, name: anonymous ? undefined : "Sample", mine: true }],
         };
       });
     },
@@ -222,6 +219,8 @@ export function createPreview() {
         .map((r) => ({
           id: r.id,
           day: localDay(r.startsAt),
+          period: new Date(new Date(r.startsAt).getTime() + 9 * 3600000).getUTCHours() < 12 ? "am" : "pm",
+          area: r.place?.match(/미추홀구|제물포구|연수구|남동구|부평구|계양구|서구|검단구|영종구/)?.[0],
           authorName: r.anonymous === false ? "Sample" : null,
           help: r.help,
           locale: r.locale,

@@ -36,7 +36,8 @@ export function sequence(bank: Bank, flow: Flow): Step[] {
   // thing is not a repeat -- the answers differ -- but one symptom asking it twice, which happens where
   // two question ids carry the same wording, reads as a bug and is dropped.
   const said = new Set<string>();
-  const asked = plan(bank, flow).steps.filter((s) => {
+  const steps = plan(bank, flow).steps;
+  const asked = steps.filter((s) => {
     if (isClinicOnly(s.qid)) return false;
     const words = s.owner + "|" + bank.questions[s.qid].q;
     if (said.has(words)) return false;

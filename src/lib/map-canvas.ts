@@ -3,7 +3,7 @@ import { markerIconUrl, type FacilitySymbol } from "../content/facility-symbols"
 import "leaflet/dist/leaflet.css";
 
 type Point = { lat: number; lng: number };
-type Pin = Point & { radius: number; color: string; border: string; weight: number; symbol?: FacilitySymbol; label?: string; onSelect?: () => void };
+type Pin = Point & { radius: number; color: string; border: string; weight: number; symbol?: FacilitySymbol; count?: number; label?: string; onSelect?: () => void };
 
 type Canvas = {
   provider: "naver" | "osm";
@@ -118,7 +118,7 @@ async function naverCanvas(container: HTMLElement, center: Point, preview: boole
           zIndex: pin.symbol === "er" ? 1000 : undefined,
           icon: {
             ...(pin.symbol ? { url: markerIconUrl(pin.symbol), scaledSize: new maps.Size(diameter, diameter) } : {
-              content: `<span aria-hidden="true" style="display:block;box-sizing:border-box;width:${diameter}px;height:${diameter}px;border-radius:50%;background:${pin.color};border:${pin.weight}px solid ${pin.border}"></span>`,
+              content: pin.count ? `<span class="ux-pin">${pin.count}</span>` : `<span aria-hidden="true" style="display:block;box-sizing:border-box;width:${diameter}px;height:${diameter}px;border-radius:50%;background:${pin.color};border:${pin.weight}px solid ${pin.border}"></span>`,
             }),
             size: new maps.Size(diameter, diameter),
             anchor: new maps.Point(pin.radius, pin.radius),
@@ -149,7 +149,10 @@ function osmCanvas(container: HTMLElement, center: Point, preview: boolean): Can
     draw(pins) {
       layer.clearLayers();
       for (const pin of pins) {
-        const marker = pin.symbol ? L.marker(pin, {
+        const marker = pin.count ? L.marker(pin, {
+          icon: L.divIcon({ html: String(pin.count), className: "ux-pin", iconSize: [32, 32] }),
+          title: pin.label,
+        }) : pin.symbol ? L.marker(pin, {
           icon: L.icon({ iconUrl: markerIconUrl(pin.symbol), iconSize: [pin.radius * 2, pin.radius * 2], iconAnchor: [pin.radius, pin.radius] }),
           alt: pin.label ?? "", interactive: !!pin.onSelect, keyboard: false,
           zIndexOffset: pin.symbol === "er" ? 1000 : 0,

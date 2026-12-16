@@ -1,5 +1,5 @@
 // Korean-healthcare guide: column list (on the guide tab), one column, and "my country vs Korea".
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Globe2, Newspaper } from "lucide-react";
 import { useI18n } from "../i18n";
 import { href } from "../app/router";
@@ -9,7 +9,7 @@ import { CHARTS, COLUMNS, COLUMN_FIGURES, COLUMN_SOURCES, useGuideText, type Blo
 import homeSources from "../content/guide/home-sources.json";
 import { FLAGS } from "../content/conditions";
 import { FlagList } from "./Info";
-import { HOME_COUNTRIES, LOCALE_COUNTRY, WORLD_BANK_SOURCE, figure, figureSource, type Country, type Indicator } from "../content/guide/figures";
+import { HOME_COUNTRIES, WORLD_BANK_SOURCE, figure, figureSource, type Country, type Indicator } from "../content/guide/figures";
 
 function useRegionName() {
   const { locale } = useI18n();
@@ -24,23 +24,21 @@ function useRegionName() {
   }, [locale]);
 }
 
-/** A chart from CHARTS, with the student's country added and emphasised. */
+/** Article charts use the countries in the chart definition, independent of language. */
 function GuideChart({ id, text }: { id: ChartId; text: GuideText }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const region = useRegionName();
   const def = CHARTS[id];
   const words = text.charts[id];
   if (!def || !words) return null;
-  const home = LOCALE_COUNTRY[locale];
-  const countries = home && !def.countries.includes(home) ? [...def.countries, home] : def.countries;
-  const bars: Bar[] = countries.flatMap((c) => {
+  const bars: Bar[] = def.countries.flatMap((c) => {
     const f = def.figure(c);
-    return f ? [{ key: c, label: region(c), value: f[0], year: f[1], tone: c === "KR" ? "korea" : c === home ? "home" : "other" } as Bar] : [];
+    return f ? [{ key: c, label: region(c), value: f[0], year: f[1], tone: c === "KR" ? "korea" : "other" } as Bar] : [];
   });
   if (def.avg) bars.push({ key: "OECD", label: t("guide.oecdAvg"), value: def.avg[0], year: def.avg[1], tone: "avg" });
   bars.sort((a, b) => b.value - a.value);
   // Taiwan's figure comes from its own government statistics, not the chart's source.
-  const tw = home === "TW" && def.indicator && bars.some((b) => b.key === "TW") ? t(`guide.tw.${def.indicator}` as const) : "";
+  const tw = def.indicator && bars.some((b) => b.key === "TW") ? t(`guide.tw.${def.indicator}` as const) : "";
   const note = [words.note, tw].filter(Boolean).join(" ") || undefined;
   const sources = tw && def.indicator ? [def.source(), figureSource("TW", def.indicator)] : def.source();
   return <BarChart title={words.title} note={note} bars={bars} source={sources} />;
@@ -51,7 +49,7 @@ function Blocks({ blocks, text }: { blocks: Block[]; text: GuideText }) {
     <>
       {blocks.map((b, i) => {
         if ("p" in b) return <p key={i}>{b.p}</p>;
-        if ("h" in b) return <h2 key={i}>{b.h}</h2>;
+        if ("h" in b) return <h2 id={"section-" + i} tabIndex={-1} key={i}>{b.h}</h2>;
         if ("list" in b)
           return (
             <ul key={i} className="guide-list">
@@ -112,18 +110,25 @@ function FigureTag({ f }: { f: ColumnFigure }) {
 }
 
 /** Top of the guide tab: the comparison card and the column list. */
+let lastArticle = "";
 export function GuideHome() {
   const { t, locale } = useI18n();
   const text = useGuideText(locale);
-  const region = useRegionName();
-  const home = LOCALE_COUNTRY[locale];
+  useEffect(() => {
+    if (!text || !lastArticle) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("article-" + lastArticle)?.scrollIntoView({ block: "center" });
+      lastArticle = "";
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [text]);
   return (
     <>
       <a className="compare-card" href={href("info", "compare")}>
         <Globe2 size={26} aria-hidden />
         <span>
           <strong>{t("guide.compare")}</strong>
-          <small>{home ? region(home) + " · " + region("KR") : t("guide.compareSub")}</small>
+          <small>{t("guide.compareSub")}</small>
         </span>
         <ChevronRight className="flip" size={20} aria-hidden />
       </a>
@@ -134,7 +139,7 @@ export function GuideHome() {
           <ul className="column-list">
             {COLUMNS.filter((id) => text.columns[id]).map((id) => (
               <li key={id}>
-                <a href={href("info", "guide", id)}>
+                <a id={"article-" + id} onClick={() => { lastArticle = id; }} href={href("info", "guide", id)}>
                   <Newspaper size={20} aria-hidden />
                   <span>
                     <strong>{text.columns[id]!.title}</strong>
@@ -185,6 +190,12 @@ export function GuideColumn({ id }: { id: string }) {
       ) : (
         <>
           <PageHead title={column.title} intro={column.lead} icon={<Newspaper />} />
+          <nav className="ux-toc" aria-label={column.title}>
+            {column.blocks.map((b, i) => "h" in b && <button type="button" key={i} onClick={() => {
+              const heading = document.getElementById("section-" + i);
+              heading?.focus({ preventScroll: true }); heading?.scrollIntoView();
+            }}>{b.h}</button>)}
+          </nav>
           <Figures id={id as ColumnId} />
           <Blocks blocks={column.blocks} text={text} />
           <Section title={t("guide.sources")}>
@@ -209,16 +220,16 @@ export function GuideCompare() {
   const { t, locale } = useI18n();
   const text = useGuideText(locale);
   const region = useRegionName();
-  const own = LOCALE_COUNTRY[locale];
-  const [country, setCountry] = useState<Exclude<Country, "KR">>(own ?? HOME_COUNTRIES[0]);
-  const words = text?.home[country];
+  const [country, setCountry] = useState<Country>("KR");
+  const words = country === "KR" ? undefined : text?.home[country];
   const sources = (homeSources as Record<string, { summary?: string; points: string[] }>)[country];
   return (
     <article className="guide-compare">
       <PageHead title={t("guide.compare")} intro={t("guide.compareIntro")} icon={<Globe2 />} />
       <label className="field">
         <span>{t("guide.pickCountry")}</span>
-        <select value={country} onChange={(e) => setCountry(e.target.value as Exclude<Country, "KR">)}>
+        <select value={country} onChange={(e) => setCountry(e.target.value as Country)}>
+          <option value="KR">{region("KR")}</option>
           {HOME_COUNTRIES.map((c) => (
             <option key={c} value={c}>
               {region(c)}
@@ -251,16 +262,16 @@ export function GuideCompare() {
           </ul>
         </Section>
       ) : (
-        text && <Notice>{t("guide.onlyNumbers")}</Notice>
+        country !== "KR" && text && <Notice>{t("guide.onlyNumbers")}</Notice>
       )}
 
       <Section title={t("guide.numbers")}>
         {COMPARE.map((ind) => {
-          const pair = ([country, "KR"] as Country[]).flatMap((c) => {
+          const pair = ((country === "KR" ? ["KR"] : [country, "KR"]) as Country[]).flatMap((c) => {
             const f = figure(c, ind);
             return f ? [{ key: c, label: region(c), value: f[0], year: f[1], tone: c === "KR" ? "korea" : "home" } as Bar] : [];
           });
-          return pair.length === 2 ? (
+          return pair.length === (country === "KR" ? 1 : 2) ? (
             <BarChart
               key={ind}
               title={t(`guide.ind.${ind}` as const)}

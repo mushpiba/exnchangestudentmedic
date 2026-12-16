@@ -15,7 +15,7 @@ const SCENES: Scene[] = [
   {
     label: "show.group.desk",
     questions: [
-      "staff.q.firstVisit", "staff.q.reservation", "staff.q.insurance", "staff.q.schoolInsurance",
+      "staff.q.firstVisit", "staff.q.reservation", "staff.q.insurance", "ux.id", "staff.q.schoolInsurance",
       "staff.q.interpreter", "staff.q.companion", "staff.q.koreanFriend",
     ],
     statements: [
@@ -115,14 +115,22 @@ export function ShowMode() {
           <ArrowLeft className="flip" size={20} aria-hidden /> {t("show.exit")}
         </button>
         <button type="button" aria-pressed={large} onClick={() => setLarge(!large)}>
-          <Type size={20} aria-hidden /> {t("show.bigger")}
+          <Type size={20} aria-hidden /> <span dir="ltr">{large ? "A−" : "A+"}</span>
         </button>
       </header>
 
+      <button type="button" className="staff-jump" lang="ko" onClick={() => {
+        setPanel(true);
+        requestAnimationFrame(() => {
+          const toggle = document.querySelector<HTMLButtonElement>(".staff-toggle");
+          toggle?.focus({ preventScroll: true });
+          toggle?.scrollIntoView({ block: "start" });
+        });
+      }}>{tk("show.staffQuestions")} ↓</button>
       <article className="slip card" lang="ko" dir="ltr">
         <div className="slip-stub">
           <h1 className="card-title">{tk("card.title")}</h1>
-          <p className="for-staff">{tk("card.forStaff")}</p>
+          <p className="for-staff">{locale === "ko-KR" ? "쉬운 말로 천천히 설명해 주세요." : tk("card.forStaff") + " " + koreanName(locale) + " 안내를 원합니다."}</p>
           <p className="lang-line">
             <span>{tk("card.language")}</span>
             <strong>{koreanName(locale)}</strong>

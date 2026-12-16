@@ -62,19 +62,6 @@ export function Allergy() {
   return (
     <section className="allergy">
       <PageHead title={t("allergy.title")} intro={t("allergy.intro")} icon={<ShieldAlert />} />
-
-      <Section title={t("allergy.pick")}>
-        <h3 className="allergy-group">{t("allergy.groupLabelled")}</h3>
-        <div className="allergy-chips">{ALLERGENS.filter((a) => a.labelled).map((a) => chip(a.id))}</div>
-        <h3 className="allergy-group">{t("allergy.groupOther")}</h3>
-        <p className="muted">{t("allergy.groupOtherNote")}</p>
-        <div className="allergy-chips">{ALLERGENS.filter((a) => !a.labelled).map((a) => chip(a.id))}</div>
-        <label className="allergy-other">
-          <span>{t("allergy.other")}</span>
-          <input type="text" dir="auto" value={saved.other} maxLength={80} placeholder={t("allergy.otherHint")} onChange={(e) => update(() => ({ other: e.target.value }))} />
-        </label>
-      </Section>
-
       <Section>
         <label className="allergy-toggle">
           <input type="checkbox" checked={saved.severe} onChange={(e) => update(() => ({ severe: e.target.checked }))} />
@@ -86,8 +73,20 @@ export function Allergy() {
         </label>
         {saved.epi && <p className="muted">{t("allergy.epiNote")}</p>}
       </Section>
+      <Section title={t("allergy.pick")}>
+        <h3 className="allergy-group">{t("allergy.groupLabelled")}</h3>
+        <div className="allergy-chips">{ALLERGENS.filter((a) => a.labelled).map((a) => chip(a.id))}</div>
+        <h3 className="allergy-group">{t("allergy.groupOther")}</h3>
+        <p className="muted">{t("allergy.groupOtherNote")}</p>
+        <div className="allergy-chips">{ALLERGENS.filter((a) => !a.labelled).map((a) => chip(a.id))}</div>
+        <label className="allergy-other">
+          <span>{t("allergy.other")}</span>
+          <input type="text" dir="auto" value={saved.other} maxLength={80} placeholder={t("allergy.otherHint")} onChange={(e) => update(() => ({ other: e.target.value }))} />
+        </label>
+          <small>{t("card.originalNote")}</small>
+      </Section>
 
-      <div className="allergy-actions">
+      <div className={ready ? "allergy-actions ux-preview" : "allergy-actions"}>
         <button type="button" className="primary" disabled={!ready} onClick={() => setShow("food")}>
           <Utensils size={18} aria-hidden /> {t("allergy.showFood")}
         </button>

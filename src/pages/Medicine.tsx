@@ -66,7 +66,7 @@ export function MedsMenu() {
         </a>
         <a className="meds-big" href={href("meds", "korea")}>
           <MedsKoreaArt />
-          <span className="mb-title">{t("meds.fromKorea")}</span>
+          <span className="mb-title">{t("ux.korea")}</span>
           <span className="mb-sub">{t("home.medsSub")}</span>
         </a>
       </div>
@@ -77,7 +77,7 @@ export function MedsMenu() {
 
 export function Medicine() {
   const { t, tk } = useI18n();
-  const { card, addMed } = useCard();
+  const { card, addMed, removeMed } = useCard();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
@@ -87,6 +87,9 @@ export function Medicine() {
   const [failed, setFailed] = useState(false);
   const [added, setAdded] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [includeOverlap, setIncludeOverlap] = useState(false);
+  const clearChoice = () => { setConfirmed(false); setIncludeOverlap(false); setAdded(false); };
   const run = useRef(0);
 
   useEffect(() => {
@@ -104,7 +107,7 @@ export function Medicine() {
     setProgress(0);
     setResult(null);
     setFailed(false);
-    setAdded(false);
+    clearChoice();
     try {
       const recognized = await readText(picked, (p) => id === run.current && setProgress(p));
       if (id !== run.current) return;
@@ -125,11 +128,13 @@ export function Medicine() {
     setFile(null);
     setText("");
     setFailed(false);
-    setAdded(false);
+    clearChoice();
     setResult(value.trim().length >= 2 ? analyze(value) : null);
   }
 
   const ingredientIds = result?.ingredients.map((i) => i.id) ?? [];
+  const medId = (result?.products[0] ?? ingredientIds.join("+")) + ":" + ingredientIds.join("+");
+  const exists = card.takeItems.some((m) => m.id === medId);
   const duplicates = useMemo(
     () => overlap(ingredientIds, card.takeItems.flatMap((m) => m.ingredients)),
     [ingredientIds.join(), card.takeItems],
@@ -139,8 +144,9 @@ export function Medicine() {
 
   return (
     <section className="medicine">
-      <PageHead title={t("meds.fromKorea")} intro={t("med.intro")} icon={<Languages />} />
+      <PageHead title={t("ux.korea")} intro={t("med.intro")} icon={<Languages />} />
       <PhotoRow onPick={read} busy={progress !== null} />
+      <small>{t("med.knownCount", { n: Object.keys(INGREDIENTS).length, m: Object.keys(PRODUCTS).length })}</small>
       <p className="muted small">
         <ShieldCheck size={14} aria-hidden /> {t("med.firstLoad")}
       </p>
@@ -168,6 +174,7 @@ export function Medicine() {
 
       {result && (
         <div className="med-result" aria-live="polite">
+          <small>{t("app.notice")}</small>
           {result.rx && <p className="flag rx">{t("med.rxSeen")}</p>}
           {result.otc && <p className="flag otc">{t("med.otcSeen")}</p>}
           {result.bag && <p className="flag">{t("med.bagSeen")}</p>}
@@ -190,6 +197,7 @@ export function Medicine() {
                   <Out href={officialItem(PRODUCTS[p].itemSeq)}>{t("med.official")}</Out>
                 </div>
               ))}
+              {result.products.length === 1 && <label className="check"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />{t("visit.medPick")} · {productNames[0]}</label>}
             </section>
           )}
 
@@ -234,10 +242,10 @@ export function Medicine() {
               <button
                 type="button"
                 className="primary"
-                disabled={added}
+                disabled={exists || result.products.length > 1 || (result.products.length === 1 && !confirmed)}
                 onClick={() => {
                   addMed({
-                    id: (result.products[0] ?? ingredientIds.join("+")) + ":" + ingredientIds.join("+"),
+                    id: medId,
                     name: productNames[0] ?? ingredientIds.map((i) => tk(ingredientKey(i))).join(" + "),
                     ingredients: ingredientIds,
                   });
@@ -245,14 +253,12 @@ export function Medicine() {
                 }}
               >
                 {added ? <Check aria-hidden /> : <ClipboardPlus aria-hidden />}
-                {added ? t("med.added") : t("med.addToCard")}
+                {exists ? t("med.added") : t("med.addToCard")}
               </button>
             )}
-            {added && (
-              <a className="button" href={href("card")}>
-                {t("nav.card")}
-              </a>
-            )}
+            {exists && <a className="button" href={href("card", "view")}>{t("nav.card")}</a>}
+            {added && exists && <button type="button" onClick={() => { removeMed(medId); setAdded(false); }}>{t("ux.undo")}</button>}
+            {duplicates.length > 0 && <label className="check"><input type="checkbox" checked={includeOverlap} onChange={(e) => setIncludeOverlap(e.target.checked)} />{t("ux.overlap")}</label>}
             <button type="button" onClick={() => setAsking(true)}>
               {t("med.askPharmacist")}
             </button>
@@ -263,7 +269,7 @@ export function Medicine() {
             <details className="recognized">
               <summary>{t("med.recognized")}</summary>
               <p className="muted">{t("med.recognizedHint")}</p>
-              <textarea dir="auto" value={text} onChange={(e) => { setText(e.target.value); setResult(analyze(e.target.value)); setAdded(false); }} />
+              <textarea dir="auto" value={text} onChange={(e) => { setText(e.target.value); setResult(analyze(e.target.value)); clearChoice(); }} />
               <button type="button" onClick={() => setResult(analyze(text))}>
                 {t("med.reanalyze")}
               </button>
@@ -272,13 +278,14 @@ export function Medicine() {
         </div>
       )}
 
-      {!result && !file && (
-        <p className="muted small">
-          {t("med.knownCount", { n: Object.keys(INGREDIENTS).length, m: Object.keys(PRODUCTS).length })}
-        </p>
-      )}
       <p className="disclaimer">{t("disclaimer.otc")}</p>
-      {asking && <PhraseOverlay phrase="med.askPharmacistLine" kind="say" onClose={() => setAsking(false)} />}
+      {asking && <PhraseOverlay phrase="med.askPharmacistLine" kind="say" details={[
+        ...(confirmed ? productNames : []),
+        ...(!includeOverlap ? [] : [
+          ...card.takeItems.filter((m) => m.ingredients.some((id) => duplicates.includes(id))).map((m) => "복용 중인 약 · " + m.name),
+          "겹치는 성분을 확인해 주세요. " + duplicates.map((id) => tk(ingredientKey(id))).join(", "),
+        ]),
+      ]} onClose={() => setAsking(false)} />}
     </section>
   );
 }

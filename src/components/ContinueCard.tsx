@@ -10,15 +10,18 @@ import { ARRIVAL_IDS } from "../content/arrival";
 import { myVisits } from "../clinic/server";
 import { useIntakeText } from "../intake/text";
 import { answeredSteps, currentStep, sequence } from "../intake/sequence";
+import { alerts } from "../intake/engine";
 
 function CardProgress() {
   const { t } = useI18n();
   const { card } = useCard();
   const { text } = useIntakeText();
   if (!text) return <Shell to={href("card")} Icon={ClipboardList} label={t("cont.label")} title={t("cont.cardTitle")} />;
+  if (alerts(text.bank, card.flow).some((a) => a.level !== "note"))
+    return <Shell to={href("card")} Icon={Hospital} label={t("card.dangerSign")} title={t("cont.cardTitle")} />;
   const step = currentStep(text.bank, card.flow);
   if (!step)
-    return <Shell to={href("card", "view")} Icon={ClipboardList} label={t("cont.label")} title={t("cont.doneTitle")} sub={t("cont.doneSub")} />;
+    return <Shell to={href("card", "view")} Icon={ClipboardList} label={t("nav.card")} title={t("cont.doneTitle")} sub={t("cont.doneSub")} />;
   const n = answeredSteps(text.bank, card.flow);
   const total = sequence(text.bank, card.flow).length;
   return (
@@ -67,7 +70,7 @@ export function ContinueCard({ activeOnly = false }: { activeOnly?: boolean }) {
   const today = new Date().toDateString();
   const visit = myVisits().find((v) => new Date(v.at).toDateString() === today);
 
-  if (visit)
+  if (visit && !(card.flow.main || card.flow.mainText))
     return (
       <Shell to={href("v", visit.id)} Icon={Hospital} label={t("cont.label")} title={t("cont.visitTitle")} sub={visit.clinic} />
     );

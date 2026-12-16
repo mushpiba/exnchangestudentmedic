@@ -27,7 +27,7 @@ export function Bring({ documentsOnly = false }: { documentsOnly?: boolean }) {
   const { t } = useI18n();
   const { lines } = useCard();
   const [done, setDone] = useState<string[]>(read);
-  const [say, setSay] = useState(false);
+  const [say, setSay] = useState<"bring.askReceipt" | "ux.cert" | null>(null);
   const save = (next: string[]) => {
     setDone(next);
     try {
@@ -65,17 +65,20 @@ export function Bring({ documentsOnly = false }: { documentsOnly?: boolean }) {
       </>}
       <Section title={t("bring.after")}>
         {documentsOnly && <p className="muted">{t("insurance.privateTip")}</p>}
+        <p className="muted small">{t("ux.received")}</p>
         {list(documentsOnly ? AFTER.filter((item) => item.id !== "rx").map(({ id }) => ({ id })) : AFTER)}
-        <button type="button" className="say" onClick={() => setSay(true)}>
-          <MessageCircleMore size={16} aria-hidden /> {t("campus.sayThis")}
-        </button>
+        {(["bring.askReceipt", "ux.cert"] as const).map((key) => (
+          <button key={key} type="button" className="say" onClick={() => setSay(key)}>
+            <MessageCircleMore size={16} aria-hidden /> {t(key)}
+          </button>
+        ))}
       </Section>
       {!documentsOnly && done.length > 0 && (
         <button type="button" onClick={() => save([])}>
           <RotateCcw size={18} aria-hidden /> {t("bring.reset")}
         </button>
       )}
-      {say && <PhraseOverlay phrase="bring.askReceipt" kind="say" onClose={() => setSay(false)} />}
+      {say && <PhraseOverlay phrase={say} kind="say" onClose={() => setSay(null)} />}
     </section>
   );
 }

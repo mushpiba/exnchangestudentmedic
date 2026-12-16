@@ -8,11 +8,12 @@
 // 의원이 직접 적은 줄만 미리 번역된 것이 없어서, 화면이 열릴 때 번역한다(src/lib/translate.ts).
 // 번역이 이상해 보이면 대조할 것이 두 개 있다 — 아래에 늘 있는 한국어 원문과, 켜고 끄는 영어.
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Globe, Languages, UserPlus } from "lucide-react";
+import { ArrowLeft, Check, Globe, UserPlus } from "lucide-react";
 import { KO, useEnglish, useI18n, type MessageKey } from "../i18n";
 import { LOCALES, koreanName, nativeName } from "../i18n/locales";
 import { DESK_LINES, DESK_URGENT, type OwnLine } from "../content/desk";
-import { translateFromKorean, translateUrl } from "../lib/translate";
+import { translateFromKorean } from "../lib/translate";
+import { AskAgain } from "../components/Copy";
 import { href } from "../app/router";
 import { NaruMark } from "../components/art";
 import { KoreanAnswers } from "../clinic/answers";
@@ -183,14 +184,8 @@ export function SheetLines({
                 {row.ko}
               </p>
             )}
-            {/* 기기도 서버도 이 언어를 못 하면 남는 길은 바깥 번역기다. 환자가 직접 누를 때만 열린다. */}
-            {row.own && !says && tried && locale !== "ko-KR" && (
-              <p className="sheet-translate">
-                <a className="button" href={translateUrl(row.ko, locale)} target="_blank" rel="noreferrer">
-                  <Languages size={16} aria-hidden /> {t("common.translate")}
-                </a>
-              </p>
-            )}
+            {row.own && locale !== "ko-KR" && (says ? <small>{t("card.autoTranslated")}</small> :
+              tried ? <AskAgain value={row.ko} /> : <small role="status">{t("intake.translating")}</small>)}
             {row.kind === "ask" && onAnswer && (
               <div className="sheet-buttons" role="group">
                 {(["yes", "no", "unknown"] as Answer[]).map((a) => (
@@ -289,7 +284,7 @@ function RegisterPanel({ code, clinic }: { code: string; clinic: string }) {
       <h2 id="send-title">{t("visit.consentTitle")}</h2>
       <label className="field">
         <span>{t("visit.name")}</span>
-        <input type="text" value={name} maxLength={60} autoComplete="name" placeholder={t("visit.nameHint")} onChange={(e) => setName(e.target.value)} />
+        <input type="text" name="patient-name" value={name} maxLength={60} autoComplete="name" placeholder={t("visit.nameHint")} onChange={(e) => setName(e.target.value)} />
       </label>
       <ul className="consent-points">
         {CONSENT_POINTS.map((k) => (
@@ -318,7 +313,7 @@ function RegisterPanel({ code, clinic }: { code: string; clinic: string }) {
         </span>
       </label>
       <p>
-        <a href={href("privacy")} target="_blank" rel="noreferrer">
+        <a href={href("privacy") + "?desk"} target="_blank" rel="noreferrer">
           {t("visit.privacy")}
         </a>
       </p>
@@ -344,6 +339,11 @@ export function Sheet({ picked, own, clinic, needsCheckIn = false }: { picked: n
   const mine = { lang: locale, dir: rtl ? "rtl" : "ltr" } as const;
   const rows = useRows(needsCheckIn ? picked.filter((i) => DESK_LINES[i]?.k !== "staff.s.wait") : picked, own);
   const texts = useOwnTranslations(rows, showEnglish);
+  useEffect(() => {
+    if (!needsCheckIn || showStaff) return;
+    window.scrollTo(0, 0);
+    document.getElementById("unregistered")?.focus({ preventScroll: true });
+  }, [needsCheckIn, showStaff]);
 
   if (!rows.length && !needsCheckIn)
     return (
@@ -364,15 +364,15 @@ export function Sheet({ picked, own, clinic, needsCheckIn = false }: { picked: n
           {clinic}
         </p>
       )}
-      {needsCheckIn && <p className="sheet-lead">{t("visit.skipLead")}</p>}
+      {needsCheckIn && <p className="sheet-lead ux-unregistered" tabIndex={-1} id="unregistered">{t("visit.skipLead")}</p>}
       {rows.length > 0 && (
         <SheetLines rows={rows} answers={answers} onAnswer={(id, a) => setAnswers((prev) => ({ ...prev, [id]: a }))} showEnglish={showEnglish} {...texts} />
       )}
       <div className="sheet-foot">
-        {asked.length > 0 && <p>{t("common.selected", { n: Object.keys(answers).length })} / {asked.length}</p>}
+        {asked.length > 0 && <p aria-live="polite">{t("common.selected", { n: Object.keys(answers).length })} / {asked.length} · {t("ux.left", { n: asked.length - Object.keys(answers).length })}</p>}
         <span className="sheet-foot-actions">
           <button type="button" className="primary" onClick={() => setShowStaff(true)}>
-            {t("common.show")}
+            {t("card.show")}
           </button>
         </span>
       </div>
@@ -423,13 +423,10 @@ export function ClinicQr({ code }: { code: string }) {
       </p>
       <h1>{t("visit.registerTitle", { clinic: got.name })}</h1>
       <p>{t("visit.registerLead")}</p>
+      <p className="ix-hint">{t("visit.consentWho", { clinic: got.name })} {t("visit.consentKeep", { days: KEEP_DAYS })}</p>
+      <button type="button" onClick={() => setSkip(true)}>{t("visit.skip")}</button>
+      <p className="muted small">{t("visit.skipLead")}</p>
       <RegisterPanel code={code} clinic={got.name} />
-      <section className="register-skip">
-        <button type="button" className="quiet" onClick={() => setSkip(true)}>
-          {t("visit.skip")}
-        </button>
-        <p className="muted small">{t("visit.skipLead")}</p>
-      </section>
     </div>
   );
 }

@@ -9,7 +9,7 @@
  "ui.answered": "已回答 {n} 个问题",
  "ui.back": "上一题",
  "ui.browse": "按类别浏览",
- "ui.card.drug": "正在服用的药",
+ "ui.card.drug": "目前及近期用药史",
  "ui.card.family": "家族病史",
  "ui.card.past": "既往病史",
  "ui.chips": "已选症状",

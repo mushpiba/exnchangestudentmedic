@@ -270,7 +270,7 @@
  "ui.answered": "Javob berilgan savollar: {n} ta",
  "ui.back": "Oldingi savol",
  "ui.browse": "Turlari bo‘yicha ko‘rish",
- "ui.card.drug": "Ichayotgan dorilar",
+ "ui.card.drug": "Hozirgi va yaqinda qabul qilingan dorilar",
  "ui.card.family": "Oiladagi kasalliklar",
  "ui.card.past": "O‘tgan kasalliklar",
  "ui.chips": "Tanlangan alomatlar",

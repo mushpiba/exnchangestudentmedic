@@ -85,7 +85,7 @@ export function InsuranceSettings({ saved, savedDetails }: { saved: Coverage[]; 
 }
 
 const tasks = [
-  { id: "coverage", title: "insurance.check", icon: ShieldCheck },
+  { id: "coverage", title: "ux.cover", icon: ShieldCheck },
   { id: "documents", title: "insurance.docs", icon: ClipboardList },
   { id: "claims", title: "insurance.desk", icon: MapPin },
 ] as const;
@@ -131,6 +131,9 @@ export function InsuranceGuide({ action }: { action?: string }) {
     {(saved.includes("school") || (school && (!saved.length || saved.includes("unknown")))) && <article className="info-card">
       <h2>{t("insurance.school")}</h2>
       {(task.id === "coverage" || !school) && <p>{t("insurance.schoolBody")}</p>}
+        <details className="hours-detail"><summary>{t("campus.sayThis")}</summary>
+          <strong lang="ko" dir="ltr">제가 학교 단체보험에 가입되어 있나요? 보험사와 보험 이름, 보장 내용, 청구 방법을 알려 주세요.</strong>
+        </details>
       {school && <Out href={school.international}>{t("insurance.inha", { school: t(school.name) })}</Out>}
     </article>}
     {planNames.length > 0 && <p className="muted" dir="auto">{planNames.join(" / ")}</p>}

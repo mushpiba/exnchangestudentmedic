@@ -39,6 +39,17 @@ function translator(from: string, to: string, ready = false): Promise<Translator
   return translators.get(pair)!;
 }
 
+/** Keep user-generated posts on the device. Only use an installed translation model. */
+export async function localTranslation(text: string, from: string, to: string) {
+  if (from === to) return null;
+  try {
+    return await Promise.race([
+      translator(sourceLanguage(from), sourceLanguage(to), true).then((model) => model?.translate(text) ?? null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
+    ]);
+  } catch { return null; }
+}
+
 export function translateToKorean(text: string, locale: string): Promise<string | null> {
   const from = sourceLanguage(locale);
   if (from === "ko" || !text.trim()) return Promise.resolve(null);

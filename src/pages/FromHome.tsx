@@ -38,7 +38,8 @@ function KoreanProducts({ ids }: { ids: string[] }) {
 
 export function FromHome() {
   const { t, tk } = useI18n();
-  const { addMed } = useCard();
+  const { card, addMed, removeMed } = useCard();
+  const search = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<ForeignProduct | null>(null);
   const [chip, setChip] = useState<string | null>(null);
@@ -99,12 +100,18 @@ export function FromHome() {
       if (id === run.current) setProgress(null);
     }
   }
-  const names = (inKorean: boolean) =>
-    ingredients.map((i) => (i.id && INGREDIENTS[i.id] ? (inKorean ? tk(ingredientKey(i.id)) : t(ingredientKey(i.id))) + ` (${i.inn})` : i.inn)).join(", ");
+  const medId = "home:" + (product?.key ?? known.join("+"));
+  const exists = card.takeItems.some((m) => m.id === medId);
+  const partial = !alt.same.length && (ingredients.length > 1 || alt.each.some((a) => a.kind === "combo"));
+  const names = (inKorean: boolean) => ingredients.map((i) => {
+    const local = i.id && INGREDIENTS[i.id] ? (inKorean ? tk : t)(ingredientKey(i.id)) : i.inn;
+    return [local, local.toLowerCase() === i.inn.toLowerCase() ? "" : "(" + i.inn + ")", i.amount].filter(Boolean).join(" ");
+  }).join(", ");
 
   return (
     <section className="medicine from-home">
       <PageHead title={t("meds.fromHome")} intro={t("hm.intro")} icon={<Globe />} />
+      <p className="muted small">{t("hm.data", { n: FOREIGN.length, date: FOREIGN_CHECKED })}</p>
 
       <PhotoRow onPick={readPhoto} busy={progress !== null} />
       <p className="muted small">
@@ -114,6 +121,7 @@ export function FromHome() {
       <label className="search">
         <Search size={18} aria-hidden />
         <input
+          ref={search}
           type="search"
           name="home-medicine"
           autoComplete="off"
@@ -137,7 +145,7 @@ export function FromHome() {
         <details className="recognized">
           <summary>{t("med.recognized")}</summary>
           <p className="muted">{t("med.recognizedHint")}</p>
-          <textarea dir="auto" value={read} onChange={(e) => setRead(e.target.value)} />
+          <textarea dir="auto" value={read} onChange={(e) => { setRead(e.target.value); reset(); }} />
           <button type="button" onClick={() => reset(read)}>
             {t("med.reanalyze")}
           </button>
@@ -177,6 +185,7 @@ export function FromHome() {
 
       {ingredients.length > 0 && (
         <div className="med-result" aria-live="polite">
+          {partial && <Notice>{t("ux.partial")} · {ingredients.filter((i) => !i.id || !INGREDIENTS[i.id] || alt.each.some((a) => a.id === i.id && a.kind === "none")).map((i) => i.inn).join(", ") || names(false)}</Notice>}
           <Section title={product ? t("hm.ingredientsOf", { name: product.name }) : undefined}>
             {product && (
               <p className="flag">
@@ -211,7 +220,7 @@ export function FromHome() {
           {alt.each.map(({ id, kind, products }) => {
             const ingredient = t(ingredientKey(id));
             const title =
-              kind === "combo" ? t("hm.combos", { name: ingredient }) : known.length > 1 ? t("hm.single", { name: ingredient }) : t("hm.same");
+              kind === "combo" ? t("hm.combos", { name: ingredient }) : ingredients.length > 1 ? t("hm.single", { name: ingredient }) : t("hm.same");
             return (
               <Section key={id} title={title}>
                 {kind === "none" ? <Notice>{t("hm.none")}</Notice> : <KoreanProducts ids={products.slice(0, 6)} />}
@@ -229,32 +238,37 @@ export function FromHome() {
             <button type="button" className="primary" onClick={() => setAsking(true)}>
               {t("hm.ask")}
             </button>
-            {known.length > 0 && (
+            {known.length > 0 && known.length === ingredients.length && (
               <button
                 type="button"
-                disabled={added}
+                disabled={exists}
                 onClick={() => {
-                  addMed({ id: "home:" + (product?.key ?? known.join("+")), name: product?.name ?? known.map((i) => tk(ingredientKey(i))).join(" + "), ingredients: known });
+                  addMed({ id: medId, name: product?.name ?? known.map((i) => tk(ingredientKey(i))).join(" + "), ingredients: known });
                   setAdded(true);
                 }}
               >
-                {added ? <Check aria-hidden /> : <ClipboardPlus aria-hidden />}
-                {added ? t("med.added") : t("med.addToCard")}
+                {exists ? <Check aria-hidden /> : <ClipboardPlus aria-hidden />}
+                {exists ? t("med.added") : t("med.addToCard")}
               </button>
             )}
-            <button type="button" onClick={() => reset()}>
+            {exists && <a className="button" href={href("card", "view")}>{t("nav.card")}</a>}
+            {added && exists && <button type="button" onClick={() => { removeMed(medId); setAdded(false); }}>{t("ux.undo")}</button>}
+            <button type="button" onClick={() => {
+              ++run.current; reset(); setPhoto(null); setRead(""); setProgress(null); setFailed(false);
+              search.current?.focus(); search.current?.scrollIntoView({ block: "center" });
+            }}>
               {t("hm.again")}
             </button>
           </div>
         </div>
       )}
 
-      <p className="muted small">{t("hm.data", { n: FOREIGN.length, date: FOREIGN_CHECKED })}</p>
       <p className="disclaimer">{t("disclaimer.otc")}</p>
       {asking && (
         <PhraseOverlay
           phrase="hm.askLine"
           kind="say"
+          details={product ? [product.name] : []}
           params={{ mine: { names: names(false) }, ko: { names: names(true) } }}
           onClose={() => setAsking(false)}
         />

@@ -116,6 +116,8 @@ export function plan(bank: Bank, flow: Flow): { steps: Step[]; associated: strin
     for (const qid of qids) {
       const q = bank.questions[qid];
       if (!q || !sexOk(flow.sex, q)) continue;
+      // Explicit "does not apply" also closes the pad question so settle removes stale answers.
+      if (qid === "QSBZFC_151" && (flow.sex === "M" || flow.answers.NF_LMP?.kind === "no")) continue;
       const key = stepKey(q, qid, owner);
       if (seen.has(key)) continue;
       seen.add(key);

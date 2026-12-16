@@ -106,11 +106,11 @@ function Flow({ x, start }: { x: IntakeText; start?: string }) {
         resume={chosen}
         onPick={(sid, notes) => {
           setPicking(false);
-          if (sid !== flow.main) set({ ...resetIntake(), notes: notes ?? "", flow: { ...E.setMain(bank, sid, flow.sex, flow.age), quick: flow.quick } });
+          if (sid !== flow.main) set({ ...resetIntake(), notes: notes ?? (card.notes || flow.mainText), flow: { ...E.setMain(bank, sid, flow.sex, flow.age), quick: flow.quick } });
         }}
         onOwn={(text) => {
           setPicking(false);
-          if (text !== flow.mainText) set({ ...resetIntake(), flow: { ...E.setOwnWords(text, flow.sex, flow.age), quick: flow.quick } });
+          if (text !== flow.mainText) set({ ...resetIntake(), notes: card.notes === text ? "" : card.notes, flow: { ...E.setOwnWords(text, flow.sex, flow.age), quick: flow.quick } });
         }}
         onCancel={chosen ? () => setPicking(false) : undefined}
       />
@@ -143,6 +143,8 @@ function Flow({ x, start }: { x: IntakeText; start?: string }) {
             <span>{t("common.edit")}</span><ChevronDown size={16} aria-hidden />
           </summary>
           <Chips ctx={ctx} onAdd={() => setSheet(true)} onChangeMain={() => setPicking(true)} />
+            {card.notes && <p className="ix-hint" dir="auto">{card.notes}</p>}
+            {flow.main && card.notes && <button type="button" onClick={() => set({ ...resetIntake(), flow: { ...E.setOwnWords(card.notes, flow.sex, flow.age), quick: flow.quick } })}>{t("intake.originalOnly")}</button>}
           <Trail ctx={ctx} />
         </details>
       )}
@@ -236,6 +238,7 @@ function Start({
       <section className="ix ix-ask ix-intro">
         <h1>{t("intake.introTitle")}</h1>
         <p className="ix-hint">{t("intake.introBody")}</p>
+        <p className="ix-hint">{t("app.notice")}</p>
         <div className="ix-ways">
           {([true, false] as const).map((quick) => (
             <button key={String(quick)} type="button" className={"ix-way ix-mode" + (quick ? " is-quick" : "")}
@@ -546,6 +549,7 @@ function Alerts({ ctx, onChange }: { ctx: Ctx; onChange: () => void }) {
       <div className="ix-alert-body">
         <strong>{x.it("ui.em." + top.level)}</strong>
         {open && <p>{x.it("ui.em." + top.level + "Body")}</p>}
+        {open && calls.includes("119") && <p lang="ko" dir="ltr">119에 제 위치를 알려 주세요. 현재 위치는 __________입니다.</p>}
         {open && reason && <p className="ix-alert-reason">{x.it("ui.em.reason", { text: reason })}</p>}
         <div className="ix-alert-actions">
           {calls.map((n) => (
@@ -605,6 +609,8 @@ function StepScreen({ ctx, step }: { ctx: Ctx; step: E.Step }) {
           {title}
         </h1>
         {editing && <p className="ix-editing">{x.it("ui.editing")}</p>}
+        {(bank.questions[step.qid]?.sex || step.qid === "G_PREG" || step.qid === "QSBZFC_151") &&
+          <p className="ix-hint">{x.it("ui.sexWhy")} · {t("common.optional")}</p>}
         {step.qid.startsWith("G_") ? <GeneralStep ctx={ctx} step={step} onDone={done} /> : <SymptomStep ctx={ctx} step={step} onDone={done} />}
         <div className="ix-outs">
           {rest.length > 1 && (
@@ -702,9 +708,9 @@ function generalAnswerText(ctx: Ctx, step: E.Step): string {
 
 // ---------------------------------------------------------------- answer controls
 
-function Choice({ on, onClick, children, img, alt }: { on: boolean; onClick: () => void; children: ReactNode; img?: string; alt?: string }) {
+function Choice({ on, onClick, children, img, alt, multi = false }: { on: boolean; onClick: () => void; children: ReactNode; img?: string; multi?: boolean; alt?: string }) {
   return (
-    <button type="button" className="ix-opt" aria-pressed={on} onClick={onClick}>
+    <button type="button" className={multi ? "ix-opt" : "ix-opt ix-single"} aria-pressed={on} onClick={onClick}>
       <Tick />
       {img && <img src={"intake-img/" + img} alt={alt ?? ""} loading="lazy" />}
       <span className="ix-opt-label chip-label">
@@ -723,7 +729,7 @@ function Escape({ ctx, onDone, current }: { ctx: Ctx; onDone: (a: E.Answer) => v
         {x.it("ui.unknown")}
       </button>
       <button type="button" aria-pressed={current?.kind === "skip"} onClick={() => onDone({ kind: "skip" })}>
-        {x.it("ui.skip")}
+        {ctx.t("ux.skip")}
       </button>
     </div>
   );
@@ -782,14 +788,14 @@ function SymptomStep({ ctx, step, onDone }: { ctx: Ctx; step: E.Step; onDone: (a
         <p className="ix-hint">{x.it("ui.multi")}</p>
         <div className="ix-options" role="group" aria-labelledby={"q-" + step.key}>
           {vis.map((i) => (
-            <Choice key={i} on={multi.includes(i)} onClick={() => toggle(i)} img={q.o[i].img}>
+            <Choice multi key={i} on={multi.includes(i)} onClick={() => toggle(i)} img={q.o[i].img}>
               {q.o[i].k === "add" && <Plus size={16} aria-hidden className="ix-add-mark" />}
               {x.it(q.o[i].x)}
             </Choice>
           ))}
         </div>
-        <button type="button" className="primary wide ix-next" disabled={!multi.length} onClick={submit}>
-          {x.it("ui.next")}
+        <button type="button" className="primary wide ix-next ix-multi-next" disabled={!multi.length} onClick={submit}>
+          {ctx.t("common.selected", { n: multi.length })} · {x.it("ui.next")}
         </button>
         <Escape ctx={ctx} onDone={onDone} current={prior} />
       </>
@@ -832,15 +838,18 @@ function GeneralStep({ ctx, step, onDone }: { ctx: Ctx; step: E.Step; onDone: (a
     // Revisiting and skipping a general question must not keep its old answer on the staff card.
     if (step.qid === "G_ONSET") set({ onset: "" });
     if (step.qid === "G_PREG") set({ preg: "" });
-    if (step.qid === "G_ALLERGY") set({ allergy: "" });
-    if (step.qid === "G_MEDS") set({ take: "" });
+    if (step.qid === "G_ALLERGY") set({ allergy: "", allergyKinds: [], allergyText: "" });
+    if (step.qid === "G_MEDS") {
+      if ((card.takeItems.length || card.takeText) && !window.confirm(t("card.meds") + " · " + t("common.clear") + "?")) return;
+      set({ take: "", takeText: "", takeItems: [] });
+    }
     onDone({ kind: "skip" });
   };
-  const skipButton = <button type="button" className="ix-plain" onClick={skip}>{x.it("ui.skip")}</button>;
+  const skipButton = <button type="button" className="ix-plain" onClick={skip}>{t("ux.skip")}</button>;
   const single = (options: readonly string[], keyOf: (o: string) => MessageKey, save: (o: string) => void, current?: string) => (
     <>
       <div className="ix-options">
-        {options.map((o) => (
+        {options.filter((o) => !step.qid.startsWith("G_LIFE_") || !["unknown", "unsure"].includes(o)).map((o) => (
           <Choice
             key={o}
             on={chosen === o || (!chosen && current === o)}
@@ -887,7 +896,7 @@ function GeneralStep({ ctx, step, onDone }: { ctx: Ctx; step: E.Step; onDone: (a
             <h2>{t("intake.allergyWhat")}</h2>
             <div className="ix-options">
               {ALLERGY_KINDS.map((k) => (
-                <Choice
+                <Choice multi
                   key={k}
                   on={card.allergyKinds.includes(k)}
                   onClick={() => set({ allergyKinds: card.allergyKinds.includes(k) ? card.allergyKinds.filter((v) => v !== k) : [...card.allergyKinds, k] })}
@@ -916,7 +925,11 @@ function GeneralStep({ ctx, step, onDone }: { ctx: Ctx; step: E.Step; onDone: (a
       <>
         <div className="ix-options">
           {(["none", "yes", "unknown"] as const).map((a) => (
-            <Choice key={a} on={card.take === a} onClick={() => set({ take: a })}>
+            <Choice key={a} on={card.take === a} onClick={() => {
+              if (a === "yes") return set({ take: a });
+              if ((card.takeItems.length || card.takeText) && !window.confirm(t("card.meds") + " · " + t("common.clear") + "?")) return;
+              set({ take: a, takeText: "", takeItems: [] });
+            }}>
               {t(("take." + a) as MessageKey)}
             </Choice>
           ))}
@@ -952,8 +965,8 @@ function GeneralStep({ ctx, step, onDone }: { ctx: Ctx; step: E.Step; onDone: (a
   // G_NOTES
   return (
     <>
-      {!flow.quick && <p className="ix-hint">{x.it("ui.notesHint")}</p>}
-      <textarea dir="auto" value={card.notes} placeholder={t("intake.notesPlaceholder")} aria-label={t("q.toDoctor")} maxLength={1000} onChange={(e) => set({ notes: e.target.value })} />
+      <p className="ix-hint">{t("card.originalNote")}{locale !== "ko-KR" && <> · {t("intake.translateButton")} ({t("common.optional")})</>}</p>
+      <textarea dir="auto" value={card.notes} placeholder={t("q.toDoctor")} aria-label={t("q.toDoctor")} maxLength={1000} onChange={(e) => set({ notes: e.target.value })} />
       <Dictate append={(text) => set({ notes: [card.notes, text].filter(Boolean).join(" ") })} />
       {locale !== "ko-KR" && <TranslateBox />}
       <button
@@ -978,21 +991,21 @@ function HistoryStep({ ctx, kind, prior, onDone }: { ctx: Ctx; kind: HistoryKind
       <p className="ix-hint">{x.it("ui.multi")}</p>
       <div className="ix-options">
         {list.map((v) => (
-          <Choice key={v} on={sel.includes(v)} onClick={() => toggle(v)}>
+          <Choice multi key={v} on={sel.includes(v)} onClick={() => toggle(v)}>
             {x.it(x.bank.hist[v])}
           </Choice>
         ))}
-        <Choice on={sel.includes("none")} onClick={() => toggle("none")}>
+        <Choice multi on={sel.includes("none")} onClick={() => toggle("none")}>
           {t("common.none")}
         </Choice>
       </div>
       <button
         type="button"
-        className="primary wide ix-next"
+        className="primary wide ix-next ix-multi-next"
         disabled={!sel.length}
         onClick={() => onDone(sel.includes("none") ? { kind: "no" } : { kind: "values", values: sel })}
       >
-        {x.it("ui.next")}
+        {t("common.selected", { n: sel.length })} · {x.it("ui.next")}
       </button>
       <Escape ctx={ctx} onDone={onDone} current={prior} />
     </>
@@ -1040,6 +1053,7 @@ function TranslateBox() {
 function Summary({ ctx, onAdd, onChangeMain }: { ctx: Ctx; onAdd: () => void; onChangeMain: () => void }) {
   const { t } = useI18n();
   const { x, flow, update } = ctx;
+  const { card } = useCard();
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { window.scrollTo(0, 0); head.current?.focus({ preventScroll: true }); }, []);
   const value = (v: Value) =>
@@ -1058,7 +1072,7 @@ function Summary({ ctx, onAdd, onChangeMain }: { ctx: Ctx; onAdd: () => void; on
     <li key={s.key}>
       <button type="button" className="ix-row" onClick={() => open(s.key)}>
         <span className="ix-row-q">{stepTitle(ctx, s)}</span>
-        <span className="ix-row-a">{answerText(ctx, s)}</span>
+        <span className="ix-row-a">{s.qid === "G_NOTES" && card.notes.trim() ? card.notes + " · " + t("card.originalNote") : answerText(ctx, s) || x.it("ui.ansSkip")}</span>
         <Pencil size={16} aria-hidden className="ix-row-edit" />
       </button>
     </li>
@@ -1095,7 +1109,6 @@ function Summary({ ctx, onAdd, onChangeMain }: { ctx: Ctx; onAdd: () => void; on
         <Restart />
       </div>
 
-      <h2>{x.it("ui.secMain")}</h2>
       <Chips ctx={ctx} onAdd={onAdd} onChangeMain={onChangeMain} />
 
       <ul className="ix-rows">{basics.map(generalRow)}</ul>

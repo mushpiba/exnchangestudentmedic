@@ -1,13 +1,15 @@
 // #/me: 환자의 '내 정보'(2026-12-02). 로그인 → 기록 저장 동의 → 저장한 증상 카드, 즐겨찾는 병원·약국, 기본 건강 정보,
 // 의원에 보낸 기록, 계정. 건강 정보가 서버(학생 본인 계정)에 남는 곳이라 동의 전에는 아무것도 저장하지 않는다(04번 결정 10).
 // 탭은 이미 여섯 개라(375px, 16개 언어) 탭바가 아니라 위쪽 사람 아이콘으로 들어온다.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmailField } from "../components/EmailField";
 import { Check, ClipboardList, LogOut, MapPin, Navigation, Pencil, Phone, RotateCcw, Send, Star, Trash2, UserRound } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { koreanName, nativeName, type Locale } from "../i18n/locales";
 import { go, href } from "../app/router";
 import { emptyCard, useCard } from "../state/card";
+import { useIntakeText } from "../intake/text";
+import { setMain, setOwnWords } from "../intake/engine";
 import { CardLines, useLineText } from "../components/CardLines";
 import { InsuranceLink, InsuranceSettings } from "../components/Insurance";
 import { Bilingual, Chip, PageHead, Section } from "../components/ui";
@@ -25,13 +27,12 @@ const useDay = () => {
 };
 
 /** 테스트 단계 전용(2026-12-02). 공개 출시 때 지운다. */
-function TestBar() {
+export function TestBar() {
+  const { t } = useI18n();
   return (
-    <div className="test-bar" lang="ko" dir="ltr" role="status">
-      <span>테스트 계정 · 이 기기에만 저장됩니다</span>
-      <button type="button" onClick={endPatientTest}>
-        테스트 끝내기
-      </button>
+    <div className="test-bar ux-demo" role="status">
+      <span>{t("ux.demo")}</span>
+      <button type="button" onClick={endPatientTest}>{t("auth.signOut")}</button>
     </div>
   );
 }
@@ -103,16 +104,10 @@ function SignIn() {
         </div>
         <p className="muted small">{t("me.newUser")}</p>
       </form>
-      {/* 테스트 단계 전용(2026-12-02): 로그인하지 않고 견본 기록이 든 테스트 계정으로 들어간다. 공개 출시 때 지운다. */}
-      <div className="test-entry" lang="ko" dir="ltr">
-        <button type="button" className="test-button" onClick={startPatientTest}>
-          테스트 계정으로 둘러보기
-        </button>
-        <p className="muted small">
-          테스트용입니다. 로그인하지 않고 견본 증상 카드·즐겨찾기·건강 정보가 든 테스트 계정으로 들어갑니다. 이 브라우저 안에만
-          저장되고 서버에는 아무것도 보내지 않습니다.
-        </p>
-      </div>
+      {import.meta.env.DEV && <div className="test-entry">
+        <button type="button" className="test-button" onClick={startPatientTest}>{t("common.sample")} · {t("me.title")}</button>
+        <p className="muted small">{t("ux.demo")}</p>
+      </div>}
     </section>
   );
 }
@@ -225,6 +220,9 @@ function HealthSection({ health }: { health: Health }) {
   const [draft, setDraft] = useState(health);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<MessageKey | "">("");
+  useEffect(() => {
+    if (note === "me.saved" && !editing) document.getElementById("health-status")?.focus();
+  }, [note, editing]);
   // '없음'·'모름'은 다른 병과 함께 고를 수 없다(증상 카드와 같은 규칙).
   const togglePast = (p: string) => {
     const has = draft.past.includes(p);
@@ -242,7 +240,7 @@ function HealthSection({ health }: { health: Health }) {
         <>
           <HealthView health={health} />
           {note && (
-            <p className={note === "me.saved" ? "muted" : "account-note"} role="status">
+            <p id="health-status" tabIndex={-1} className={note === "me.saved" ? "muted" : "account-note"} role="status">
               {t(note)}
             </p>
           )}
@@ -343,11 +341,6 @@ function AccountSection() {
           {me.live && (
             <button type="button" onClick={signOutMe}>
               <LogOut size={18} aria-hidden /> {t("auth.signOut")}
-            </button>
-          )}
-          {me.test && (
-            <button type="button" className="test-button" lang="ko" onClick={endPatientTest}>
-              <LogOut size={18} aria-hidden /> 테스트 끝내기
             </button>
           )}
           <button type="button" aria-expanded={confirming} onClick={() => setConfirming(!confirming)}>
@@ -488,18 +481,21 @@ function SavedCardView({ id }: { id: string }) {
   const me = useMe();
   const { set } = useCard();
   const day = useDay();
+  const { text } = useIntakeText();
   const [confirming, setConfirming] = useState(false);
+  const [review, setReview] = useState(false);
   const c = me.row?.data.cards.find((x) => x.id === id);
   if (!c) return <p className="muted">{t("me.cardsEmpty")}</p>;
   const lang = c.locale as Locale;
   return (
     <section className="card-view">
-      <p className="muted">{day(c.at)}</p>
+      <p className="record-date">{t("me.cards")} · {day(c.at)}</p>
       <article className="slip card" lang="ko" dir="ltr" aria-labelledby="saved-card-title">
         <div className="slip-stub">
           <h1 className="card-title" id="saved-card-title">
             <Bilingual k="card.title" />
           </h1>
+          <strong lang="ko">과거 기록 · {new Date(c.at).toLocaleDateString("ko-KR")}</strong>
           <p className="lang-line">
             <span>{tk("card.language")}</span>
             <strong>{koreanName(lang)}</strong>
@@ -514,14 +510,25 @@ function SavedCardView({ id }: { id: string }) {
       <button
         type="button"
         className="primary wide big-action"
-        onClick={() => {
-          set({ ...emptyCard(), ...c.card });
-          go("card", "view");
-        }}
-      >
-        <RotateCcw aria-hidden /> {t("me.cardReuse")}
-      </button>
-      <p className="muted small">{t("me.cardReuseNote")}</p>
+        onClick={() => setReview(true)}
+      ><RotateCcw aria-hidden /> {t("me.cardReuse")}</button>
+      {review && <div className="confirm" role="group" aria-label={t("me.cardReuse")}>
+        <p>{day(c.at)} · {t("me.cardReuseNote")}</p>
+        <p>{t("ux.recheck")}</p>
+        <div className="row"><button type="button" onClick={() => setReview(false)}>{t("common.cancel")}</button>
+          <button type="button" className="primary" disabled={!text} onClick={() => {
+            if (!text) return;
+            const saved = c.card.flow;
+            const sid = text.bank.naru[c.card.main] || c.card.main;
+            const start = saved?.main || saved?.mainText ? saved
+              : text.bank.symptoms[sid] ? setMain(text.bank, sid, "")
+              : setOwnWords(c.card.mainText || c.card.notes, "");
+            const flow = { ...start, answers: { ...start.answers }, done: false, cursor: null };
+            for (const id of ["G_ONSET", "G_MEDS", "G_DRUG"]) delete flow.answers[id];
+            set({ ...emptyCard(), ...c.card, flow, flowLines: [], onset: "", take: "", takeText: "", takeItems: [] });
+            go("card");
+          }}>{t("common.edit")}</button></div>
+      </div>}
 
       <div className="actions">
         <button type="button" aria-expanded={confirming} onClick={() => setConfirming(!confirming)}>
@@ -548,6 +555,9 @@ function SavedCardView({ id }: { id: string }) {
 export function Me({ route }: { route: string[] }) {
   const { t } = useI18n();
   const me = useMe();
+  useEffect(() => {
+    if (me.active && route[0] === "favorite" && route[1]) go("places", route[1]);
+  }, [me.active, route]);
   const body = !me.ready ? (
     <p className="muted">{t("common.loading")}</p>
   ) : !me.session ? (
@@ -563,7 +573,7 @@ export function Me({ route }: { route: string[] }) {
   );
   return (
     <>
-      {me.test && <TestBar />}
+      <a className="button" href={href("welcome")}>{t("welcome.setup")}</a>
       {body}
     </>
   );

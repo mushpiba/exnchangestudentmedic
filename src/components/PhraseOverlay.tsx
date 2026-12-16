@@ -19,12 +19,14 @@ export function PhraseOverlay({
   onClose,
   onAnswer,
   params,
+  details,
 }: {
   phrase: MessageKey;
   kind: "question" | "statement" | "say";
   onClose: () => void;
   onAnswer?: (answer: MessageKey) => void;
   params?: { mine: Record<string, string | number>; ko: Record<string, string | number> };
+  details?: string[];
 }) {
   const { t, tk, locale, rtl } = useI18n();
   const english = useEnglish();
@@ -53,12 +55,11 @@ export function PhraseOverlay({
         <div className="ov-a">
           <div className="slip answer-slip" lang="ko" dir="ltr">
             <div className="slip-stub">
-              <p className="a-label" {...mine}>
-                {t(phrase, params?.mine)}
-              </p>
+              <p className="say-ko">{tk(phrase, params?.ko)}</p>
+              {details?.map((line, i) => <p key={i} dir="auto">{line}</p>)}
             </div>
             <div className="slip-body">
-              <p className="say-ko">{tk(phrase, params?.ko)}</p>
+              {locale !== "ko-KR" && <p className="a-label" {...mine}>{t(phrase, params?.mine)}</p>}
               {/* Showing the slip works; trying to say it works better, and a pharmacist usually reads English.
                   The sounds are spelled in the script the student reads, not always in Latin letters. */}
               <p className="say-roman" lang={scriptLang(locale)} dir="ltr">

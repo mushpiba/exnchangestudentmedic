@@ -270,7 +270,7 @@
  "ui.answered": "답한 질문 {n}개",
  "ui.back": "이전 질문",
  "ui.browse": "종류별로 보기",
- "ui.card.drug": "복용약",
+ "ui.card.drug": "현재·최근 복용 이력",
  "ui.card.family": "가족력",
  "ui.card.past": "과거력",
  "ui.chips": "고른 증상",

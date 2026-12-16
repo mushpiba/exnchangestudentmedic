@@ -84,7 +84,13 @@ export function createLive() {
       }),
     comment: (postId, body, anonymous) => call("add_comment", { p_post: postId, p_body: body, p_anonymous: anonymous }),
     like: (postId) => call("toggle_like", { p_post: postId }),
-    report: (postId, commentId) => call("report_content", { p_post: postId, p_comment: commentId ?? null }),
+    async report(postId, commentId, reason) {
+      const args = { p_post: postId, p_comment: commentId ?? null };
+      const { error } = await db.rpc("report_with_reason", { ...args, p_reason: reason ?? "other" });
+      // Keep the original safety report available while the campus database rolls out v3.
+      if (error?.code === "PGRST202") return call<void>("report_content", args);
+      if (error) throw new Error(error.message);
+    },
     remove: (postId) => call("delete_post", { p_id: postId }),
     removeComment: (commentId) => call("delete_comment", { p_id: commentId }),
   };
