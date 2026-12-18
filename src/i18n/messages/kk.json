@@ -1,6 +1,11 @@
 {
+  "welcome.who": "NARU-ды кім қолданады?",
   "ux.pilot": "Сынақ аймағы",
   "ux.korea": "Кореяда алынған дәрі",
+  "buddy.requests": "Өтінімдер",
+  "buddy.compose": "Өтінім беру",
+  "buddy.example": "Мысал",
+  "meds.count": "{n} түр",
   "ux.overlap": "Фармацевтке дәрі атаулары мен қайталанатын заттарды көрсету",
   "ux.other": "Басқа",
   "ux.privacy": "Жеке мәлімет",

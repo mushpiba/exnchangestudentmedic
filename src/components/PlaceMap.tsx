@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FacilityIcon } from "./FacilityIcon";
 import { FACILITY_SYMBOLS, type FacilitySymbol } from "../content/facility-symbols";
 import { BottomSheet } from "./BottomSheet";
-import { CalendarOff, Languages, List, LocateFixed, Map as MapIcon, Navigation, Phone, Star } from "lucide-react";
+import { CalendarOff, ChevronDown, Languages, List, LocateFixed, Map as MapIcon, Navigation, Phone, Star } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
 import { koreanName, nativeName, type Locale } from "../i18n/locales";
 import data from "../content/osm-places.json";
@@ -129,6 +129,8 @@ export default function PlaceMap({ preview = false, initialPlaceId, department, 
   const [filter, setFilter] = useState<Filter>(mode === "er" ? "er" : mode === "night" ? "pharmacy" : "all");
   const firstKind = mode === "er" ? "er" : mode === "night" ? "pharmacy" : null;
   const kinds: Filter[] = firstKind ? [firstKind, ...FILTERS.filter((f) => f !== firstKind)] : FILTERS;
+  const availableKinds = kinds.filter((f) => f !== "school" || !!school);
+  const visibleKinds = moreKinds ? availableKinds : availableKinds.filter((f, i) => i < 4 || f === filter);
   const [when, setWhen] = useState<TimeFilter | "">(mode === "night" ? "evening" : "");
   const [clock, setClock] = useState(Date.now);
   useEffect(() => {
@@ -300,16 +302,17 @@ export default function PlaceMap({ preview = false, initialPlaceId, department, 
               {areas.map((area) => <option key={area} value={area}>{area} · {romanize(area)}</option>)}
             </select>
             <button type="button" aria-label={t("places.useLocation")} disabled={state === "asking"}
-              onClick={() => { setOrigin("auto"); askHere(); }}><LocateFixed size={18} aria-hidden />{t("places.here")}</button>
+              onClick={() => { setOrigin("auto"); askHere(); }}><LocateFixed size={18} aria-hidden /><span>{t("places.here")}</span></button>
           </div>
           <div className="ux-fast">
             {(["er", "pharmacy", "public"] as const).map((kind) => <button type="button" key={kind} className={kind === "er" ? "er-filter" : ""}
               onClick={() => { setFilter(kind); setWhen(kind === "pharmacy" ? "evening" : ""); setQuery(""); setLang(""); setDepartments([]); }}>
-              <FacilityIcon kind={kind} size={17} />{kind === "pharmacy" ? t("places.evening") + " · " : ""}{t(filterKey(kind))}
+              <FacilityIcon kind={kind} size={17} />
+              <span>{t(filterKey(kind))} {kind === "pharmacy" && <span className="fast-time">{t("places.evening")}</span>}</span>
             </button>)}
           </div>
-          <div className={"map-cats ux-kinds" + (moreKinds ? " expanded" : "")} role="group" aria-label={t("places.mapTitle", { school: spot ? t("places.here") : school ? t(school.name) : "Incheon" })}>
-            {kinds.filter((f) => f !== "school" || !!school).filter((f, i) => moreKinds || i < 4 || filter === f).map((f) => (
+          <div className={"map-cats ux-kinds" + (visibleKinds.length === 4 ? " basic" : "")} role="group" aria-label={t("places.mapTitle", { school: spot ? t("places.here") : school ? t(school.name) : "Incheon" })}>
+            {visibleKinds.map((f) => (
               <button key={f} type="button" className={f === "er" ? "er-filter" : undefined} aria-pressed={filter === f} onClick={() => { setFilter(f);
                 if (f === "er" || f === "school") setWhen("");
                 if (!["clinic", "hospital"].includes(f)) setDepartments([]);
@@ -318,7 +321,10 @@ export default function PlaceMap({ preview = false, initialPlaceId, department, 
                 {t(filterKey(f))}
               </button>
             ))}
-            <button type="button" aria-expanded={moreKinds} onClick={() => setMoreKinds(!moreKinds)}>{moreKinds ? "−" : "+" + kinds.filter((f,i) => i >= 4 && (school || f !== "school") && filter !== f).length} {t(moreKinds ? "common.close" : "common.more")}</button>
+            <button type="button" aria-expanded={moreKinds} aria-label={t(moreKinds ? "common.close" : "common.more")} onClick={() => setMoreKinds(!moreKinds)}>
+              {moreKinds ? t("common.close") : <bdi>+{availableKinds.length - visibleKinds.length}</bdi>}
+              <ChevronDown size={16} aria-hidden />
+            </button>
           </div>
           </>}
           {filter !== "er" && filter !== "school" && <div className="map-cats map-times">
@@ -363,7 +369,8 @@ export default function PlaceMap({ preview = false, initialPlaceId, department, 
           {when && <p className="hours-note">{t("places.timetable")} · {hira.hoursChecked}</p>}
           <div className="map-results-head">
             <div className="place-origin">
-              <span>{district ? origin : spot ? t("places.here") : t(school?.name ?? SCHOOL.name) + " · Incheon"} · {mapVisible ? shown.length : Math.min(limit, shown.length) + " / " + shown.length}</span>
+              {compact && <span>{spot ? t("places.here") : t(school?.name ?? SCHOOL.name)}</span>}
+              <bdi dir="ltr">{mapVisible ? shown.length : Math.min(limit, shown.length) + " / " + shown.length}</bdi>
             </div>
             <div className="map-view-switch" role="group" aria-label={t("places.title")}>
               <button type="button" aria-pressed={!mapVisible} onClick={() => setMapVisible(false)}><List size={17} aria-hidden />{t("places.showList")}</button>

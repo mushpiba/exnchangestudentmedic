@@ -1,6 +1,11 @@
 {
+  "welcome.who": "NARU’dan kim foydalanadi?",
   "ux.pilot": "Sinov hududi",
   "ux.korea": "Koreyada olingan dori",
+  "buddy.requests": "So‘rovlar",
+  "buddy.compose": "Yangi so‘rov",
+  "buddy.example": "Misol",
+  "meds.count": "{n} ta",
   "ux.overlap": "Farmatsevtga dori nomlari va takrorlangan moddalarni ko‘rsatish",
   "ux.other": "Boshqa",
   "ux.privacy": "Shaxsiy ma’lumot",

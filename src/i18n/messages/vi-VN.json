@@ -1,6 +1,11 @@
 {
+  "welcome.who": "Ai đang dùng NARU?",
   "ux.pilot": "Khu vực thí điểm",
   "ux.korea": "Thuốc mua ở Hàn Quốc",
+  "buddy.requests": "Yêu cầu",
+  "buddy.compose": "Tạo yêu cầu",
+  "buddy.example": "Ví dụ",
+  "meds.count": "{n} loại",
   "ux.overlap": "Cho dược sĩ xem tên thuốc và thành phần trùng lặp",
   "ux.other": "Khác",
   "ux.privacy": "Lộ thông tin cá nhân",

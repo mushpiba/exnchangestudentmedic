@@ -1,6 +1,11 @@
 {
+  "welcome.who": "누구신가요?",
   "ux.pilot": "시범 지역",
   "ux.korea": "한국에서 산 약",
+  "buddy.requests": "동행 요청",
+  "buddy.compose": "신청하기",
+  "buddy.example": "예시",
+  "meds.count": "{n}종",
   "ux.overlap": "약 이름과 겹치는 성분도 약사에게 보여주기",
   "ux.other": "기타",
   "ux.privacy": "개인정보 노출",

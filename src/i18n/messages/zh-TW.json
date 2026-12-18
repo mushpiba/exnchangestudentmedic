@@ -1,6 +1,11 @@
 {
+  "welcome.who": "誰在使用 NARU？",
   "ux.pilot": "試辦地區",
   "ux.korea": "在韓國買的藥品",
+  "buddy.requests": "陪同請求",
+  "buddy.compose": "申請陪同",
+  "buddy.example": "範例",
+  "meds.count": "{n} 種",
   "ux.overlap": "向藥師出示藥名和重複成分",
   "ux.other": "其他",
   "ux.privacy": "洩露個人資訊",

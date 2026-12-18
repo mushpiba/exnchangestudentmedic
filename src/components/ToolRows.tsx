@@ -30,26 +30,17 @@ export function ToolRows() {
         <ChevronRight className="flip chev" size={20} aria-hidden />
       </a>
       <div className="medicine-tools">
-      <a className="action2" href={href("meds", "home")}>
-        <span className="icon-box">
-          <Globe size={20} aria-hidden />
-        </span>
-        <span className="a2-text">
-          <span className="a2-title">{t("meds.fromHome")} ({FOREIGN.length})</span>
-          <span className="a2-sub">{t("meds.fromHomeSub")}</span>
-        </span>
-        <ChevronRight className="flip chev" size={20} aria-hidden />
-      </a>
-      <a className="action2" href={href("meds", "korea")}>
-        <span className="icon-box">
-          <Camera size={20} aria-hidden />
-        </span>
-        <span className="a2-text">
-          <span className="a2-title">{t("ux.korea")} ({Object.keys(PRODUCTS).length})</span>
-          <span className="a2-sub">{t("home.medsSub")}</span>
-        </span>
-        <ChevronRight className="flip chev" size={20} aria-hidden />
-      </a>
+        {([
+          ["home", Globe, "meds.fromHome", "meds.fromHomeSub", FOREIGN.length],
+          ["korea", Camera, "ux.korea", "home.medsSub", Object.keys(PRODUCTS).length],
+        ] as const).map(([page, Icon, title, hint, n]) => (
+          <a key={page} className="action2" href={href("meds", page)} aria-description={t(hint)}>
+            <span className="icon-box"><Icon size={20} aria-hidden /></span>
+            <span className="a2-title">{t(title)}</span>
+            <span className="a2-sub">{t("meds.count", { n })}</span>
+            <ChevronRight className="flip chev" size={20} aria-hidden />
+          </a>
+        ))}
       </div>
     </div>
   );

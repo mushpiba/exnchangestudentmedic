@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, ClipboardList, MapPin, ShieldCheck, ShieldPlus } from "lucide-react";
+import { ChevronDown, ChevronRight, ClipboardList, MapPin, ShieldCheck, ShieldPlus } from "lucide-react";
 import { go, href } from "../app/router";
 import { LINKS } from "../content/facilities";
 import { INSURERS, INSURER_DIRECTORY } from "../content/insurers";
@@ -113,7 +113,7 @@ export function InsuranceGuide({ action }: { action?: string }) {
       <a key={id} href={href("info", "insurance", id)}><Icon size={22} aria-hidden /><span>{t(title)}</span><ChevronRight className="flip" size={20} aria-hidden /></a>
     )}</nav>
     <details className="card-fold">
-      <summary>{t("cost.title")} <ChevronRight className="flip" size={18} aria-hidden /></summary>
+      <summary>{t("cost.title")} <ChevronDown size={18} aria-hidden /></summary>
       <CostEstimate />
     </details>
     <a className="button" href={href("me", "insurance")}>{t("me.title")} · {t("insurance.title")}</a>

@@ -1,6 +1,11 @@
 {
+  "welcome.who": "من يستخدم NARU؟",
   "ux.pilot": "منطقة تجريبية",
   "ux.korea": "دواء اشتريته في كوريا",
+  "buddy.requests": "الطلبات",
+  "buddy.compose": "طلب جديد",
+  "buddy.example": "مثال",
+  "meds.count": "{n} نوعًا",
   "ux.overlap": "عرض أسماء الأدوية والمكونات المكررة على الصيدلي",
   "ux.other": "أخرى",
   "ux.privacy": "معلومات شخصية",

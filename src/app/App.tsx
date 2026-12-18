@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState, type ComponentType, type RefObject } from "react";
-import { ArrowLeft, BookOpen, Check, Globe, GraduationCap, House, MapPin, MessagesSquare, Phone, RefreshCw } from "lucide-react";
+import { useEffect, useRef, type ComponentType, type RefObject } from "react";
+import { ArrowLeft, BookOpen, GraduationCap, House, MapPin, MessagesSquare, Phone, RefreshCw } from "lucide-react";
 import { useI18n, type MessageKey } from "../i18n";
-import { LOCALES } from "../i18n/locales";
 import { go, href, useRoute } from "./router";
 import { Home } from "../pages/Home";
 import { Intake } from "../pages/Intake";
@@ -72,7 +71,7 @@ import { NaruMark } from "../components/art";
 import { useAudience, useSchool } from "../state/prefs";
 import { useCard } from "../state/card";
 import { applyUpdate, useUpdateReady } from "../lib/update";
-import { BottomSheet } from "../components/BottomSheet";
+import { LanguageMenu } from "../components/LanguageMenu";
 import { SchoolHead } from "../components/SchoolHead";
 import { enter, navDirection } from "../lib/motion";
 
@@ -82,37 +81,6 @@ const NAV: { to: string; key: MessageKey; Icon: typeof House }[] = [
   { to: "school", key: "nav.school", Icon: GraduationCap },
   { to: "info", key: "nav.guide", Icon: BookOpen },
 ];
-
-function LanguageDialog({ onClose }: { onClose: () => void }) {
-  const { t, locale, setLocale } = useI18n();
-  return (
-    <BottomSheet title={t("lang.title")} onClose={onClose}>
-      {(close) => (
-        <>
-          <a className="button quiet wide language-setup" href={href("welcome")} onClick={onClose}>{t("welcome.setup")}</a>
-          <div className="langs">
-            {LOCALES.map((l) => (
-              <button
-                key={l.code}
-                type="button"
-                lang={l.code}
-                dir={l.rtl ? "rtl" : "ltr"}
-                aria-pressed={l.code === locale}
-                onClick={async () => {
-                  await setLocale(l.code);
-                  close();
-                }}
-              >
-                {l.native}
-                {l.code === locale && <Check size={16} aria-hidden />}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </BottomSheet>
-  );
-}
 
 function schoolSection([page, view]: string[]) {
   if (page === "community" && view !== "post" && view !== "write") return "board";
@@ -152,8 +120,7 @@ function upFrom(route: string[]): { to: string[]; key: MessageKey } | null {
   if (head === "info" && rest[0] === "insurance" && rest[1]) return { to: ["info", "insurance"], key: "insurance.title" };
   if (head === "info") return { to: ["info"], key: "nav.guide" };
   if (head === "places" && ["departments", "official"].includes(rest[0])) return { to: ["places"], key: "nav.places" };
-  if (head === "school" && rest[0] === "buddy") return null;
-  if (head === "school" && (rest[0] === "buddy-new" || rest[0] === "buddy-mine")) return { to: ["school", "buddy"], key: "buddy.board" };
+  if (head === "school" && ["buddy", "buddy-new", "buddy-mine"].includes(rest[0])) return null;
   if (head === "school") return { to: ["school"], key: "nav.school" };
   if (head === "me") return { to: ["me"], key: "me.title" };
   return null;
@@ -265,7 +232,6 @@ function ClinicShell({ route }: { route: string[] }) {
 export function App() {
   const { t, locale } = useI18n();
   const route = useRoute();
-  const [languageOpen, setLanguageOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   const tabbar = useRef<HTMLElement>(null);
   const showMode = route[0] === "card" && route[1] === "show";
@@ -382,10 +348,7 @@ export function App() {
         </a>
         <div className="top-actions">
           {/* 내 정보와 알림은 홈 맨 위 인사 옆에 있다(2026-12-07). */}
-          <button type="button" className="lang-button" onClick={() => setLanguageOpen(true)}>
-            <Globe size={18} aria-hidden />
-            <span lang={locale}>{LOCALES.find((l) => l.code === locale)?.native}</span>
-          </button>
+          <LanguageMenu showSetup />
           <a className="sos" href="tel:119" aria-label={"119 " + t("place.er")}>
             <Phone size={16} aria-hidden />
             119
@@ -394,7 +357,6 @@ export function App() {
       </header>
         {TEST_PATIENT && <TestBar />}
         {import.meta.env.DEV && route[0] !== "me" && <div className="review-tools"><span>{t("common.sample")}</span><a href={href("welcome")}>{t("welcome.setup")}</a></div>}
-      {languageOpen && <LanguageDialog onClose={() => setLanguageOpen(false)} />}
       {updateReady && cardInProgress && (
         <div className="update-bar" role="status">
           <span>{t("app.updateReady")}</span>

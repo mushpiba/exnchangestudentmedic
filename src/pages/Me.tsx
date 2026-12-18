@@ -12,6 +12,7 @@ import { useIntakeText } from "../intake/text";
 import { setMain, setOwnWords } from "../intake/engine";
 import { CardLines, useLineText } from "../components/CardLines";
 import { InsuranceLink, InsuranceSettings } from "../components/Insurance";
+import { SetupLink } from "../components/LanguageMenu";
 import { Bilingual, Chip, PageHead, Section } from "../components/ui";
 import { ALLERGY_KINDS, PAST } from "../content/symptoms";
 import { myVisits } from "../clinic/server";
@@ -104,6 +105,7 @@ function SignIn() {
         </div>
         <p className="muted small">{t("me.newUser")}</p>
       </form>
+      <nav className="hub-links"><SetupLink /></nav>
       {import.meta.env.DEV && <div className="test-entry">
         <button type="button" className="test-button" onClick={startPatientTest}>{t("common.sample")} · {t("me.title")}</button>
         <p className="muted small">{t("ux.demo")}</p>
@@ -376,7 +378,7 @@ function MeHome() {
       <PageHead title={t("me.title")} icon={<UserRound />} />
 
       <HealthSection health={health} />
-      <nav className="hub-links"><InsuranceLink edit /></nav>
+      <nav className="hub-links"><InsuranceLink edit /><SetupLink /></nav>
 
       <Section title={t("me.cards")}>
         {cards.length ? (
@@ -558,7 +560,7 @@ export function Me({ route }: { route: string[] }) {
   useEffect(() => {
     if (me.active && route[0] === "favorite" && route[1]) go("places", route[1]);
   }, [me.active, route]);
-  const body = !me.ready ? (
+  return !me.ready ? (
     <p className="muted">{t("common.loading")}</p>
   ) : !me.session ? (
     <SignIn />
@@ -570,11 +572,5 @@ export function Me({ route }: { route: string[] }) {
     <SavedCardView id={route[1]} />
   ) : (
     <MeHome />
-  );
-  return (
-    <>
-      <a className="button" href={href("welcome")}>{t("welcome.setup")}</a>
-      {body}
-    </>
   );
 }

@@ -30,7 +30,7 @@ export function Arrival() {
                     onChange={() => toggleArrival(s.id)} />
                 </label>
                 <details className="arrival-text">
-                  <summary><span><small>{t(s.required ? "arrival.required" : "arrival.recommended")} · </small>{t(arrivalTitle(s.id))}</span><ChevronDown size={18} aria-hidden /></summary>
+                  <summary><span><small>{t(s.required ? "arrival.required" : "arrival.recommended")}</small>{t(arrivalTitle(s.id))}</span><ChevronDown size={18} aria-hidden /></summary>
                   {s.id === "arc" && <p>Residence Card (ARC) · 외국인등록증</p>}
                   <p>{t(arrivalBody(s.id))}</p>
                   {s.to && <a className="row-link" href={href(...s.to)}>{t("arrival.open")} <ChevronRight className="flip" size={16} aria-hidden /></a>}

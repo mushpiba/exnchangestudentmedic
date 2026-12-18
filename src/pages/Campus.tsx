@@ -9,6 +9,7 @@ import { LOCALES, nativeName, type Locale } from "../i18n/locales";
 import { HOME_COUNTRIES } from "../content/guide/figures";
 import { Gate } from "../campus/Gate";
 import { Chip, Out, Section } from "../components/ui";
+import { PreviewNotice } from "../components/PreviewNotice";
 
 function BuddyRequests({ member, view }: { member: Member | null; view: string }) {
   const { t, locale } = useI18n();
@@ -103,12 +104,12 @@ function BuddyRequests({ member, view }: { member: Member | null; view: string }
 
   return (
     <>
-      {api?.mode === "preview" && <div className="ux-demo" role="note">{t("ux.demo")}</div>}
+      {api?.mode === "preview" && <PreviewNotice />}
       {pending && <div className="ux-undo" role="status">{pending}
         <button type="button" onClick={() => { clearTimeout(timer.current); timer.current = undefined; setPending(""); setBusy(false); }}>{t("ux.undo")}</button>
       </div>}
       <nav className="buddy-nav" aria-label={t("buddy.board")}>
-        {([["buddy","buddy.board"], ["buddy-new","school.buddyStart"], ["buddy-mine","buddy.myActivity"]] as const).map(([path,label]) =>
+        {([["buddy","buddy.requests"], ["buddy-new","buddy.compose"], ["buddy-mine","buddy.myActivity"]] as const).map(([path,label]) =>
           <a key={path} href={href("school",path)} aria-current={view === path ? "page" : undefined}>{t(label)}{path === "buddy-mine" && waiting > 0 && <span className="buddy-offer-count" aria-label={t("buddy.newOffers", { n: waiting })}>{waiting}</span>}</a>
         )}
       </nav>
@@ -139,7 +140,7 @@ function BuddyRequests({ member, view }: { member: Member | null; view: string }
           {t("buddy.when")} * · KST
           <input type="datetime-local" ref={dateField} name="appointment" min={korea(Date.now() + 60000)}
             required aria-invalid={invalid} aria-describedby="date-help" value={when} onChange={(e) => { setWhen(e.target.value); setInvalid(false); }} />
-          <small id="date-help" role={invalid ? "alert" : undefined}>{invalid && t("ux.future") + " · "}{new Date(Date.now() + 86400000).toLocaleString(locale, {dateStyle:"medium", timeStyle:"short", timeZone:"Asia/Seoul"})}</small>
+          <small id="date-help" role={invalid ? "alert" : undefined}>{invalid ? t("ux.future") : t("buddy.example") + " · "}{!invalid && new Date(Date.now() + 86400000).toLocaleString(locale, {dateStyle:"medium", timeStyle:"short", timeZone:"Asia/Seoul"})}</small>
         </label>
         <label>
           {t("buddy.place")}
@@ -359,12 +360,10 @@ export function Campus({ focus }: { focus?: string }) {
           <UsersRound size={22} aria-hidden /> {t("buddy.title")}
         </h2>
         <a className="button primary wide" href={href("school","buddy-new")}>{t("school.buddyStart")}</a>
-        <a className="button wide" href={href("school","buddy")}>{t("buddy.offer")} · {t("buddy.board")}</a>
-        <a className="button wide" href={href("community", "buddy")}>
-          <MessagesSquare size={18} aria-hidden /> {t("buddy.reviews")}
-        </a>
+        <a className="button wide" href={href("school","buddy")}>{t("buddy.board")}</a>
       </div>
       <nav className="hub-links" aria-label={t("nav.school")}>
+        <a href={href("community", "buddy")}><MessagesSquare size={22} aria-hidden /><span>{t("buddy.reviews")}</span><ChevronRight className="flip" size={20} aria-hidden /></a>
         <a href={href("school", "contacts")}><Phone size={22} aria-hidden /><span>{t("school.contacts")}</span><ChevronRight className="flip" size={20} aria-hidden /></a>
       </nav></>}
       {focus === "contacts" && <Section title={t("school.contacts")} id="contacts">
