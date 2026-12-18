@@ -4,6 +4,16 @@ Codex와 Claude가 번갈아 쓴다(규칙은 `AGENTS.md`). 새 기록은 맨 �
 
 ---
 
+## 2026-12-18 · Claude · 예전 저장소 보관 (기준 6fd359e)
+
+- 예전 저장소 `codex\exnchangestudentmedic`를 `_보관\exnchangestudentmedic_예전작업폴더`로 옮겼다. 원격 주소는 fetch·push 모두 막혀 있다(`DISABLED-archived-use-naru-app`).
+- 그 저장소에만 있던 커밋 2개(d90b0fa 심토미 경로, c193172 README 메모)는 옛 위치 기준의 메모라 naru-app에 옮기지 않았다.
+- 그 저장소의 디자인 시안 브랜치 5개(`claude/designmd-*`, `claude/unslop-design-6f2a0c`), 미등록 DESIGN.md 4개, `docs/unslop-handoff/`는 지우지 않고 보관 폴더에 그대로 두었다. 워크트리 연결(`git worktree repair`)도 새 위치로 고쳤다.
+- 그 저장소에 딸린 바깥 워크트리 `codex\naru-intake`, `~\.codex\worktrees\naru-mobile\exnchangestudentmedic`, Temp의 `naru-map-publish-*`도 보관 저장소를 가리키게 고쳤다. 모두 옛 작업이니 거기서 작업하지 않는다.
+- `.claude/launch.json`(프로젝트 폴더)에서 예전 저장소의 개발 서버 설정을 지웠다. 코드는 고치지 않았다.
+
+---
+
 ## 2026-12-18 · Codex · 모바일 화면 보완 (기준 f030d10)
 
 - 사용자·학교 설정과 언어 메뉴를 정리했다. 홈의 약 개수, 지도 필터와 결과 수, 학교 탭과 동행 신청, 건강 체크리스트와 진료비 예시의 배치를 수정했다.
